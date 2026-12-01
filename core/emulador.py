@@ -128,15 +128,14 @@ def op_generar_objeto(s):
     nombre = os.path.splitext(os.path.basename(ruta))[0]
     destino = input(f"Archivo de salida (Enter = programas/compilados/{nombre}.obj): ").strip() \
         or os.path.join(AQUI, 'programas', 'compilados', f'{nombre}.obj')
-    desplazamiento = pedir_entero("Desplazamiento de los datos dentro del modulo (Enter = 0x1000): ", 0x1000)
     asm = Ensamblador()
     asm.leer_archivo(ruta)
-    texto, res = asm.generar_objeto(nombre, desplazamiento)
+    texto, res = asm.generar_objeto(nombre)
     os.makedirs(os.path.dirname(os.path.abspath(destino)), exist_ok=True)
     with open(destino, 'w', encoding='utf-8') as f:
         f.write(texto)
     print(f"  Modulo objeto escrito en {destino}: {len(res.palabras_codigo) + len(res.palabras_datos)} palabras, "
-          f"{len(res.reubicables)} registros M")
+          f"{len(res.reubicables)} palabras reubicables")
 
 
 def op_cargar_objeto(s):

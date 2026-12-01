@@ -24,7 +24,7 @@ Salidas:
   * ensamblar(base_codigo, base_datos): palabras con direcciones ya absolutas,
     para copiarlas directamente en la RAM.
   * generar_objeto(...): modulo objeto reubicable en el formato que lee el
-    Cargador (registros H, T, M y E, como en el pseudocodigo de la Tarea 9).
+    Cargador (secciones H, D, C y E; las palabras reubicables llevan R).
 """
 
 import os
@@ -98,9 +98,17 @@ class Ensamblado:
         self.reubicables = reubicables      # direcciones de palabras que contienen una direccion
 
     def lineas_hex(self):
-        """Listado 'DIRECCION PALABRA' (codigo y datos) que entiende Cargador.cargar_hex."""
-        lineas = [f"{self.base_codigo + i:08X}  {p:016X}" for i, p in enumerate(self.palabras_codigo)]
-        lineas += [f"{self.base_datos + i:08X}  {p:016X}" for i, p in enumerate(self.palabras_datos)]
+        """Listado hexadecimal con secciones D y C para Cargador.cargar_hex."""
+        lineas = ["D"]
+        lineas += [
+            f"{self.base_datos + i:08X}  {p:016X}"
+            for i, p in enumerate(self.palabras_datos)
+        ]
+        lineas.append("C")
+        lineas += [
+            f"{self.base_codigo + i:08X}  {p:016X}"
+            for i, p in enumerate(self.palabras_codigo)
+        ]
         return lineas
 
 
@@ -160,7 +168,7 @@ class Ensamblador:
             self.leer_texto(f.read(), os.path.dirname(os.path.abspath(ruta)))
 
     # ---------------- ensamblado ----------------
-    def ensamblar(self, base_codigo=0x1000, base_datos=0x2000):
+    def ensamblar(self, base_codigo=0x1000, base_datos=None):
         simbolos = {}
 
         def definir(etiqueta, direccion, n):
@@ -175,6 +183,8 @@ class Ensamblador:
                 definir(etiqueta, pc, n)
             if mn is not None:
                 pc += 1
+        if base_datos is None:
+            base_datos = pc
         dd = base_datos
         for etiqueta, valores, n in self.lineas_datos:
             if etiqueta:
@@ -245,30 +255,39 @@ class Ensamblador:
                           simbolos, reubicables)
 
     # ---------------- modulo objeto reubicable ----------------
-    def generar_objeto(self, nombre, desplazamiento_datos=0x1000, entrada=None):
-        """Texto del modulo objeto. El codigo se ensambla desde la direccion
-        relativa 0 y los datos desde `desplazamiento_datos`; el Cargador suma la
-        direccion base de carga (LAD) a cada palabra marcada con un registro M.
+    def generar_objeto(self, nombre, entrada=None):
+        """Genera un modulo objeto con el codigo y los datos contiguos.
 
-            H nombre tamaño     tamaño = cantidad de palabras (T) del modulo
-            T dir palabra       texto: una palabra de codigo o de datos
-            M dir               modificacion: sumar LAD al campo de direccion
-            E entrada           fin del programa y punto de entrada (relativo)
+            H nombre num_codigo num_datos
+            D
+            [R] dir palabra     palabras de datos
+            C
+            [R] dir palabra     instrucciones
+            E entrada           punto de entrada relativo
         """
+        desplazamiento_datos = sum(mn is not None for _, mn, _, _ in self.lineas_codigo)
         res = self.ensamblar(0, desplazamiento_datos)
-        if len(res.palabras_codigo) > desplazamiento_datos:
-            raise ErrorDeEnsamblado("el codigo es mas grande que el desplazamiento de los datos")
         if entrada is None:
             punto_entrada = 0
         elif entrada in res.simbolos:
             punto_entrada = res.simbolos[entrada]
         else:
             raise ErrorDeEnsamblado(f"la etiqueta de entrada '{entrada}' no existe")
-        tamano = len(res.palabras_codigo) + len(res.palabras_datos)
-        lineas = [f"H {nombre} {tamano}"]
-        lineas += [f"T {i:08X} {p:016X}" for i, p in enumerate(res.palabras_codigo)]
-        lineas += [f"T {desplazamiento_datos + i:08X} {p:016X}" for i, p in enumerate(res.palabras_datos)]
-        lineas += [f"M {d:08X}" for d in sorted(res.reubicables)]
+        reubicables = set(res.reubicables)
+        lineas = [
+            f"H {nombre} {len(res.palabras_codigo)} {len(res.palabras_datos)}",
+            "D",
+        ]
+        lineas += [
+            f"{'R ' if desplazamiento_datos + i in reubicables else '  '}"
+            f"{desplazamiento_datos + i:08X} {p:016X}"
+            for i, p in enumerate(res.palabras_datos)
+        ]
+        lineas.append("C")
+        lineas += [
+            f"{'R ' if i in reubicables else '  '}{i:08X} {p:016X}"
+            for i, p in enumerate(res.palabras_codigo)
+        ]
         lineas.append(f"E {punto_entrada:08X}")
         return "\n".join(lineas) + "\n", res
 

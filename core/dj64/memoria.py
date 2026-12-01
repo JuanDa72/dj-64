@@ -38,6 +38,10 @@ class RAM:
     def celdas_usadas(self):
         return len(self._celdas)
 
+    def celdas(self):
+        """Copia ordenada de las direcciones ocupadas y sus palabras."""
+        return sorted(self._celdas.items())
+
     def limpiar(self):
         self._celdas.clear()
 
@@ -111,6 +115,18 @@ class Cache:
             'aciertos_escritura': self.aciertos_escritura,
             'fallos_escritura': self.fallos_escritura,
         }
+
+    def lineas_activas(self):
+        """Copia de las lineas residentes: (indice, etiqueta, base, palabras)."""
+        activas = []
+        for indice, linea in enumerate(self._datos):
+            if linea is None:
+                continue
+            etiqueta, palabras = linea
+            bloque = etiqueta * self.lineas + indice
+            base = bloque * self.palabras_por_linea
+            activas.append((indice, etiqueta, base, tuple(palabras)))
+        return activas
 
 
 class Memoria:

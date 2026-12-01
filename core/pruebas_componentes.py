@@ -339,6 +339,9 @@ def prueba_cargador():
         ruta_hex2 = os.path.join(d, 'con_direcciones.hex')
         with open(ruta_hex2, 'w') as f:
             f.write("\n".join(res.lineas_hex()))
+        comprobar(res.lineas_hex()[0] == "D"
+                  and res.lineas_hex()[len(res.palabras_datos) + 1] == "C",
+                  "lineas_hex separa los datos y el codigo con marcadores D y C")
         m = Memoria()
         Cargador(m).cargar_hex(ruta_hex2)
         comprobar(all(m.leer_ram(0x1000 + i) == p for i, p in enumerate(res.palabras_codigo))
@@ -357,20 +360,40 @@ def prueba_cargador():
     memoria = Memoria()
     cpu = CPU(memoria)
     c = Cargador(memoria, cpu)
-    info = c.cargar_objeto_texto("H demo 2\nT 00000000 0000000000000000\nT 00000001 6000000000000000\nM 00000001\nE 00000000\n", 0x500)
+    info = c.cargar_objeto_texto(
+        "H demo 1 1\nD\n  00000001 0000000000000005\nC\n"
+        "R 00000000 6000000000000000\nE 00000000\n",
+        0x500,
+    )
     comprobar(info['PC'] == 0x500 and cpu.CP == 0x500 and c.LAD == 0x500 and c.contador_palabras == 0,
               "cargar_objeto: LAD, PC y CP quedan bien; el contador de palabras llega a 0")
-    comprobar(decodificar(memoria.leer_ram(0x501)) == ('Saltar', {'M': 0x500}),
-              "el registro M suma LAD al campo de direccion (Saltar 0 -> Saltar 0x500)")
-    for texto, que in (("H x 1\nT 0 0\n", "falta el registro E"),
-                       ("H x 2\nT 0 0\nE 0\n", "el encabezado declara mas palabras de las que hay"),
-                       ("T 0 0\nE 0\n", "registro T antes del encabezado"),
-                       ("H x 1\nZ 0\nE 0\n", "tipo de registro desconocido")):
+    comprobar(decodificar(memoria.leer_ram(0x500)) == ('Saltar', {'M': 0x500})
+              and memoria.leer_ram(0x501) == 5,
+              "R suma LAD al campo de direccion y los datos normales no se modifican")
+    for texto, que in (("H x 1 0\nC\n  00000000 0\n", "falta el registro E"),
+                       ("H x 2 0\nC\n  00000000 0\nE 0\n", "el encabezado declara mas palabras de las que hay"),
+                       ("00000000 0\nE 0\n", "palabra antes del encabezado"),
+                       ("H x 1 0\nC\nZ 0\nE 0\n", "palabra de seccion invalida")):
         try:
             Cargador(Memoria()).cargar_objeto_texto(texto, 0)
             comprobar(False, f"debia fallar: {que}")
         except ErrorDeCarga:
             comprobar(True, f"modulo objeto defectuoso rechazado ({que})")
+
+    asm = Ensamblador()
+    asm.leer_texto("Lea R0, valor\nParar\n.datos\nvalor: 1\npuntero: valor")
+    objeto, res = asm.generar_objeto("contiguo")
+    comprobar(objeto.splitlines() == [
+        "H contiguo 2 2", "D", "  00000002 0000000000000001",
+        "R 00000003 0000000000000002", "C", "R 00000000 3000000000000002",
+        "  00000001 0000000000000000", "E 00000000",
+    ] and res.base_datos == len(res.palabras_codigo),
+        "generar_objeto usa secciones contiguas y marca relocaciones con R sin registros M")
+    memoria_objeto = Memoria()
+    Cargador(memoria_objeto).cargar_objeto_texto(objeto, 0x600)
+    comprobar(memoria_objeto.leer_ram(0x600) == 0x3000000000000602
+              and memoria_objeto.leer_ram(0x603) == 0x602,
+              "el cargador reubica con R tanto instrucciones como punteros de datos")
 
 
 # ------------------------------------------------------------------ Ensamblador
