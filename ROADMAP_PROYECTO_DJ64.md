@@ -1,0 +1,145 @@
+# ROADMAP DE DESARROLLO Y PLAN DE TRABAJO: MÁQUINA EMULADA DJ-64
+
+Este documento registra el estado comprobable en este repositorio y las tareas que aún faltan para la entrega final del **Taller 2**. Las tareas marcadas como completadas tienen implementación aquí; las restantes siguen siendo trabajo futuro. El alcance es el código presente en el repositorio, no posibles entregas externas.
+
+---
+
+## 1. Cambios Estructurales en la Arquitectura DJ-64
+
+Todas las tareas y herramientas deben alinearse obligatoriamente con las siguientes refactorizaciones aplicadas a la máquina emulada:
+
+### Especificación del Nuevo Formato Objeto (`.obj`)
+Se elimina definitivamente el uso de los registros de reubicación `M` al final del archivo. La estructura del ejecutable objeto reubicable queda definida por los siguientes bloques:
+
+*   **Encabezado (`H`):** `H <nombre_programa> <num_instrucciones_codigo> <num_palabras_datos>`
+*   **Sección de Datos (`D`):** En el archivo se escribe antes de `C`, pero sus direcciones relativas son contiguas e inmediatamente posteriores al código.
+    *   Línea normal: `  <dir_relativa_hex_8d> <palabra_64b_hex_16d>`
+    *   Línea reubicable: `R <dir_relativa_hex_8d> <palabra_64b_hex_16d>`
+*   **Sección de Código (`C`):** 
+    *   Instrucción normal: `  <dir_relativa_hex_8d> <palabra_64b_hex_16d>`
+    *   Instrucción reubicable: `R <dir_relativa_hex_8d> <palabra_64b_hex_16d>`
+*   **Punto de Entrada (`E`):** `E <dir_relativa_inicio_hex_8d>`
+
+### Convenciones Operativas del Hardware
+1.  **Contigüidad Dinámica de Memoria:** En los módulos reubicables `.obj`, queda eliminado el salto estático de los datos a `0x1000`. La sección `.data` inicia en el offset relativo `N` (donde `N` es la cantidad total de palabras ocupadas por el código).
+2.  **Reubicación en Una Sola Pasada:** El Cargador inspecciona la letra inicial `R`. Si la línea contiene `R`, suma la Dirección Base de Carga (`LAD`) a los 32 bits inferiores de la palabra al momento de escribir en la RAM.
+3.  **Puntero de Pila (`SP`):** El registro **`R7`** actúa como `SP` oficial de la arquitectura para las instrucciones `Push`, `Pop`, `Llamar` y `Ret`.
+
+---
+
+## 2. Fase 1: Tarea 10 — Emulador y GUI Tkinter
+
+El emulador y la GUI cubren la mayor parte de la funcionalidad interactiva; el estado y el pendiente restante se detallan abajo.
+
+La implementación está en `core/dj64/` y `core/gui/`. Queda pendiente el resumen detallado al detener el CPU.
+
+#### Cargador (`core/dj64/cargador.py`, `core/gui/app.py`)
+- [x] Solicitar la dirección base de carga (`LAD`) en hexadecimal en la GUI.
+- [x] Cargar `.obj` con reubicación en línea (`R`).
+- [x] Cargar `.hex` con sus direcciones desplazadas por `LAD`.
+- [x] Cargar `.bin` contiguo desde `LAD`.
+- [x] Ensamblar `.asm` al vuelo y cargarlo.
+
+#### GUI (`core/gui/app.py`)
+- [x] Mostrar las banderas `Z`, `N` y `P`, resaltando las activas.
+- [x] Mostrar `PC`, `IR`, `SP` (`R7`), `MAR`, `MDR` y `R0`–`R6` (`PC`/`MAR` como direcciones de 32 bits; palabras y registros de 64 bits).
+- [x] Permitir editar una palabra de RAM y modificar un bit individual (0–63) indicando su dirección.
+- [x] Permitir modificar manualmente el `PC` (`CP`).
+- [ ] Al ejecutar `Parar`, registrar también el estado final de `R0`, `PC` y las banderas. Actualmente se informa la detención, pero no se genera ese resumen final.
+- [x] Ofrecer un selector de ejemplos: factorial, Fibonacci, búsqueda binaria, raíz cuadrada y constante de Brun.
+
+---
+
+## 3. Fase 2: Tarea 17 — Aritmética de Punto Flotante (IEEE 754 de 64 bits)
+
+**Estado: completada y probada.** La FPU está implementada en `core/programas/fpu.asm`; los programas son `raiz.asm` y `brun.asm` (no `fpu_lib.asm`, `raiz_cuadrada.asm` ni `constante_brun.asm`).
+
+- [x] Rutinas de operaciones IEEE 754 de doble precisión en `fpu.asm`.
+- [x] Raíz cuadrada mediante el método de Herón en `raiz.asm`.
+- [x] Estimación de la constante de Brun en `brun.asm`.
+- [x] Generación de `.obj` y `.hex` en el formato vigente.
+- [x] Pruebas de ejecución y resultados en `core/pruebas_tarea17.py` (ejecutadas correctamente).
+
+---
+
+## 4. Fase 3: Taller 1 — Sistema de Procesamiento del Lenguaje (SPL) en FLEX / C++
+
+Desarrollar en FLEX y C++ las primeras cuatro herramientas del Sistema de Procesamiento del Lenguaje, adaptándolas íntegramente a las nuevas reglas de la arquitectura DJ-64.
+
+### Componentes del Taller 1
+
+#### 1. Ensamblador Automático en FLEX (`ensamblador.l` / `ensamblador.cpp`)
+- [ ] Modificar el generador de código objeto para que emita exclusivamente la cabecera `H`, las secciones `D` y `C`, las marcas `R` y el punto de entrada `E`.
+- [ ] Eliminar por completo el código de generación de la tabla `M` al final del archivo.
+- [ ] Asignar las direcciones de las variables `.data` inmediatamente después del offset de la última instrucción `.text`.
+
+#### 2. Enlazador-Cargador en FLEX (`enlazador.l` / `cargador.cpp`)
+- [ ] Implementar la resolución de símbolos externos entre múltiples módulos `.obj`.
+- [ ] Adaptar el algoritmo de reubicación para que interprete el prefijo `R` en línea al unir bloques contiguos en memoria RAM.
+
+#### 3. Preprocesador en FLEX (`preprocesador.l`)
+- [ ] Implementar soporte para macros de sustitución (`#define`) y directivas de inclusión de archivos fuente (`#include`).
+
+#### 4. Analizador Léxico (Lexer) del Compilador (`lexer.l`)
+- [ ] Definir la tabla de tokens, expresiones regulares de palabras clave, identificadores, números enteros y flotantes de 64 bits para el lenguaje fuente.
+
+---
+
+## 5. Fase 4: Tarea 27 — Traductor CacaoCore64 a DJ-64 (en FLEX)
+
+Desarrollar un traductor automático en FLEX que convierta código escrito en el lenguaje ensamblador de CacaoCore64 al ensamblador y ejecutable nativo de DJ-64.
+
+### Subtareas de Desarrollo
+
+- [ ] **Mapeo de Instrucciones:** Definir la tabla de equivalencias entre las instrucciones de CacaoCore64 y las instrucciones F1–F5 de DJ-64.
+- [ ] **Traducción de Registros:** Mapear los registros de origen a los registros `R0`–`R7` de DJ-64, asegurando la preservación de `R7` como `SP`.
+- [ ] **Generación de Salida `.obj`:** Garantizar que el traductor emita archivos `.obj` compatibles con el nuevo formato `R` y contigüidad dinámicamente estructurada.
+
+---
+
+## 6. Fase 5: Tarea 29 — Librería de Estructuras de Datos en Ensamblador
+
+Construir una librería reutilizable en ensamblador de DJ-64 para el manejo de vectores y matrices en memoria RAM.
+
+### Subtareas de Desarrollo
+
+- [ ] **Gestión de Vectores (`vectores.asm`):**
+  - Implementar rutinas para inserción, búsqueda y ordenamiento de arreglos unidimensionales (ej. algoritmo *MergeSort*).
+- [ ] **Gestión de Matrices (`matrices.asm`):**
+  - Implementar rutinas para recorrido por filas/columnas y multiplicación de matrices bidimensionales.
+- [ ] **Uso Riguroso de la Pila:**
+  - Garantizar que todas las subrutinas preserven el marco de pila utilizando `R7` (`SP`), apilando direcciones de retorno y registros de trabajo mediante `Push` y `Pop`.
+
+---
+
+## 7. Fase 6: Taller 2 — Compilador Completo (FLEX + YACC / Bison)
+
+Construir el compilador completo que traduzca programas en lenguaje de alto nivel a código máquina ejecutable en la arquitectura DJ-64.
+
+### Subtareas de Desarrollo
+
+- [ ] **Analizador Sintáctico y Semántico (`parser.y` en YACC/Bison):**
+  - Definir la gramática formal para declaraciones de variables, expresiones aritméticas y flotantes, asignaciones y funciones.
+- [ ] **Estructuras de Control:**
+  - Generar saltos condicionales e incondicionales (F4) para sentencias `if`, `else`, `while` y `for`.
+- [ ] **Soporte Nativo de Punto Flotante:**
+  - Integrar en la generación de código del compilador las rutinas FPU de 64 bits desarrolladas en la Tarea 17.
+- [ ] **Integración con el Cargador:**
+  - Producir ejecutables `.obj` o binarios que se carguen directamente en la GUI del emulador para verificar su ejecución final.
+
+---
+
+## 8. Matriz Resumen de Tareas y Estado del Proyecto
+
+| Identificador | Tarea / Entregable | Módulo Afectado | Requisito Clave de Formato | Estado Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| **T10** | Emulador & GUI Tkinter | `core/dj64/`, `core/gui/` | Carga de 4 formatos y GUI de inspección/edición. | 🟨 Implementada; falta el resumen final detallado al detenerse |
+| **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada |
+| **TAL1** | SPL en FLEX / C++ | `ensamblador.l`, `enlazador.l`, `lexer.l` | Herramientas del SPL y formato objeto vigente. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+| **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+| **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+| **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+
+---
+
+*Estados revisados contra los archivos presentes en el repositorio.*
