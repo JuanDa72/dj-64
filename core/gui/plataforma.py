@@ -48,24 +48,25 @@ def _maximizar(root):
 def pantalla_completa(root):
     """Deja la ventana maximizada (ocupando toda la pantalla) por defecto.
 
-    Si el gestor de ventanas no admite el estado maximizado, cae a fijar la
-    geometria al tamano completo de la pantalla como ultimo recurso. Ademas
-    reacciona al gesto 'Win + flecha arriba' (y a la tecla Super sola, que es
-    lo que muchos entornos entregan a la aplicacion) volviendo a maximizar.
+    Se aplica tanto de inmediato como en `after_idle` para garantizar que la
+    ventana maximice despues de construir todos los widgets (en Windows/Linux,
+    llamar `state('zoomed')` antes de poblar el arbol puede revertirse o medir
+    un tamano provisional). Si el gestor de ventanas no admite el estado
+    maximizado, ajusta la geometria al area de pantalla disponible.
     """
+    def _asegurar_maximizada(_evento=None):
+        if not _maximizar(root):
+            ancho = root.winfo_screenwidth()
+            alto = root.winfo_screenheight()
+            root.geometry(f"{ancho}x{alto}+0+0")
+
     root.update_idletasks()
-    if not _maximizar(root):
-        ancho = root.winfo_screenwidth()
-        alto = root.winfo_screenheight()
-        root.geometry(f"{ancho}x{alto}+0+0")
+    _asegurar_maximizada()
+    root.after_idle(_asegurar_maximizada)
 
-    def _al_maximizar(_evento=None):
-        root.after_idle(lambda: _maximizar(root))
-
-    # Win/Super + flecha arriba y combinaciones equivalentes que los gestores
-    # de ventanas suelen reenviar a la aplicacion.
-    for secuencia in ("<Super-Up>", "<Mod4-Up>"):
+    # Win/Super + flecha arriba y F11 para volver a maximizar rapidamente.
+    for secuencia in ("<Super-Up>", "<Mod4-Up>", "<F11>"):
         try:
-            root.bind_all(secuencia, _al_maximizar)
+            root.bind_all(secuencia, lambda _e: root.after_idle(_asegurar_maximizada))
         except Exception:
             pass

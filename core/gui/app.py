@@ -48,10 +48,12 @@ class InterfazEmuladorDJ64:
             root = tk.Tk()
         self.root = root
         self.root.title("DJ-64 | Consola de arquitectura")
-        self.root.minsize(1024, 720)
-        pantalla_completa(self.root)
+        ancho_min = min(980, max(780, self.root.winfo_screenwidth() - 60))
+        alto_min = min(640, max(540, self.root.winfo_screenheight() - 90))
+        self.root.minsize(ancho_min, alto_min)
 
         self.fuente_mono = self._elegir_fuente_mono()
+        self._sashes_inicializados = False
         self._after_id = None
         self._ejecutando = False
         self._archivo_cargado = None
@@ -82,8 +84,11 @@ class InterfazEmuladorDJ64:
         self._configurar_estilos()
         self._crear_interfaz()
         self.actualizar_gui()
+        pantalla_completa(self.root)
         self.root.update_idletasks()
         self._ajustar_sashes_iniciales()
+        self.root.after_idle(self._ajustar_sashes_iniciales)
+        self.paneles.bind("<Configure>", self._al_redimensionar_paneles)
         self.root.protocol("WM_DELETE_WINDOW", self._cerrar)
 
     def _elegir_fuente_mono(self):
@@ -108,12 +113,15 @@ class InterfazEmuladorDJ64:
         )
         estilo.configure("TLabel", background=FONDO, foreground=TEXTO)
         estilo.configure("Muted.TLabel", foreground=TEXTO_SUAVE)
-        estilo.configure("Accent.TButton", background=AZUL, foreground="#FFFFFF", padding=(10, 7))
+        fuente_tabla = tkfont.Font(root=self.root, family=self.fuente_mono, size=9)
+        alto_fila = max(20, fuente_tabla.metrics("linespace") + 6)
+        estilo.configure("TButton", padding=(8, 3))
+        estilo.configure("Accent.TButton", background=AZUL, foreground="#FFFFFF", padding=(10, 4))
         estilo.map("Accent.TButton", background=[("active", "#1683C7"), ("disabled", "#3A3A3D")])
-        estilo.configure("Run.TButton", background="#277A68", foreground="#FFFFFF", padding=(10, 7))
+        estilo.configure("Run.TButton", background="#277A68", foreground="#FFFFFF", padding=(10, 4))
         estilo.map("Run.TButton", background=[("active", "#31967F"), ("disabled", "#3A3A3D")])
         estilo.configure("Treeview", background=PANEL_SECUNDARIO, fieldbackground=PANEL_SECUNDARIO,
-                         foreground=TEXTO, rowheight=20, font=(self.fuente_mono, 9))
+                         foreground=TEXTO, rowheight=alto_fila, font=(self.fuente_mono, 9))
         estilo.configure("Treeview.Heading", background="#353538", foreground=TEXTO,
                          font=("TkDefaultFont", 9, "bold"))
         estilo.map("Treeview", background=[("selected", AZUL)], foreground=[("selected", "#FFFFFF")])
@@ -121,7 +129,7 @@ class InterfazEmuladorDJ64:
         estilo.configure("TPanedwindow", background=FONDO)
 
     def _crear_interfaz(self):
-        contenedor = ttk.Frame(self.root, padding=12)
+        contenedor = ttk.Frame(self.root, padding=(10, 6))
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
         contenedor.grid(row=0, column=0, sticky="nsew")
@@ -129,15 +137,15 @@ class InterfazEmuladorDJ64:
         contenedor.rowconfigure(1, weight=1)
 
         cabecera = ttk.Frame(contenedor)
-        cabecera.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-        ttk.Label(cabecera, text="DJ-64", font=("TkDefaultFont", 22, "bold"),
+        cabecera.grid(row=0, column=0, sticky="ew", pady=(0, 5))
+        ttk.Label(cabecera, text="DJ-64", font=("TkDefaultFont", 18, "bold"),
                   foreground=VERDE).pack(side="left")
         ttk.Label(cabecera, text="  CONSOLA DE ARQUITECTURA  /  VON NEUMANN",
-                  style="Muted.TLabel", font=(self.fuente_mono, 10)).pack(side="left", padx=12, pady=(8, 0))
+                  style="Muted.TLabel", font=(self.fuente_mono, 10)).pack(side="left", padx=12, pady=(4, 0))
         ttk.Label(cabecera, textvariable=self.estado_var, foreground=AMARILLO,
-                  font=(self.fuente_mono, 10, "bold")).pack(side="right", pady=(8, 0))
+                  font=(self.fuente_mono, 10, "bold")).pack(side="right", pady=(4, 0))
         acentos = tk.Frame(cabecera, bg=FONDO)
-        acentos.pack(side="right", padx=18, pady=(8, 0))
+        acentos.pack(side="right", padx=18, pady=(4, 0))
         for color in (AZUL, VERDE, "#C586C0", "#CE9178"):
             tk.Frame(acentos, bg=color, width=15, height=5).pack(side="left", padx=2)
 
@@ -145,35 +153,47 @@ class InterfazEmuladorDJ64:
         self.paneles.grid(row=1, column=0, sticky="nsew")
         self.superior = ttk.Panedwindow(self.paneles, orient="horizontal")
         self.inferior = ttk.Panedwindow(self.paneles, orient="horizontal")
-        self.paneles.add(self.superior, weight=3)
-        self.paneles.add(self.inferior, weight=2)
+        self.paneles.add(self.superior, weight=1)
+        self.paneles.add(self.inferior, weight=1)
 
         cpu_panel = self._crear_panel(self.superior, "01  CPU Y BANDERAS ALU")
         controles_panel = self._crear_panel(self.superior, "02  CONTROL Y DECODIFICADOR")
         memoria_panel = self._crear_panel(self.inferior, "03  RAM Y CACHE")
         io_panel = self._crear_panel(self.inferior, "04  CONSOLA Y E/S MMIO")
-        self.superior.add(cpu_panel, weight=3)
-        self.superior.add(controles_panel, weight=2)
-        self.inferior.add(memoria_panel, weight=3)
-        self.inferior.add(io_panel, weight=2)
+        self.superior.add(cpu_panel, weight=5)
+        self.superior.add(controles_panel, weight=4)
+        self.inferior.add(memoria_panel, weight=5)
+        self.inferior.add(io_panel, weight=4)
 
         self._crear_panel_cpu(cpu_panel)
         self._crear_panel_controles(controles_panel)
         self._crear_panel_memoria(memoria_panel)
         self._crear_panel_io(io_panel)
 
+    def _al_redimensionar_paneles(self, evento):
+        if not self._sashes_inicializados and evento.height > 200 and evento.width > 300:
+            self._sashes_inicializados = True
+            self.root.after_idle(self._ajustar_sashes_iniciales)
+
     def _ajustar_sashes_iniciales(self):
         alto = self.paneles.winfo_height()
-        if alto > 1:
-            self.paneles.sashpos(0, int(alto * 0.54))
+        if alto > 100:
+            req_sup = self.superior.winfo_reqheight()
+            req_inf = self.inferior.winfo_reqheight()
+            if req_sup + req_inf > 0:
+                proporcion = req_sup / (req_sup + req_inf)
+                proporcion = max(0.46, min(0.55, proporcion))
+            else:
+                proporcion = 0.50
+            self.paneles.sashpos(0, int(alto * proporcion))
         for panel in (self.superior, self.inferior):
             ancho = panel.winfo_width()
-            if ancho > 1:
-                panel.sashpos(0, int(ancho * 0.58))
+            if ancho > 100:
+                panel.sashpos(0, int(ancho * 0.55))
 
     @staticmethod
     def _crear_panel(paned, titulo):
-        panel = ttk.LabelFrame(paned, text=titulo, style="Panel.TLabelframe", padding=10)
+        panel = ttk.LabelFrame(paned, text=titulo, style="Panel.TLabelframe", padding=(8, 5))
         return panel
 
     def _crear_panel_cpu(self, panel):
@@ -218,57 +238,86 @@ class InterfazEmuladorDJ64:
 
         ttk.Label(banco, text="BANCO DE REGISTROS  /  R0-R7",
                   foreground=TEXTO_SUAVE, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(0, 3))
-        self.registros_tree = ttk.Treeview(banco, columns=("registro", "valor"), show="headings", height=8)
+        marco_registros = ttk.Frame(banco)
+        marco_registros.pack(fill="both", expand=True, pady=2)
+        self.registros_tree = ttk.Treeview(
+            marco_registros, columns=("registro", "valor"), show="headings", height=5
+        )
         self.registros_tree.heading("registro", text="REG")
         self.registros_tree.heading("valor", text="VALOR HEXADECIMAL (64 BITS)")
         self.registros_tree.column("registro", width=65, stretch=False, anchor="center")
-        self.registros_tree.column("valor", width=250, anchor="w")
-        self.registros_tree.pack(fill="both", expand=True, pady=5)
+        self.registros_tree.column("valor", width=220, anchor="w")
+        scroll_reg = ttk.Scrollbar(marco_registros, orient="vertical", command=self.registros_tree.yview)
+        self.registros_tree.configure(yscrollcommand=scroll_reg.set)
+        self.registros_tree.pack(side="left", fill="both", expand=True)
+        scroll_reg.pack(side="right", fill="y")
 
     def _crear_panel_controles(self, panel):
-        self.boton_cargar = ttk.Button(panel, text="Cargar archivo (.obj / .hex / .bin / .asm)",
-                                       style="Accent.TButton", command=self._seleccionar_archivo)
-        self.boton_cargar.pack(fill="x", pady=(0, 5))
-        ttk.Button(panel, text="Fijar PC / CP", command=self._editar_pc).pack(fill="x", pady=(0, 5))
+        panel.columnconfigure(0, weight=1)
+        panel.rowconfigure(5, weight=1)
 
-        ttk.Label(panel, text="PROGRAMAS DE EJEMPLO", foreground=TEXTO_SUAVE,
-                  font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(2, 3))
+        acciones_carga = ttk.Frame(panel)
+        acciones_carga.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        acciones_carga.columnconfigure(0, weight=1)
+        self.boton_cargar = ttk.Button(
+            acciones_carga, text="Cargar (.obj / .hex / .bin / .asm)",
+            style="Accent.TButton", command=self._seleccionar_archivo,
+        )
+        self.boton_cargar.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+        ttk.Button(acciones_carga, text="Fijar PC / CP",
+                   command=self._editar_pc).grid(row=0, column=1, sticky="ew")
+
         selector_ejemplos = ttk.Frame(panel)
-        selector_ejemplos.pack(fill="x", pady=(0, 5))
+        selector_ejemplos.grid(row=1, column=0, sticky="ew", pady=(0, 4))
+        selector_ejemplos.columnconfigure(1, weight=1)
+        ttk.Label(selector_ejemplos, text="EJEMPLO:", foreground=TEXTO_SUAVE,
+                  font=("TkDefaultFont", 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 6))
         self.ejemplo_combo = ttk.Combobox(
             selector_ejemplos, textvariable=self.ejemplo_var,
-            values=tuple(EJEMPLOS), state="readonly",
+            values=tuple(EJEMPLOS), state="readonly", width=22,
         )
-        self.ejemplo_combo.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.ejemplo_combo.grid(row=0, column=1, sticky="ew", padx=(0, 5))
         ttk.Button(selector_ejemplos, text="Cargar ejemplo",
-                   command=self._cargar_ejemplo).pack(side="right")
+                   command=self._cargar_ejemplo).grid(row=0, column=2, sticky="ew")
 
         botones = ttk.Frame(panel)
-        botones.pack(fill="x")
+        botones.grid(row=2, column=0, sticky="ew")
         self.boton_paso = ttk.Button(botones, text="STEP  >  Paso", command=self._paso)
         self.boton_run = ttk.Button(botones, text="RUN  >>  Ejecutar", style="Run.TButton",
                                     command=self._iniciar_ejecucion)
         self.boton_pausa = ttk.Button(botones, text="PAUSE  ||", command=self._pausar)
         self.boton_reset = ttk.Button(botones, text="RESET", command=self._reiniciar)
         for indice, boton in enumerate((self.boton_paso, self.boton_run, self.boton_pausa, self.boton_reset)):
-            boton.grid(row=indice // 2, column=indice % 2, sticky="ew", padx=(0, 5), pady=2)
+            boton.grid(row=indice // 2, column=indice % 2, sticky="ew",
+                       padx=(0, 5 if indice % 2 == 0 else 0), pady=2)
         botones.columnconfigure(0, weight=1)
         botones.columnconfigure(1, weight=1)
 
         velocidad = ttk.Frame(panel)
-        velocidad.pack(fill="x", pady=(6, 2))
-        ttk.Label(velocidad, text="VELOCIDAD DE EJECUCION", foreground=TEXTO_SUAVE,
-                  font=("TkDefaultFont", 8, "bold")).pack(side="left")
+        velocidad.grid(row=3, column=0, sticky="ew", pady=(3, 0))
+        velocidad.columnconfigure(1, weight=1)
+        ttk.Label(velocidad, text="VELOCIDAD:", foreground=TEXTO_SUAVE,
+                  font=("TkDefaultFont", 8, "bold")).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        ttk.Scale(velocidad, from_=10, to=1000, orient="horizontal", variable=self.speed_var,
+                  command=self._cambio_velocidad).grid(row=0, column=1, sticky="ew")
         ttk.Label(velocidad, textvariable=self.speed_label_var, foreground=VERDE,
-                  font=(self.fuente_mono, 9, "bold")).pack(side="right")
-        ttk.Scale(panel, from_=10, to=1000, orient="horizontal", variable=self.speed_var,
-                  command=self._cambio_velocidad).pack(fill="x")
+                  font=(self.fuente_mono, 9, "bold")).grid(row=0, column=2, sticky="e", padx=(8, 0))
 
-        ttk.Separator(panel).pack(fill="x", pady=6)
-        ttk.Label(panel, text="INSTRUCCION EN IR / RI", foreground=TEXTO_SUAVE,
-                  font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        ttk.Separator(panel).grid(row=4, column=0, sticky="ew", pady=4)
+
+        caja_ir = ttk.Frame(panel)
+        caja_ir.grid(row=5, column=0, sticky="nsew")
+        caja_ir.columnconfigure(0, weight=1)
+        cabecera_ir = ttk.Frame(caja_ir)
+        cabecera_ir.grid(row=0, column=0, sticky="ew")
+        ttk.Label(cabecera_ir, text="INSTRUCCION EN IR / RI", foreground=TEXTO_SUAVE,
+                  font=("TkDefaultFont", 8, "bold")).pack(side="left")
+        self.pasos_label = ttk.Label(cabecera_ir, textvariable=self.pasos_var, style="Muted.TLabel",
+                                     font=(self.fuente_mono, 9, "bold"))
+        self.pasos_label.pack(side="right")
+
         self.instruccion_label = tk.Label(
-            panel,
+            caja_ir,
             textvariable=self.instruccion_var,
             bg="#182C36",
             fg="#9CDCFE",
@@ -276,69 +325,81 @@ class InterfazEmuladorDJ64:
             justify="left",
             anchor="w",
             padx=10,
-            pady=9,
+            pady=5,
             wraplength=420,
         )
-        self.instruccion_label.pack(fill="x", expand=False, pady=5)
-        self.pasos_label = ttk.Label(panel, textvariable=self.pasos_var, style="Muted.TLabel",
-                                     font=(self.fuente_mono, 9))
-        self.pasos_label.pack(anchor="w", pady=(5, 0))
+        self.instruccion_label.grid(row=1, column=0, sticky="ew", pady=(3, 0))
+        caja_ir.bind(
+            "<Configure>",
+            lambda e: self.instruccion_label.configure(wraplength=max(180, e.width - 24)),
+        )
 
     def _crear_panel_memoria(self, panel):
+        panel.columnconfigure(0, weight=1)
+        panel.rowconfigure(2, weight=3)
+        panel.rowconfigure(4, weight=1)
+
         resumen = ttk.Frame(panel)
-        resumen.pack(fill="x", pady=(0, 5))
+        resumen.grid(row=0, column=0, sticky="ew", pady=(0, 3))
         ttk.Label(resumen, textvariable=self.ram_count_var, style="Muted.TLabel").pack(side="left")
         ttk.Label(resumen, textvariable=self.cache_var, foreground=VERDE,
                   font=(self.fuente_mono, 9, "bold")).pack(side="right")
+
         edicion_ram = ttk.Frame(panel)
-        edicion_ram.pack(fill="x", pady=(0, 5))
+        edicion_ram.grid(row=1, column=0, sticky="ew", pady=(0, 4))
         ttk.Button(edicion_ram, text="Modificar palabra",
                    command=self._modificar_palabra).pack(side="left", padx=(0, 5))
         ttk.Button(edicion_ram, text="Modificar bit",
                    command=self._modificar_bit).pack(side="left")
 
+        marco_ram = ttk.Frame(panel)
+        marco_ram.grid(row=2, column=0, sticky="nsew")
         columnas = ("direccion", "palabra", "seccion")
-        self.ram_tree = ttk.Treeview(panel, columns=columnas, show="headings", height=4)
+        self.ram_tree = ttk.Treeview(marco_ram, columns=columnas, show="headings", height=2)
         self.ram_tree.heading("direccion", text="DIRECCION ABSOLUTA")
         self.ram_tree.heading("palabra", text="PALABRA 64 BITS")
         self.ram_tree.heading("seccion", text="CONTENIDO / SECCION")
-        self.ram_tree.column("direccion", width=150, minwidth=120, stretch=False, anchor="w")
-        self.ram_tree.column("palabra", width=200, minwidth=180, stretch=True, anchor="w")
-        self.ram_tree.column("seccion", width=150, minwidth=120, stretch=True, anchor="w")
-        scroll_ram = ttk.Scrollbar(panel, orient="vertical", command=self.ram_tree.yview)
-        scroll_ram.pack(side="right", fill="y")
+        self.ram_tree.column("direccion", width=135, minwidth=105, stretch=False, anchor="w")
+        self.ram_tree.column("palabra", width=185, minwidth=155, stretch=True, anchor="w")
+        self.ram_tree.column("seccion", width=125, minwidth=95, stretch=True, anchor="w")
+        scroll_ram = ttk.Scrollbar(marco_ram, orient="vertical", command=self.ram_tree.yview)
         self.ram_tree.configure(yscrollcommand=scroll_ram.set)
-        self.ram_tree.pack(fill="both", expand=True)
+        self.ram_tree.pack(side="left", fill="both", expand=True)
+        scroll_ram.pack(side="right", fill="y")
         self.ram_tree.tag_configure("pc", background=VERDE_OSCURO, foreground=VERDE)
 
         ttk.Label(panel, text="LINEAS ACTIVAS DE CACHE", foreground=TEXTO_SUAVE,
-                  font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(7, 3))
+                  font=("TkDefaultFont", 8, "bold")).grid(row=3, column=0, sticky="w", pady=(5, 2))
         marco_cache = ttk.Frame(panel)
-        marco_cache.pack(fill="x")
+        marco_cache.grid(row=4, column=0, sticky="nsew")
         self.cache_tree = ttk.Treeview(
-            marco_cache, columns=("indice", "etiqueta", "base", "palabras"), show="headings", height=2
+            marco_cache, columns=("indice", "etiqueta", "base", "palabras"), show="headings", height=1
         )
         for clave, titulo, ancho in (
-            ("indice", "IDX", 45), ("etiqueta", "TAG", 70),
-            ("base", "BASE", 105), ("palabras", "PALABRAS", 300),
+            ("indice", "IDX", 45), ("etiqueta", "TAG", 65),
+            ("base", "BASE", 100), ("palabras", "PALABRAS", 250),
         ):
             self.cache_tree.heading(clave, text=titulo)
             self.cache_tree.column(clave, width=ancho, stretch=clave == "palabras", anchor="w")
         scroll_cache = ttk.Scrollbar(marco_cache, orient="vertical", command=self.cache_tree.yview)
         self.cache_tree.configure(yscrollcommand=scroll_cache.set)
-        self.cache_tree.pack(side="left", fill="x", expand=True)
+        self.cache_tree.pack(side="left", fill="both", expand=True)
         scroll_cache.pack(side="right", fill="y")
 
     def _crear_panel_io(self, panel):
+        panel.columnconfigure(0, weight=1)
+        panel.rowconfigure(2, weight=2)
+        panel.rowconfigure(5, weight=3)
+
         ttk.Label(panel, textvariable=self.mmio_status_var, style="Muted.TLabel",
-                  font=(self.fuente_mono, 8)).pack(anchor="w", pady=(0, 5))
+                  font=(self.fuente_mono, 8)).grid(row=0, column=0, sticky="w", pady=(0, 2))
         ttk.Label(panel, text="PANTALLA MMIO  /  0xFFFF0010-0xFFFF0011",
-                  foreground=TEXTO_SUAVE, font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+                  foreground=TEXTO_SUAVE, font=("TkDefaultFont", 8, "bold")).grid(row=1, column=0, sticky="w")
         marco_pantalla = ttk.Frame(panel)
-        marco_pantalla.pack(fill="both", expand=True, pady=(3, 8))
+        marco_pantalla.grid(row=2, column=0, sticky="nsew", pady=(2, 4))
         self.pantalla_text = tk.Text(
-            marco_pantalla, height=5, bg="#151515", fg=VERDE, insertbackground=TEXTO,
-            font=(self.fuente_mono, 10), wrap="word", relief="flat", padx=8, pady=7,
+            marco_pantalla, width=28, height=2, bg="#151515", fg=VERDE, insertbackground=TEXTO,
+            font=(self.fuente_mono, 10), wrap="word", relief="flat", padx=8, pady=4,
         )
         scroll_pantalla = ttk.Scrollbar(marco_pantalla, orient="vertical", command=self.pantalla_text.yview)
         self.pantalla_text.configure(yscrollcommand=scroll_pantalla.set, state="disabled")
@@ -346,23 +407,27 @@ class InterfazEmuladorDJ64:
         scroll_pantalla.pack(side="right", fill="y")
 
         controles_mmio = ttk.Frame(panel)
-        controles_mmio.pack(fill="x", pady=(0, 6))
+        controles_mmio.grid(row=3, column=0, sticky="ew", pady=(0, 4))
+        controles_mmio.columnconfigure(0, weight=1)
+        controles_mmio.columnconfigure(1, weight=1)
         ttk.Button(controles_mmio, text="Simular tecla",
-                   command=self._simular_tecla).pack(side="left", fill="x", expand=True, padx=(0, 4))
+                   command=self._simular_tecla).grid(row=0, column=0, sticky="ew", padx=(0, 4))
         ttk.Button(controles_mmio, text="Enviar palabra por red",
-                   command=self._enviar_red).pack(side="left", fill="x", expand=True)
+                   command=self._enviar_red).grid(row=0, column=1, sticky="ew")
 
         ttk.Label(panel, text="LOG DE EJECUCION", foreground=TEXTO_SUAVE,
-                  font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+                  font=("TkDefaultFont", 8, "bold")).grid(row=4, column=0, sticky="w")
         marco_log = ttk.Frame(panel)
-        marco_log.pack(fill="both", expand=True, pady=(3, 0))
+        marco_log.grid(row=5, column=0, sticky="nsew", pady=(2, 0))
         self.log_text = tk.Text(
-            marco_log, height=10, bg="#151515", fg=TEXTO, insertbackground=TEXTO,
-            font=(self.fuente_mono, 9), wrap="none", relief="flat", padx=8, pady=6,
+            marco_log, width=28, height=3, bg="#151515", fg=TEXTO, insertbackground=TEXTO,
+            font=(self.fuente_mono, 9), wrap="none", relief="flat", padx=8, pady=4,
             state="disabled",
         )
         scroll_log = ttk.Scrollbar(marco_log, orient="vertical", command=self.log_text.yview)
-        self.log_text.configure(yscrollcommand=scroll_log.set)
+        scroll_log_x = ttk.Scrollbar(marco_log, orient="horizontal", command=self.log_text.xview)
+        self.log_text.configure(yscrollcommand=scroll_log.set, xscrollcommand=scroll_log_x.set)
+        scroll_log_x.pack(side="bottom", fill="x")
         self.log_text.pack(side="left", fill="both", expand=True)
         scroll_log.pack(side="right", fill="y")
 
