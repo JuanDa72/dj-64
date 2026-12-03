@@ -29,9 +29,7 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 
 ## 2. Fase 1: Tarea 10 — Emulador y GUI Tkinter
 
-El emulador y la GUI cubren la mayor parte de la funcionalidad interactiva; el estado y el pendiente restante se detallan abajo.
-
-La implementación está en `core/dj64/` y `core/gui/`. Queda pendiente el resumen detallado al detener el CPU.
+**Estado: completada y probada.** La implementación está en `core/dj64/` y `core/gui/`.
 
 #### Cargador (`core/dj64/cargador.py`, `core/gui/app.py`)
 - [x] Solicitar la dirección base de carga (`LAD`) en hexadecimal en la GUI.
@@ -45,7 +43,7 @@ La implementación está en `core/dj64/` y `core/gui/`. Queda pendiente el resum
 - [x] Mostrar `PC`, `IR`, `SP` (`R7`), `MAR`, `MDR` y `R0`–`R6` (`PC`/`MAR` como direcciones de 32 bits; palabras y registros de 64 bits).
 - [x] Permitir editar una palabra de RAM y modificar un bit individual (0–63) indicando su dirección.
 - [x] Permitir modificar manualmente el `PC` (`CP`).
-- [ ] Al ejecutar `Parar`, registrar también el estado final de `R0`, `PC` y las banderas. Actualmente se informa la detención, pero no se genera ese resumen final.
+- [x] Al ejecutar `Parar`, registrar también el estado final de `R0`, `PC` y las banderas (`formatear_resumen_parada` en `core/gui/formato.py`).
 - [x] Ofrecer un selector de ejemplos: factorial, Fibonacci, búsqueda binaria, raíz cuadrada y constante de Brun.
 
 ---
@@ -62,26 +60,26 @@ La implementación está en `core/dj64/` y `core/gui/`. Queda pendiente el resum
 
 ---
 
-## 4. Fase 3: Taller 1 — Sistema de Procesamiento del Lenguaje (SPL) en FLEX / C++
+## 4. Fase 3: Taller 1 — Sistema de Procesamiento del Lenguaje (SPL) en FLEX / C
 
-Desarrollar en FLEX y C++ las primeras cuatro herramientas del Sistema de Procesamiento del Lenguaje, adaptándolas íntegramente a las nuevas reglas de la arquitectura DJ-64.
+**Estado: completada y probada.** Los cuatro módulos están integrados en `spl/` (`preprocesador.l`, `ensamblador.l`, `enlazador.l`, `lexico.l`), adaptados al formato vigente `H/D/C/R/E` y validados automáticamente con `spl/compilar_y_probar.sh` (`0` fallos en los 18 escenarios, incluyendo verificación directa contra `core/dj64` y `core/gui`).
 
 ### Componentes del Taller 1
 
-#### 1. Ensamblador Automático en FLEX (`ensamblador.l` / `ensamblador.cpp`)
-- [ ] Modificar el generador de código objeto para que emita exclusivamente la cabecera `H`, las secciones `D` y `C`, las marcas `R` y el punto de entrada `E`.
-- [ ] Eliminar por completo el código de generación de la tabla `M` al final del archivo.
-- [ ] Asignar las direcciones de las variables `.data` inmediatamente después del offset de la última instrucción `.text`.
+#### 1. Ensamblador Automático en FLEX (`spl/ensamblador.l`)
+- [x] Modificar el generador de código objeto para que emita exclusivamente la cabecera `H <nombre> <n_cod> <n_dat>`, las secciones `D` y `C`, las marcas `R` en línea y el punto de entrada `E` (más metadatos `;G` y `;X` en comentarios para símbolos globales/externos antes del enlace).
+- [x] Eliminar por completo el código de generación de la tabla `M` al final del archivo.
+- [x] Asignar las direcciones de las variables `.datos` inmediatamente después del offset de la última instrucción `.codigo`.
 
-#### 2. Enlazador-Cargador en FLEX (`enlazador.l` / `cargador.cpp`)
-- [ ] Implementar la resolución de símbolos externos entre múltiples módulos `.obj`.
-- [ ] Adaptar el algoritmo de reubicación para que interprete el prefijo `R` en línea al unir bloques contiguos en memoria RAM.
+#### 2. Enlazador-Cargador en FLEX (`spl/enlazador.l`)
+- [x] Implementar la resolución de símbolos externos entre múltiples módulos `.obj` (`raiz_mod.obj + fpu.obj`, `brun_mod.obj + fpu.obj`).
+- [x] Adaptar el algoritmo de reubicación para que interprete el prefijo `R` en línea, agrupe las secciones `C` y `D` de todos los módulos de forma contigua y produzca tanto un `.obj` enlazado como una imagen `.hex` directamente compatibles con `core/dj64/cargador.py` y `core/gui/app.py`.
 
-#### 3. Preprocesador en FLEX (`preprocesador.l`)
-- [ ] Implementar soporte para macros de sustitución (`#define`) y directivas de inclusión de archivos fuente (`#include`).
+#### 3. Preprocesador en FLEX (`spl/preprocesador.l`)
+- [x] Implementar soporte para macros de sustitución (`#define`) y directivas de inclusión anidada de archivos fuente (`#include`) con detección de inclusiones circulares.
 
-#### 4. Analizador Léxico (Lexer) del Compilador (`lexer.l`)
-- [ ] Definir la tabla de tokens, expresiones regulares de palabras clave, identificadores, números enteros y flotantes de 64 bits para el lenguaje fuente.
+#### 4. Analizador Léxico (Lexer) del Compilador (`spl/lexico.l`)
+- [x] Definir la tabla de tokens (11 categorías léxicas), expresiones regulares de palabras reservadas de **DJL**, identificadores, constantes enteras/reales de 64 bits, tabla de símbolos y detección de 13 tipos de errores léxicos.
 
 ---
 
@@ -133,9 +131,9 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 
 | Identificador | Tarea / Entregable | Módulo Afectado | Requisito Clave de Formato | Estado Actual |
 | :--- | :--- | :--- | :--- | :--- |
-| **T10** | Emulador & GUI Tkinter | `core/dj64/`, `core/gui/` | Carga de 4 formatos y GUI de inspección/edición. | 🟨 Implementada; falta el resumen final detallado al detenerse |
+| **T10** | Emulador & GUI Tkinter | `core/dj64/`, `core/gui/` | Carga de 4 formatos y GUI de inspección/edición. | ✅ Completada y probada |
 | **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada |
-| **TAL1** | SPL en FLEX / C++ | `ensamblador.l`, `enlazador.l`, `lexer.l` | Herramientas del SPL y formato objeto vigente. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada y probada |
 | **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente; no se encontró implementación en este repositorio |
 | **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente; no se encontró implementación en este repositorio |
 | **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente; no se encontró implementación en este repositorio |

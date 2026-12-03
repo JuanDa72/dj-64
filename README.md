@@ -34,6 +34,15 @@ core/
 ├── pruebas_tarea9.py            # Pruebas de validación de Fibonacci, Búsqueda binaria y Factorial
 ├── pruebas_fpu.py               # Verificación IEEE 754 bit a bit de las rutinas de fpu.asm
 └── pruebas_tarea17.py           # Verificación numérica de raiz.asm y brun.asm contra Python
+
+spl/                             # Sistema de Procesamiento del Lenguaje en FLEX + C (Fase 3 / Taller 1)
+├── preprocesador.l              # Preprocesador (#include anidado con detección de ciclos y #define)
+├── ensamblador.l                # Ensamblador de 2 pasadas con formato vigente H/D/C/R/E (sin tabla M)
+├── enlazador.l                  # Enlazador-Cargador multi-módulo (.global/.externo) -> .obj y .hex
+├── lexico.l                     # Analizador léxico del lenguaje de alto nivel DJL (11 categorías)
+├── verificar.py                 # Verifica identidad exacta contra core/dj64 y core/gui
+├── correr_dj64.py               # Ejecuta .obj o .hex generados por Flex en core/dj64
+└── compilar_y_probar.sh         # Compila con flex/gcc y ejecuta los 18 escenarios de prueba
 ```
 
 ---
@@ -72,12 +81,18 @@ python correr_tarea17.py brun 10000
 python compilar_ejemplos.py
 ```
 
-### E. Ejecutar las 4 suites de pruebas automatizadas
+### E. Ejecutar las 4 suites de pruebas automatizadas (Python)
 ```bash
 python pruebas_componentes.py
 python pruebas_tarea9.py
 python pruebas_tarea17.py
 python pruebas_fpu.py
+```
+
+### F. Compilar y probar el SPL en FLEX + C (Linux / WSL Ubuntu)
+```bash
+cd ../spl
+./compilar_y_probar.sh
 ```
 
 ---
