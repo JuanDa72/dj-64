@@ -15,7 +15,6 @@ Ejecutar:  python3 pruebas_tarea9.py
 import math
 import os
 import sys
-import tempfile
 
 from dj64.cargador import Cargador
 from dj64.cpu import CPU
@@ -138,13 +137,11 @@ def prueba_codigo_maquina_entregado():
 
 # ---------------------------------------------------------------- 2
 def prueba_desde_listado_hex():
-    print("\n=== 2. Carga desde listado hexadecimal + datos escritos a mano ===")
+    print("\n=== 2. Carga desde listado hexadecimal contiguo ===")
     for programa in ENTREGADO:
-        direcciones = ensamblar(programa).ensamblar(BASE_CODIGO, BASE_DATOS).simbolos
-        with tempfile.NamedTemporaryFile('w', suffix='.hex', delete=False) as f:
-            for i, palabra in enumerate(listado_correcto(programa)):
-                f.write(f"{BASE_CODIGO + i:08X}  {palabra}\n")
-            ruta = f.name
+        res = ensamblar(programa).ensamblar(BASE_CODIGO)
+        direcciones = res.simbolos
+        ruta = os.path.join(AQUI, 'programas', 'compilados', f'{programa}.hex')
         todos_ok = True
         for entrada in ENTRADAS[programa]:
             memoria = Memoria()
@@ -158,7 +155,6 @@ def prueba_desde_listado_hex():
             todos_ok &= ok
             if not ok:
                 print(f"    {ROTULO[programa]}({entrada}) -> {r}, esperado {e}")
-        os.unlink(ruta)
         comprobar(todos_ok, f"{programa}: {len(ENTRADAS[programa])} casos correctos "
                             f"(y R7 vuelve a su valor inicial)")
 
@@ -169,13 +165,17 @@ def prueba_modulo_objeto():
     for programa in ENTREGADO:
         asm = ensamblar(programa)
         texto_objeto, rel = asm.generar_objeto(programa)
-        absoluto = ensamblar(programa).ensamblar(BASE_CODIGO, BASE_DATOS)
+        absoluto = ensamblar(programa).ensamblar(
+            BASE_CODIGO, BASE_CODIGO + len(rel.palabras_codigo))
 
         # a) cargado en 0x1000 debe dejar la RAM identica al ensamblado absoluto
         memoria = Memoria()
         info = Cargador(memoria).cargar_objeto_texto(texto_objeto, BASE_CODIGO)
         iguales = all(memoria.leer_ram(BASE_CODIGO + i) == p for i, p in enumerate(absoluto.palabras_codigo))
-        iguales &= all(memoria.leer_ram(BASE_DATOS + i) == p for i, p in enumerate(absoluto.palabras_datos))
+        iguales &= all(
+            memoria.leer_ram(absoluto.base_datos + i) == p
+            for i, p in enumerate(absoluto.palabras_datos)
+        )
         comprobar(iguales and info['PC'] == BASE_CODIGO,
                   f"{programa}: cargado en 0x1000 queda igual al ensamblado absoluto (PC=0x{info['PC']:X})")
 

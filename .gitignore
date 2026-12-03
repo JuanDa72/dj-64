@@ -1,0 +1,14 @@
+# Bytecode y cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Archivos de editores/SO
+.vscode/
+.idea/
+.DS_Store
