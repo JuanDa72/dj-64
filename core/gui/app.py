@@ -8,6 +8,7 @@ from tkinter import font as tkfont
 from dj64 import perifericos as P
 from dj64.cargador import Cargador, ErrorDeCarga
 from dj64.cpu import CPU
+from dj64.ensamblador import Ensamblador, ErrorDeEnsamblado
 from dj64.isa import MASCARA_DIR, MASCARA_PALABRA
 
 from .cargador_archivos import leer_secciones_hex, leer_secciones_objeto
@@ -27,6 +28,15 @@ from .tema import (
     VERDE,
     VERDE_OSCURO,
 )
+
+DIRECTORIO_CORE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EJEMPLOS = {
+    "Factorial recursivo (Tarea 9)": "factorial.asm",
+    "Fibonacci iterativo (Tarea 9)": "fibonacci.asm",
+    "Busqueda binaria (Tarea 9)": "busqueda.asm",
+    "Raiz cuadrada IEEE 754 (Tarea 17)": "raiz.asm",
+    "Constante de Brun IEEE 754 (Tarea 17)": "brun.asm",
+}
 
 
 class InterfazEmuladorDJ64:
@@ -51,6 +61,7 @@ class InterfazEmuladorDJ64:
         self._salida_mmio = ""
 
         self.estado_var = tk.StringVar(value="SIN PROGRAMA")
+        self.ejemplo_var = tk.StringVar(value="")
         self.pasos_var = tk.StringVar(value="Ciclos: 0")
         self.instruccion_var = tk.StringVar(value="IR: 0x0000000000000000")
         self.speed_var = tk.DoubleVar(value=120)
@@ -192,12 +203,18 @@ class InterfazEmuladorDJ64:
         for titulo, clave in especiales:
             celda = tk.Frame(registros_especiales, bg=PANEL_SECUNDARIO, padx=7, pady=3)
             celda.pack(fill="x", pady=2)
-            tk.Label(celda, text=titulo, bg=PANEL_SECUNDARIO, fg=TEXTO_SUAVE,
-                     font=("TkDefaultFont", 8, "bold"), anchor="w").pack(side="left")
+            etiqueta = tk.Label(celda, text=titulo, bg=PANEL_SECUNDARIO, fg=TEXTO_SUAVE,
+                                font=("TkDefaultFont", 8, "bold"), anchor="w")
+            etiqueta.pack(side="left")
             variable = tk.StringVar(value="0x" + "0" * (8 if clave in ("pc", "mar") else 16))
-            tk.Label(celda, textvariable=variable, bg=PANEL_SECUNDARIO, fg=VERDE,
-                     font=(self.fuente_mono, 9, "bold"), anchor="e").pack(side="right")
+            valor = tk.Label(celda, textvariable=variable, bg=PANEL_SECUNDARIO, fg=VERDE,
+                             font=(self.fuente_mono, 9, "bold"), anchor="e")
+            valor.pack(side="right")
             self._vars_especiales[clave] = variable
+            if clave == "pc":
+                celda.configure(cursor="hand2")
+                for widget in (celda, etiqueta, valor):
+                    widget.bind("<Double-1>", self._editar_pc)
 
         ttk.Label(banco, text="BANCO DE REGISTROS  /  R0-R7",
                   foreground=TEXTO_SUAVE, font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(0, 3))
@@ -209,9 +226,22 @@ class InterfazEmuladorDJ64:
         self.registros_tree.pack(fill="both", expand=True, pady=5)
 
     def _crear_panel_controles(self, panel):
-        self.boton_cargar = ttk.Button(panel, text="Cargar archivo .obj / .hex",
+        self.boton_cargar = ttk.Button(panel, text="Cargar archivo (.obj / .hex / .bin / .asm)",
                                        style="Accent.TButton", command=self._seleccionar_archivo)
         self.boton_cargar.pack(fill="x", pady=(0, 5))
+        ttk.Button(panel, text="Fijar PC / CP", command=self._editar_pc).pack(fill="x", pady=(0, 5))
+
+        ttk.Label(panel, text="PROGRAMAS DE EJEMPLO", foreground=TEXTO_SUAVE,
+                  font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(2, 3))
+        selector_ejemplos = ttk.Frame(panel)
+        selector_ejemplos.pack(fill="x", pady=(0, 5))
+        self.ejemplo_combo = ttk.Combobox(
+            selector_ejemplos, textvariable=self.ejemplo_var,
+            values=tuple(EJEMPLOS), state="readonly",
+        )
+        self.ejemplo_combo.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        ttk.Button(selector_ejemplos, text="Cargar ejemplo",
+                   command=self._cargar_ejemplo).pack(side="right")
 
         botones = ttk.Frame(panel)
         botones.pack(fill="x")
@@ -260,6 +290,12 @@ class InterfazEmuladorDJ64:
         ttk.Label(resumen, textvariable=self.ram_count_var, style="Muted.TLabel").pack(side="left")
         ttk.Label(resumen, textvariable=self.cache_var, foreground=VERDE,
                   font=(self.fuente_mono, 9, "bold")).pack(side="right")
+        edicion_ram = ttk.Frame(panel)
+        edicion_ram.pack(fill="x", pady=(0, 5))
+        ttk.Button(edicion_ram, text="Modificar palabra",
+                   command=self._modificar_palabra).pack(side="left", padx=(0, 5))
+        ttk.Button(edicion_ram, text="Modificar bit",
+                   command=self._modificar_bit).pack(side="left")
 
         columnas = ("direccion", "palabra", "seccion")
         self.ram_tree = ttk.Treeview(panel, columns=columnas, show="headings", height=4)
@@ -308,6 +344,13 @@ class InterfazEmuladorDJ64:
         self.pantalla_text.configure(yscrollcommand=scroll_pantalla.set, state="disabled")
         self.pantalla_text.pack(side="left", fill="both", expand=True)
         scroll_pantalla.pack(side="right", fill="y")
+
+        controles_mmio = ttk.Frame(panel)
+        controles_mmio.pack(fill="x", pady=(0, 6))
+        ttk.Button(controles_mmio, text="Simular tecla",
+                   command=self._simular_tecla).pack(side="left", fill="x", expand=True, padx=(0, 4))
+        ttk.Button(controles_mmio, text="Enviar palabra por red",
+                   command=self._enviar_red).pack(side="left", fill="x", expand=True)
 
         ttk.Label(panel, text="LOG DE EJECUCION", foreground=TEXTO_SUAVE,
                   font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
@@ -456,51 +499,70 @@ class InterfazEmuladorDJ64:
         ruta = filedialog.askopenfilename(
             parent=self.root,
             title="Cargar programa DJ-64",
-            filetypes=(("Modulos DJ-64", "*.obj *.hex"), ("Objeto", "*.obj"),
-                       ("Hexadecimal", "*.hex"), ("Todos los archivos", "*")),
+            filetypes=(("Programas DJ-64", "*.obj *.hex *.bin *.asm"),
+                       ("Modulo objeto", "*.obj"), ("Hexadecimal", "*.hex"),
+                       ("Binario", "*.bin"), ("Ensamblador", "*.asm"),
+                       ("Todos los archivos", "*")),
         )
         if not ruta:
             return
-        lad = None
-        if os.path.splitext(ruta)[1].lower() == ".obj":
-            lad = simpledialog.askinteger(
-                "Direccion base de carga",
-                "LAD (direccion inicial, hexadecimal o decimal):",
-                parent=self.root, initialvalue=BASE_CODIGO, minvalue=0, maxvalue=MASCARA_DIR,
-                base=0,
-            )
-            if lad is None:
-                return
+        lad_texto = simpledialog.askstring(
+            "Direccion base de carga",
+            "LAD en hexadecimal (ej. 0x00005000):",
+            parent=self.root, initialvalue="0x00000000",
+        )
+        if lad_texto is None:
+            return
         try:
+            lad = int(lad_texto.strip(), 16)
+            if not 0 <= lad <= MASCARA_DIR:
+                raise ValueError("LAD debe estar entre 0x00000000 y 0xFFFFFFFF")
             self.cargar_archivo(ruta, lad)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, ErrorDeEnsamblado) as error:
             self._agregar_log(f"ERROR al cargar {ruta}: {error}")
             messagebox.showerror("No se pudo cargar el programa", str(error), parent=self.root)
 
     def cargar_archivo(self, ruta, lad=None):
-        """Carga un .obj reubicable o un .hex absoluto, conservando el programa actual si falla."""
+        """Carga un .obj, .hex, .bin o .asm, conservando el programa actual si falla."""
         extension = os.path.splitext(ruta)[1].lower()
-        if extension not in (".obj", ".hex"):
-            raise ErrorDeCarga("formato no compatible; selecciona un archivo .obj o .hex")
+        if extension not in (".obj", ".hex", ".bin", ".asm"):
+            raise ErrorDeCarga("formato no compatible; selecciona .obj, .hex, .bin o .asm")
+        base = 0 if lad is None else lad
+        if not isinstance(base, int) or not 0 <= base <= MASCARA_DIR:
+            raise ErrorDeCarga("LAD debe estar entre 0x00000000 y 0xFFFFFFFF")
 
         nueva_memoria = MemoriaObservada()
         nuevo_cpu = CPU(nueva_memoria)
         nuevo_cargador = Cargador(nueva_memoria, nuevo_cpu)
         if extension == ".obj":
-            base = BASE_CODIGO if lad is None else lad
             codigo, datos = leer_secciones_objeto(ruta, base)
             informacion = nuevo_cargador.cargar_objeto(ruta, base)
             pc_inicial = informacion["PC"]
-        else:
-            codigo, datos, direccionado = leer_secciones_hex(ruta)
-            base = 0 if direccionado else BASE_CODIGO
+        elif extension == ".hex":
+            codigo, datos, _ = leer_secciones_hex(ruta)
             nuevo_cargador.cargar_hex(ruta, base)
-            pc_inicial = min(codigo) if codigo else (min(datos) if datos else base)
-            if not direccionado:
-                codigo = {(direccion + base) & MASCARA_DIR for direccion in codigo}
-                datos = {(direccion + base) & MASCARA_DIR for direccion in datos}
-            pc_inicial = (pc_inicial + base) & MASCARA_DIR if not direccionado else pc_inicial
+            codigo = {(direccion + base) & MASCARA_DIR for direccion in codigo}
+            datos = {(direccion + base) & MASCARA_DIR for direccion in datos}
+            direcciones = codigo or datos
+            pc_inicial = min(direcciones) if direcciones else base
             nuevo_cpu.CP = pc_inicial
+        elif extension == ".bin":
+            cantidad = nuevo_cargador.cargar_bin(ruta, base)
+            codigo = {(base + indice) & MASCARA_DIR for indice in range(cantidad)}
+            datos = set()
+            pc_inicial = base
+            nuevo_cpu.CP = pc_inicial
+        else:
+            ensamblador = Ensamblador()
+            ensamblador.leer_archivo(ruta)
+            objeto, ensamblado = ensamblador.generar_objeto(os.path.basename(ruta))
+            informacion = nuevo_cargador.cargar_objeto_texto(objeto, base)
+            pc_inicial = informacion["PC"]
+            codigo = {(base + indice) & MASCARA_DIR
+                      for indice in range(len(ensamblado.palabras_codigo))}
+            inicio_datos = len(ensamblado.palabras_codigo)
+            datos = {(base + inicio_datos + indice) & MASCARA_DIR
+                     for indice in range(len(ensamblado.palabras_datos))}
 
         nuevos_perifericos = P.Perifericos(
             nueva_memoria,
@@ -522,6 +584,122 @@ class InterfazEmuladorDJ64:
         self.pantalla_text.configure(state="disabled")
         self._agregar_log(f"Cargado {os.path.basename(ruta)}; PC inicial = 0x{pc_inicial:08X}")
         self.actualizar_gui()
+
+    def _cargar_ejemplo(self):
+        nombre = self.ejemplo_var.get()
+        if not nombre:
+            return
+        ruta = os.path.join(DIRECTORIO_CORE, "programas", EJEMPLOS[nombre])
+        try:
+            self.cargar_archivo(ruta, BASE_CODIGO)
+        except (OSError, ValueError, ErrorDeEnsamblado) as error:
+            self._agregar_log(f"ERROR al cargar ejemplo {nombre}: {error}")
+            messagebox.showerror("No se pudo cargar el ejemplo", str(error), parent=self.root)
+
+    @staticmethod
+    def _leer_hexadecimal(texto, campo):
+        try:
+            return int(texto.strip(), 16)
+        except ValueError as error:
+            raise ValueError(f"{campo} debe ser un numero hexadecimal") from error
+
+    def _pedir_hexadecimal(self, titulo, mensaje):
+        texto = simpledialog.askstring(titulo, mensaje, parent=self.root)
+        if texto is None:
+            return None
+        return self._leer_hexadecimal(texto, titulo)
+
+    def _editar_pc(self, evento=None):
+        if evento is not None:
+            evento.widget.focus_set()
+        try:
+            direccion = self._pedir_hexadecimal("Fijar PC / CP", "Nueva direccion del PC en hexadecimal:")
+            if direccion is None:
+                return
+            if not 0 <= direccion <= MASCARA_DIR:
+                raise ValueError("PC debe estar entre 0x00000000 y 0xFFFFFFFF")
+            self.cpu.CP = direccion
+            self.cpu.detenida = False
+            self.cpu.mensaje = ""
+            self._agregar_log(f"PC / CP actualizado a 0x{direccion:08X}.")
+            self.actualizar_gui()
+        except ValueError as error:
+            messagebox.showerror("PC / CP invalido", str(error), parent=self.root)
+
+    def _modificar_palabra(self):
+        try:
+            direccion = self._pedir_hexadecimal("Modificar palabra", "Direccion hexadecimal de RAM:")
+            if direccion is None:
+                return
+            valor = self._pedir_hexadecimal("Modificar palabra", "Palabra hexadecimal de 64 bits:")
+            if valor is None:
+                return
+            if not 0 <= direccion <= MASCARA_DIR:
+                raise ValueError("La direccion debe estar entre 0x00000000 y 0xFFFFFFFF")
+            if not 0 <= valor <= MASCARA_PALABRA:
+                raise ValueError("La palabra debe estar entre 0x0000000000000000 y 0xFFFFFFFFFFFFFFFF")
+            self.memoria.escribir_ram(direccion, valor)
+            self._agregar_log(f"RAM[0x{direccion:08X}] = 0x{valor:016X}")
+            self.actualizar_gui()
+        except ValueError as error:
+            messagebox.showerror("No se pudo modificar la RAM", str(error), parent=self.root)
+
+    def _modificar_bit(self):
+        try:
+            direccion = self._pedir_hexadecimal("Modificar bit", "Direccion hexadecimal de RAM:")
+            if direccion is None:
+                return
+            bit = simpledialog.askinteger(
+                "Modificar bit", "Numero de bit (0-63):",
+                parent=self.root, minvalue=0, maxvalue=63,
+            )
+            if bit is None:
+                return
+            valor = simpledialog.askinteger(
+                "Modificar bit", "Nuevo valor del bit (0 o 1):",
+                parent=self.root, minvalue=0, maxvalue=1,
+            )
+            if valor is None:
+                return
+            if not 0 <= direccion <= MASCARA_DIR:
+                raise ValueError("La direccion debe estar entre 0x00000000 y 0xFFFFFFFF")
+            self.memoria.escribir_bit(direccion, bit, valor)
+            palabra = self.memoria.leer_ram(direccion)
+            self._agregar_log(f"RAM[0x{direccion:08X}] = 0x{palabra:016X} (bit {bit} = {valor})")
+            self.actualizar_gui()
+        except ValueError as error:
+            messagebox.showerror("No se pudo modificar el bit", str(error), parent=self.root)
+
+    def _simular_tecla(self):
+        texto = simpledialog.askstring(
+            "Entrada MMIO", "Caracteres o texto para la cola de TECLADO_DATO (0xFFFF0000):",
+            parent=self.root,
+        )
+        if texto is None:
+            return
+        self.perifericos.teclado.teclear(texto)
+        self._agregar_log(f"Teclado MMIO: {len(texto)} caracter(es) en cola.")
+        self.actualizar_gui()
+
+    def _enviar_red(self):
+        texto = simpledialog.askstring(
+            "Salida MMIO de red", "Palabras decimales o hexadecimales para RED_ENVIAR (separadas por espacios):",
+            parent=self.root,
+        )
+        if texto is None:
+            return
+        try:
+            palabras = [int(token, 0) for token in texto.split()]
+            if not palabras:
+                raise ValueError("Ingresa al menos una palabra")
+            if any(not 0 <= palabra <= MASCARA_PALABRA for palabra in palabras):
+                raise ValueError("Cada palabra debe estar entre 0 y 0xFFFFFFFFFFFFFFFF")
+            for palabra in palabras:
+                self.memoria.escribir_palabra(P.RED_ENVIAR, palabra)
+            self._agregar_log(f"Red MMIO: {len(palabras)} palabra(s) enviada(s) por 0x{P.RED_ENVIAR:08X}.")
+            self.actualizar_gui()
+        except ValueError as error:
+            messagebox.showerror("No se pudo enviar por la red", str(error), parent=self.root)
 
     def _paso(self):
         if self._archivo_cargado is None or self._ejecutando:

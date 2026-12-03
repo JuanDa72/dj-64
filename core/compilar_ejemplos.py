@@ -15,7 +15,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 DESTINO = os.path.join(AQUI, 'programas', 'compilados')
 os.makedirs(DESTINO, exist_ok=True)
 
-for nombre in ('fibonacci', 'busqueda', 'factorial', 'perifericos'):
+for nombre in ('fibonacci', 'busqueda', 'factorial', 'perifericos', 'raiz', 'brun'):
     asm = Ensamblador()
     asm.leer_archivo(os.path.join(AQUI, 'programas', f'{nombre}.asm'))
     texto_objeto, _ = asm.generar_objeto(nombre)
