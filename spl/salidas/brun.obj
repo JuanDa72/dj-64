@@ -1,17 +1,4 @@
 H brun 739 265
-;G fpu_sumar 000000B2
-;G fpu_restar 00000114
-;G fpu_mult 0000011C
-;G fpu_div 0000016F
-;G fpu_desde_entero 000001A9
-;G fpu_a_entero 000001BB
-;G fpu_comparar 000001DA
-;G fpu_neg 000001FA
-;G fpu_abs 000001FF
-;G fpu_imprimir 00000204
-;G imprimir_entero 00000241
-;G imprimir_texto 0000026E
-;G nueva_linea 0000027A
 D
   000002E3 00000000000186A0
   000002E4 0000000000000000

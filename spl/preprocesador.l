@@ -14,6 +14,13 @@
  *   #define NOMBRE valor   desde esa linea, cada aparicion del
  *                          identificador NOMBRE se reemplaza por valor.
  *
+ * GUARDA DE INCLUSION: cada archivo se copia UNA sola vez por ejecucion,
+ * aunque se incluya varias veces (directamente o a traves de otro
+ * archivo). Las rutas reales (realpath) de los archivos ya incluidos se
+ * guardan en una lista que no se vacia al cerrarlos; si un #include
+ * vuelve a pedir uno de ellos, se omite con una nota. Asi, al unir un
+ * programa con sus librerias, ninguna rutina ni etiqueta queda repetida.
+ *
  * No se reemplaza dentro de cadenas "..." ni de comentarios //.
  * El valor de una macro se expande al definirla, asi que puede usar
  * macros definidas antes (por ejemplo #define DOBLE (N*2)).
@@ -36,7 +43,10 @@ typedef struct { char ruta[PATH_MAX]; FILE *f; int linea; } Nivel;
 static Nivel pila[MAX_PROFUNDIDAD];
 static int nivel = -1;
 
-/* si ya esta en ensamblador saltar directamente al ensamblador para evitar que el compilador lea algo que no deberia estar */
+/* guarda de inclusion: rutas reales de todos los archivos ya abiertos.
+   A diferencia de la pila, esta lista NO se vacia al cerrar un archivo. */
+static char **incluidos = NULL;
+static int n_incluidos = 0;
 
 /* tabla de macros (busqueda lineal) */
 typedef struct { char *nombre; char *valor; } Macro;
@@ -44,7 +54,7 @@ static Macro macros[MAX_MACROS];
 static int n_macros = 0;
 
 static FILE *salida;
-static int errores = 0, inclusiones = 0, reemplazos = 0;
+static int errores = 0, inclusiones = 0, omitidas = 0, reemplazos = 0;
 
 static void incluir(const char *texto);
 static void definir(const char *texto);
@@ -184,6 +194,21 @@ static int abrir(const char *ruta)
     return 1;
 }
 
+/* guarda de inclusion: 1 si el archivo (ruta real) ya se incluyo antes */
+static int ya_incluido(const char *real)
+{
+    for (int i = 0; i < n_incluidos; i++)
+        if (strcmp(incluidos[i], real) == 0)
+            return 1;
+    return 0;
+}
+
+static void anotar_incluido(const char *real)
+{
+    incluidos = realloc(incluidos, (n_incluidos + 1) * sizeof *incluidos);
+    incluidos[n_incluidos++] = strdup(real);
+}
+
 /* #include "archivo" */
 static void incluir(const char *texto)
 {
@@ -199,25 +224,38 @@ static void incluir(const char *texto)
         snprintf(ruta, sizeof ruta, "%.*s/%s", (int)(barra - pila[nivel].ruta), pila[nivel].ruta, nombre);
 
     int fin_linea = texto[strlen(texto) - 1] == '\n';
-    int problema = 1;
+    int copiar = 0;                                  /* 1: se copia el archivo en este punto */
     if (!realpath(ruta, real))
         aviso("error", "no se encuentra el archivo \"%s\"", nombre);
     else if (nivel + 1 == MAX_PROFUNDIDAD)
         aviso("error", "demasiados #include anidados (\"%s\")", nombre);
     else {
-        problema = 0;
-        for (int i = 0; i <= nivel; i++) {           /* inclusion circular */
+        copiar = 1;
+        for (int i = 0; i <= nivel; i++) {           /* inclusion circular (primero: es error) */
             char otro[PATH_MAX];
             if (realpath(pila[i].ruta, otro) && strcmp(otro, real) == 0) {
                 aviso("error", "inclusion circular de \"%s\"", nombre);
-                problema = 1;
+                copiar = 0;
                 break;
             }
         }
+        if (copiar && ya_incluido(real)) {           /* guarda de inclusion (no es error) */
+            aviso("nota", "\"%s\" ya se incluyo antes: no se vuelve a copiar", nombre);
+            omitidas++;
+            copiar = 0;
+        }
     }
-    pila[nivel].linea += fin_linea;
-    if (problema) { if (fin_linea) escribir("\n"); return; }
-    if (!abrir(ruta)) { aviso("error", "no se puede abrir \"%s\"", nombre); return; }
+    if (copiar && !abrir(ruta)) {
+        aviso("error", "no se puede abrir \"%s\"", nombre);
+        copiar = 0;
+    }
+    if (!copiar) {                                   /* la directiva queda como linea vacia */
+        pila[nivel].linea += fin_linea;
+        if (fin_linea) escribir("\n");
+        return;
+    }
+    pila[nivel - 1].linea += fin_linea;              /* abrir() ya subio un nivel */
+    anotar_incluido(real);
     inclusiones++;
 }
 
@@ -230,9 +268,12 @@ int main(int argc, char **argv)
     salida = stdout;
     if (argc > 2 && !(salida = fopen(argv[2], "w"))) { perror(argv[2]); return 2; }
     if (!abrir(argv[1])) { perror(argv[1]); return 2; }
+    char real[PATH_MAX];
+    if (realpath(argv[1], real)) anotar_incluido(real);
     yylex();
     if (salida != stdout) fclose(salida);
-    fprintf(stderr, "preprocesador: %d archivo(s) incluido(s), %d macro(s) definida(s), "
-            "%d reemplazo(s), %d error(es)\n", inclusiones, n_macros, reemplazos, errores);
+    fprintf(stderr, "preprocesador: %d archivo(s) incluido(s), %d inclusion(es) repetida(s) omitida(s), "
+            "%d macro(s) definida(s), %d reemplazo(s), %d error(es)\n",
+            inclusiones, omitidas, n_macros, reemplazos, errores);
     return errores ? 1 : 0;
 }

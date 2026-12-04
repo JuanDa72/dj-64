@@ -1,0 +1,26 @@
+// guarda.djl - Prueba de la guarda de inclusion del preprocesador.
+// matematicas.djl se pide tres veces: dos aqui y otra dentro de
+// usa_matematicas.djl. Su texto debe copiarse UNA sola vez; las otras dos
+// inclusiones se omiten con una nota (no son errores).
+// matematicas.djl - biblioteca de DJL que se incluye con #include
+
+
+
+float abs_f(float x) {
+    if (x < 0.0) {
+        return -x;
+    }
+    return x;
+}
+// usa_matematicas.djl - libreria intermedia que tambien incluye matematicas.djl
+
+
+float doble_abs(float x) {
+    return 2.0 * abs_f(x);
+}
+
+
+int main() {
+    print(abs_f(0.0 - 2.5), doble_abs(0.0 - 1.0), '\n');
+    return 0;
+}

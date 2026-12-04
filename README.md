@@ -36,13 +36,14 @@ core/
 └── pruebas_tarea17.py           # Verificación numérica de raiz.asm y brun.asm contra Python
 
 spl/                             # Sistema de Procesamiento del Lenguaje en FLEX + C (Fase 3 / Taller 1)
-├── preprocesador.l              # Preprocesador (#include anidado con detección de ciclos y #define)
+├── preprocesador.l              # Preprocesador (#include anidado con detección de ciclos, guarda de inclusión y #define)
 ├── ensamblador.l                # Ensamblador de 2 pasadas con formato vigente H/D/C/R/E (sin tabla M)
-├── enlazador.l                  # Enlazador-Cargador multi-módulo (.global/.externo) -> .obj y .hex
-├── lexico.l                     # Analizador léxico del lenguaje de alto nivel DJL (11 categorías)
+├── enlazador.l                  # Cargador (flujo principal) y enlazador multi-módulo opcional (.global/.externo) -> .obj y .hex
+├── lexico.l                     # Analizador léxico de DJL (11 categorías, tabla de símbolos y tabla de constantes)
+├── spl.sh                       # Orquestador del flujo principal: .asm + librerías -> un .obj sin ;G/;X -> .hex -> DJ-64
 ├── verificar.py                 # Verifica identidad exacta contra core/dj64 y core/gui
 ├── correr_dj64.py               # Ejecuta .obj o .hex generados por Flex en core/dj64
-└── compilar_y_probar.sh         # Compila con flex/gcc y ejecuta los 18 escenarios de prueba
+└── compilar_y_probar.sh         # Compila con flex/gcc y ejecuta los 21 escenarios de prueba
 ```
 
 ---
@@ -93,6 +94,8 @@ python pruebas_fpu.py
 ```bash
 cd ../spl
 ./compilar_y_probar.sh
+# flujo principal de un programa: preprocesar, unir, ensamblar, cargar (LAD 1000) y ejecutar
+./spl.sh -e programas/raiz.asm
 ```
 
 ---

@@ -12,3 +12,11 @@ env/
 .vscode/
 .idea/
 .DS_Store
+
+# Binarios y fuentes C que generan flex y gcc al compilar el SPL
+# (spl/compilar_y_probar.sh y spl/spl.sh los vuelven a crear)
+spl/preprocesador
+spl/ensamblador
+spl/enlazador
+spl/lexico
+spl/*.yy.c
