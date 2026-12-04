@@ -1,0 +1,6 @@
+Constante de Brun (suma de inversos de primos gemelos)
+N                       = 100000
+pares de gemelos <= N   = 1224
+suma parcial B(N)       = 1.672799584828
+ln(N)                   = 11.512925464970
+B(N) + 4 C2 / ln(N)     = 1.902163291856

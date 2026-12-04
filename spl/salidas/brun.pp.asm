@@ -269,9 +269,9 @@ txt_estimacion: "B(N) + 4 C2 / ln(N)     = "
 ; #include despues de una seccion .datos, el codigo vuelva a ser codigo.
 ; ---------------------------------------------------------------------
 .codigo
-.global fpu_sumar, fpu_restar, fpu_mult, fpu_div
-.global fpu_desde_entero, fpu_a_entero, fpu_comparar, fpu_neg, fpu_abs
-.global fpu_imprimir, imprimir_entero, imprimir_texto, nueva_linea
+
+
+
 
 .equ PANTALLA_CARACTER, 0xFFFF0010
 

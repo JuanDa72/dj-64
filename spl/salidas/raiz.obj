@@ -1,17 +1,4 @@
 H raiz 657 233
-;G fpu_sumar 00000060
-;G fpu_restar 000000C2
-;G fpu_mult 000000CA
-;G fpu_div 0000011D
-;G fpu_desde_entero 00000157
-;G fpu_a_entero 00000169
-;G fpu_comparar 00000188
-;G fpu_neg 000001A8
-;G fpu_abs 000001AD
-;G fpu_imprimir 000001B2
-;G imprimir_entero 000001EF
-;G imprimir_texto 0000021C
-;G nueva_linea 00000228
 D
   00000291 405F400000000000
   00000292 4024000000000000
