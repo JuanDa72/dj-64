@@ -1,0 +1,6 @@
+// usa_matematicas.djl - libreria intermedia que tambien incluye matematicas.djl
+#include "../djl/matematicas.djl"
+
+float doble_abs(float x) {
+    return 2.0 * abs_f(x);
+}
