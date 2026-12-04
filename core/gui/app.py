@@ -12,7 +12,7 @@ from dj64.ensamblador import Ensamblador, ErrorDeEnsamblado
 from dj64.isa import MASCARA_DIR, MASCARA_PALABRA
 
 from .cargador_archivos import leer_secciones_hex, leer_secciones_objeto
-from .formato import clasificar_direccion, formatear_instruccion
+from .formato import clasificar_direccion, formatear_instruccion, formatear_resumen_parada
 from .memoria import MemoriaObservada
 from .plataforma import habilitar_dpi_windows, pantalla_completa
 from .tema import (
@@ -784,7 +784,7 @@ class InterfazEmuladorDJ64:
             if self.cpu.mensaje:
                 self._agregar_log(self.cpu.mensaje)
             elif mnemonico == "Parar":
-                self._agregar_log("CPU detenida por instruccion Parar.")
+                self._agregar_log(formatear_resumen_parada(self.cpu.estado()))
         elif self.cpu.mensaje:
             self._agregar_log(self.cpu.mensaje)
         self.actualizar_gui()

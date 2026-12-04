@@ -1,0 +1,8 @@
+; malo.obj - modulo objeto con errores para el nuevo formato H/D/C/R/E
+H malo 2 1
+D
+  00000002 0000000000000005
+C
+  00000000 2000000000000002
+Q 00000001 1234
+  00000007 0000000000000005

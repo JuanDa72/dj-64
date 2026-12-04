@@ -1,6 +1,13 @@
 """Utilidades de presentacion: decodificar instrucciones y clasificar direcciones."""
 
-from dj64.isa import UN_REGISTRO, InstruccionInvalida, decodificar
+from dj64.isa import (
+    MASCARA_DIR,
+    MASCARA_PALABRA,
+    UN_REGISTRO,
+    InstruccionInvalida,
+    a_signed64,
+    decodificar,
+)
 
 
 def formatear_instruccion(palabra):
@@ -34,3 +41,18 @@ def clasificar_direccion(direccion, *, memoria, codigo, datos, sp, sp_inicial):
     if sp <= direccion < sp_inicial:
         return "PILA"
     return "RAM"
+
+
+def formatear_resumen_parada(estado):
+    """Resumen final legible del estado del CPU tras ejecutar Parar."""
+    r0 = estado["R"][0] & MASCARA_PALABRA
+    sp = estado["R"][7] & MASCARA_PALABRA
+    pc = estado["CP"] & MASCARA_DIR
+    b = estado["banderas"]
+    return (
+        "CPU detenida por instruccion Parar.\n"
+        f"  Resumen final -> R0: 0x{r0:016X} ({a_signed64(r0)})  |  "
+        f"PC: 0x{pc:08X}  |  SP: 0x{sp:016X}  |  "
+        f"Banderas: Z={b['Z']} N={b['N']} P={b['P']}  |  "
+        f"Ciclos: {estado['pasos']}"
+    )
