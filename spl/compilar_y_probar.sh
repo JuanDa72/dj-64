@@ -14,7 +14,7 @@
 #   5. SPL completo, flujo principal (./spl.sh): raiz y brun unidos con la
 #                       FPU en un solo .obj sin ;G ni ;X, cargados y
 #                       ejecutados; guarda de inclusion en ensamblador.
-#   6. Compilador de DJL (Taller 02): seis programas compilados, ensamblados,
+#   6. Compilador de DJL (Taller 02): siete programas compilados, ensamblados,
 #                       cargados y ejecutados, con la pantalla comparada
 #                       caracter por caracter con los mismos algoritmos en
 #                       Python (pruebas/compilador/referencia.py); prueba de
@@ -170,7 +170,7 @@ cat $S/doble_inclusion.txt
 C=pruebas/compilador
 SC=$S/compilador
 mkdir -p $SC $SC/taller01
-for p in euclides estadistica matrices estudiantes primos recursion; do
+for p in euclides estadistica matrices estudiantes primos recursion mcd; do
 	e=$C/$p.entrada; [ -f $e ] || e=/dev/null
 	titulo "6a. Compilador DJL: ./spl.sh -e $C/$p.djl < $e"
 	./spl.sh -o $SC -e $C/$p.djl < $e > $SC/$p.txt 2> $SC/$p.err; ok $?

@@ -1,0 +1,22 @@
+linea 8: error semantico: 'tabla' ya esta declarado en este ambito (linea 7)
+linea 11: error semantico: la funcion 'mitad' debe devolver un valor
+linea 17: error semantico: 'sin_declarar' no esta declarado
+linea 18: error semantico: no se puede asignar a la constante 'MAXIMO'
+linea 19: error semantico: 'doble' espera 1 argumento(s) y recibe 2
+linea 20: error semantico: en la asignacion no se puede convertir int[10] a int
+linea 21: error semantico: el indice de un arreglo debe ser entero, no float
+linea 22: error semantico: '%' solo se aplica a enteros
+linea 23: error semantico: 'struct Punto' no tiene el campo 'z'
+linea 24: error semantico: en la asignacion no se puede convertir struct Punto a int
+linea 25: error semantico: en la asignacion no se puede convertir void a bool
+linea 26: error semantico: una cadena solo puede usarse dentro de print (en la asignacion)
+linea 27: error semantico: la funcion 'desconocida' no esta declarada
+linea 28: error semantico: se indexa algo que no es un arreglo (o sobran indices)
+linea 29: error semantico: 'break' solo puede usarse dentro de un ciclo
+linea 30: error semantico: la funcion void 'pruebas' no puede devolver un valor
+linea 31: error semantico: no se puede leer en la constante 'MAXIMO'
+linea 32: error semantico: la condicion del if debe ser un valor simple (int, float, bool o char), no struct Punto
+linea 33: error semantico: 'doble' es una funcion: para llamarla escriba doble(...)
+linea 40: aviso: en la inicializacion el valor float se trunca a int
+linea 37: error semantico: la funcion 'prototipo' se usa pero no se define
+compilador: pruebas/compilador/errores_semanticos.djl: 0 error(es) lexico(s), 0 sintactico(s) y 20 semantico(s); no se genera codigo

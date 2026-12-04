@@ -230,7 +230,8 @@ sentencia
     ;
 
 ciclo                                               /* marca: se entra al cuerpo de un ciclo */
-    : %empty                                        { ciclos_abiertos++; }
+    : %empty                                        { if (++ciclos_abiertos > 256)   /* pila de etiquetas del generador */
+                                                          error_semantico(lex_linea(), "demasiados ciclos anidados (a lo mas 256)"); }
     ;
 
 asignacion

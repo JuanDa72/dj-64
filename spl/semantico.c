@@ -292,6 +292,12 @@ int evaluar_constante(Nodo *e, long long *v)
 /* [tamano]: una expresion entera constante (literal, const o #define) */
 Nodo *dimension(Nodo *lista, Nodo *tamano, int linea)
 {
+    int n = 0;
+    for (Nodo *x = lista; x; x = x->sig) n++;
+    if (n == 32) {                              /* aplicar_dimensiones guarda a lo mas 32 */
+        error_semantico(linea, "un arreglo puede tener a lo mas 32 dimensiones");
+        return lista;
+    }
     Nodo *d = nodo(N_ENTERO, linea);
     long long v = 1;
     if (tamano->tipo->clase != T_ERROR && (!es_entero(tamano->tipo) || !evaluar_constante(tamano, &v)))

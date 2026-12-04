@@ -1,0 +1,109 @@
+// recursion.djl - Recursion y marcos de pila: factorial, Fibonacci, torres
+// de Hanoi, funcion de Ackermann, potencia rapida y quicksort de un arreglo
+// con busqueda binaria. Usa prototipos para la recursion mutua (par/impar).
+// Taller 02 - programa de prueba 6 (recursion, prototipos, arreglos por referencia)
+
+
+int v[12];
+int movimientos = 0;
+
+bool es_par(int n);                     // prototipos: recursion mutua
+bool es_impar(int n);
+
+int factorial(int n) {
+    if (n <= 1) { return 1; }
+    return n * factorial(n - 1);
+}
+
+int fibonacci(int n) {
+    if (n < 2) { return n; }
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+void hanoi(int discos, char origen, char destino, char auxiliar) {
+    if (discos == 0) { return; }
+    hanoi(discos - 1, origen, auxiliar, destino);
+    movimientos = movimientos + 1;
+    if (discos == 3) {
+        print("  mover el disco 3 de ", origen, " a ", destino, '\n');
+    }
+    hanoi(discos - 1, auxiliar, destino, origen);
+}
+
+int ackermann(int m, int n) {
+    if (m == 0) { return n + 1; }
+    if (n == 0) { return ackermann(m - 1, 1); }
+    return ackermann(m - 1, ackermann(m, n - 1));
+}
+
+float potencia(float base, int e) {     // exponenciacion rapida
+    float mitad;
+    if (e == 0) { return 1.0; }
+    if (e < 0) { return 1.0 / potencia(base, -e); }
+    mitad = potencia(base, e / 2);
+    if (e % 2 == 0) { return mitad * mitad; }
+    return mitad * mitad * base;
+}
+
+bool es_par(int n) {
+    if (n == 0) { return true; }
+    return es_impar(n - 1);
+}
+
+bool es_impar(int n) {
+    if (n == 0) { return false; }
+    return es_par(n - 1);
+}
+
+void quicksort(int a[], int izq, int der) {
+    int i = izq, j = der, pivote = a[(izq + der) / 2], tmp;
+    while (i <= j) {
+        while (a[i] < pivote) { i = i + 1; }
+        while (a[j] > pivote) { j = j - 1; }
+        if (i <= j) {
+            tmp = a[i];
+            a[i] = a[j];
+            a[j] = tmp;
+            i = i + 1;
+            j = j - 1;
+        }
+    }
+    if (izq < j) { quicksort(a, izq, j); }
+    if (i < der) { quicksort(a, i, der); }
+}
+
+int buscar(int a[], int izq, int der, int x) {   // busqueda binaria recursiva
+    int medio;
+    if (izq > der) { return -1; }
+    medio = (izq + der) / 2;
+    if (a[medio] == x) { return medio; }
+    if (a[medio] < x) { return buscar(a, medio + 1, der, x); }
+    return buscar(a, izq, medio - 1, x);
+}
+
+int main() {
+    int i, semilla = 7;
+    print("10! = ", factorial(10), "   20! = ", factorial(20), '\n');
+    print("Fibonacci:");
+    for (i = 0; i <= 15; i = i + 1) {
+        print(" ", fibonacci(i));
+    }
+    print("\nHanoi con 5 discos:\n");
+    hanoi(5, 'A', 'C', 'B');
+    print("  movimientos = ", movimientos, " (2^5 - 1 = ", factorial(1) * 31, ")\n");
+    print("ackermann(2, 3) = ", ackermann(2, 3), "   ackermann(3, 3) = ", ackermann(3, 3), '\n');
+    print("2^10 = ", potencia(2.0, 10), "   1.5^-3 = ", potencia(1.5, -3), '\n');
+    print("es_par(10) = ", es_par(10), "   es_impar(7) = ", es_impar(7), '\n');
+    for (i = 0; i < 12; i = i + 1) {     // numeros pseudoaleatorios (congruencial)
+        semilla = (semilla * 37 + 11) % 101;
+        v[i] = semilla;
+    }
+    print("arreglo:  ");
+    for (i = 0; i < 12; i = i + 1) { print(" ", v[i]); }
+    quicksort(v, 0, 12 - 1);
+    print("\nordenado: ");
+    for (i = 0; i < 12; i = i + 1) { print(" ", v[i]); }
+    print("\nbuscar(", v[5], ") = posicion ", buscar(v, 0, 12 - 1, v[5]),
+          "   buscar(100) = ", buscar(v, 0, 12 - 1, 100), '\n');
+    return 0;
+}

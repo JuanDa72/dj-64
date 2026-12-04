@@ -15,7 +15,9 @@ import re
 import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-CORE = os.path.abspath(os.path.join(AQUI, '..', 'core'))
+# el emulador oficial esta en ../core/dj64; en la carpeta codigo/ de una
+# entrega, el paquete dj64 se copia junto a este archivo
+CORE = AQUI if os.path.isdir(os.path.join(AQUI, 'dj64')) else os.path.abspath(os.path.join(AQUI, '..', 'core'))
 sys.path.insert(0, CORE)
 
 from dj64.cargador import Cargador  # noqa: E402

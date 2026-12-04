@@ -6,7 +6,7 @@ que el programa DJL muestra en la pantalla del DJ-64 debe ser identico a
 lo que muestra este programa (compilar_y_probar.sh, prueba 6a).
 
 Uso: python3 referencia.py programa < programa.entrada
-     (programa: euclides, estadistica, matrices, estudiantes, primos, recursion)
+     (programa: euclides, estadistica, matrices, estudiantes, primos, recursion, mcd)
 """
 import sys
 
@@ -220,7 +220,13 @@ def recursion():
     def buscar(x): return v.index(x) if x in v else -1
     p("\nbuscar(", v[5], ") = posicion ", buscar(v[5]), "   buscar(100) = ", buscar(100), '\n')
 
-programas = dict(euclides=euclides, estadistica=estadistica, matrices=matrices,
+def mcd():
+    def f(x, y):
+        while y != 0: x, y = y, mod(x, y)
+        return x
+    p(f(1071, 462), '\n')
+
+programas = dict(mcd=mcd, euclides=euclides, estadistica=estadistica, matrices=matrices,
                  estudiantes=estudiantes, primos=primos, recursion=recursion)
 if len(sys.argv) != 2 or sys.argv[1] not in programas:
     sys.exit("uso: python3 referencia.py " + "|".join(programas) + " < entrada")

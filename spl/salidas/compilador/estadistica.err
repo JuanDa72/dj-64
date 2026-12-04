@@ -1,0 +1,20 @@
+== 0a. Preprocesador: pruebas/compilador/estadistica.djl -> salidas/compilador/estadistica.pp.djl
+preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 2 macro(s) definida(s), 10 reemplazo(s), 0 error(es)
+== 0b. Compilador DJL: salidas/compilador/estadistica.pp.djl -> salidas/compilador/estadistica.asm (listado en salidas/compilador/estadistica.lst)
+compilador: salidas/compilador/estadistica.pp.djl -> salidas/compilador/estadistica.asm: 6 funcion(es), 1 variable(s) global(es), 0 errores
+== 1. Preprocesador: salidas/compilador/estadistica.asm -> salidas/compilador/estadistica.pp.asm
+preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
+== 2. Union: el programa y sus librerias quedaron en salidas/compilador/estadistica.pp.asm; se quitan .global y .externo
+==    3 linea(s) .global/.externo quitada(s)
+== 3. Ensamblador: salidas/compilador/estadistica.pp.asm -> salidas/compilador/estadistica.obj
+estadistica: 1306 palabras de codigo, 208 de datos, 397 reubicables, 0 exportados, 0 referencias externas
+==    salidas/compilador/estadistica.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/estadistica.hex
+Enlazador: 1 modulo(s), 1514 palabras (1306 codigo + 208 datos)
+  MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
+  estadistica    00000000   0000051A   1306     208      salidas/compilador/estadistica.obj
+  0 simbolos globales, 397 palabras marcadas con R para reubicar al cargar
+  modulo enlazado en salidas/compilador/estadistica.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/estadistica.hex
+== 5. DJ-64: se ejecuta salidas/compilador/estadistica.hex
+[DJ-64] 1514 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 79441

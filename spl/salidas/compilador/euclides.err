@@ -1,0 +1,20 @@
+== 0a. Preprocesador: pruebas/compilador/euclides.djl -> salidas/compilador/euclides.pp.djl
+preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 1 macro(s) definida(s), 3 reemplazo(s), 0 error(es)
+== 0b. Compilador DJL: salidas/compilador/euclides.pp.djl -> salidas/compilador/euclides.asm (listado en salidas/compilador/euclides.lst)
+compilador: salidas/compilador/euclides.pp.djl -> salidas/compilador/euclides.asm: 5 funcion(es), 3 variable(s) global(es), 0 errores
+== 1. Preprocesador: salidas/compilador/euclides.asm -> salidas/compilador/euclides.pp.asm
+preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
+== 2. Union: el programa y sus librerias quedaron en salidas/compilador/euclides.pp.asm; se quitan .global y .externo
+==    3 linea(s) .global/.externo quitada(s)
+== 3. Ensamblador: salidas/compilador/euclides.pp.asm -> salidas/compilador/euclides.obj
+euclides: 1348 palabras de codigo, 241 de datos, 419 reubicables, 0 exportados, 0 referencias externas
+==    salidas/compilador/euclides.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/euclides.hex
+Enlazador: 1 modulo(s), 1589 palabras (1348 codigo + 241 datos)
+  MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
+  euclides       00000000   00000544   1348     241      salidas/compilador/euclides.obj
+  0 simbolos globales, 419 palabras marcadas con R para reubicar al cargar
+  modulo enlazado en salidas/compilador/euclides.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/euclides.hex
+== 5. DJ-64: se ejecuta salidas/compilador/euclides.hex
+[DJ-64] 1589 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 12920
