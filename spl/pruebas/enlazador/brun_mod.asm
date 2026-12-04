@@ -1,4 +1,11 @@
 ; =====================================================================
+;  brun_mod.asm - PRUEBA DEL ENLAZADOR DE VARIOS MODULOS (fuera del flujo
+;  principal). Es brun.asm con LIMITE = 10000 para que corra rapido, pero
+;  en vez de #include "fpu.asm" declara las rutinas de la FPU con .externo
+;  y se enlaza con fpu.obj (ensamblado aparte). El flujo principal es
+;  ./spl.sh programas/brun.asm, que une los .asm y produce un solo .obj
+;  sin ;G ni ;X.
+;
 ;  brun.asm - Estimacion de la constante de Brun con el emulador de la FPU
 ;
 ;  B = (1/3 + 1/5) + (1/5 + 1/7) + (1/11 + 1/13) + ...  (primos gemelos)

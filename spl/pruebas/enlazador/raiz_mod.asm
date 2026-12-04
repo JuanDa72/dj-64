@@ -1,4 +1,10 @@
 ; =====================================================================
+;  raiz_mod.asm - PRUEBA DEL ENLAZADOR DE VARIOS MODULOS (fuera del flujo
+;  principal). Es raiz.asm, pero en vez de #include "fpu.asm" declara las
+;  rutinas de la FPU con .externo y se enlaza con fpu.obj (ensamblado
+;  aparte). El flujo principal es ./spl.sh programas/raiz.asm, que une los
+;  .asm y produce un solo .obj sin ;G ni ;X.
+;
 ;  raiz.asm - Raiz cuadrada por el metodo de Heron de Alejandria,
 ;  con el emulador de la FPU.
 ;

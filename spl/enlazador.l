@@ -34,6 +34,12 @@
  *     sus 32 bits inferiores en una sola pasada. CP = LAD + entrada.
  *     Escribe la imagen .hex con secciones D y C compatible con la GUI y CLI.
  *
+ * EN EL FLUJO PRINCIPAL (spl.sh) cada programa llega ya unido a sus
+ * librerias en UN solo .obj, sin ;G ni ;X, y este programa trabaja solo
+ * como CARGADOR (-l LAD -x imagen.hex). Unir varios modulos con ;G y ;X
+ * sigue disponible y se prueba aparte (pruebas/enlazador/), pero ya no es
+ * el camino recomendado (CORRECCIONES_TALLER1.md, seccion 3.2).
+ *
  * Uso:  ./enlazador -o enlazado.obj [-l LAD -x imagen.hex] a.obj b.obj ...
  * ===================================================================== */
 %{
