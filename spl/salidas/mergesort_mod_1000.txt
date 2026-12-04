@@ -1,0 +1,4 @@
+=== Ordenamiento MergeSort (DJ-64) ===
+Lista inicial : [38, -5, 27, 43, 3, -5, 9, 82, 10]
+Tras insertar : [38, -5, 27, 43, 15, 3, -5, 9, 82, 10]
+Lista ordenada: [-5, -5, 3, 9, 10, 15, 27, 38, 43, 82]

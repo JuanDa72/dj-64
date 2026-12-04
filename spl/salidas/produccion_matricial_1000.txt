@@ -1,0 +1,7 @@
+=== Planificacion Matricial de Produccion ===
+Matriz de costos C = U*W + F:
+| 49 53 56 |
+| 61 65 65 |
+| 101 96 92 |
+Costos por proveedor: [1603, 1623, 1621]
+Costos ordenados    : [950, 1603, 1621, 1623]

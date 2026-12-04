@@ -41,7 +41,22 @@ _RE_NUMERO = re.compile(r'-?(0[xX][0-9A-Fa-f]+|\d+)$')
 _RE_REGISTRO = re.compile(r'[Rr](\d+)$')
 _RE_FLOTANTE = re.compile(r'-?(\d+\.\d*([eE][-+]?\d+)?|\d+[eE][-+]?\d+)$')
 _RE_INCLUIR = re.compile(r'\.incluir\s+"?([^"]+?)"?$', re.IGNORECASE)
+_RE_INCLUDE = re.compile(r'#\s*include\s+"([^"\n]+)"$')
+_RE_DEFINE = re.compile(r'#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(.*))?$')
+_RE_GLOBAL = re.compile(r'\.global\b(.*)$', re.IGNORECASE)
+_RE_TOKEN_MACRO = re.compile(r'"[^"\n]*"|[A-Za-z_][A-Za-z0-9_]*')
 _RE_VALOR_DATO = re.compile(r'"[^"]*"|[^,]+')
+
+
+def _quitar_comentario(linea):
+    """Elimina comentarios ';' respetando literales entre comillas."""
+    en_cadena = False
+    for i, ch in enumerate(linea):
+        if ch == '"':
+            en_cadena = not en_cadena
+        elif ch == ';' and not en_cadena:
+            return linea[:i].strip()
+    return linea.strip()
 
 
 def _bits_de_doble(texto):
@@ -117,27 +132,58 @@ class Ensamblador:
         self.lineas_codigo = []      # (etiqueta, mnemonico, [operandos], n_linea)
         self.lineas_datos = []       # (etiqueta, [valores], n_linea)
         self.constantes = {}
+        self.macros = {}
+        self.globales = []
         self._incluidos = set()
+        self._pila_archivos = []
+
+    def _expandir_macros(self, texto):
+        if not self.macros:
+            return texto
+        def _reemp(m):
+            tok = m.group(0)
+            if tok.startswith('"'):
+                return tok
+            return self.macros.get(tok, tok)
+        return _RE_TOKEN_MACRO.sub(_reemp, texto)
 
     # ---------------- lectura del fuente ----------------
     def leer_texto(self, texto, directorio='.'):
         seccion = 'codigo'
         for n, cruda in enumerate(texto.splitlines(), 1):
-            s = cruda.split(';')[0].strip()
+            s = _quitar_comentario(cruda)
             if not s:
                 continue
-            m = _RE_INCLUIR.match(s)
+            m = _RE_DEFINE.match(s)
             if m:
-                ruta = os.path.abspath(os.path.join(directorio, m.group(1)))
+                nombre = m.group(1)
+                valor = (m.group(2) or '').split('//', 1)[0].strip()
+                self.macros[nombre] = self._expandir_macros(valor)
+                continue
+            m = _RE_INCLUDE.match(s) or _RE_INCLUIR.match(s)
+            if m:
+                nombre_inc = m.group(1)
+                ruta = os.path.abspath(os.path.join(directorio, nombre_inc))
+                if ruta in self._pila_archivos:
+                    raise ErrorDeEnsamblado(f"linea {n}: inclusion circular de '{nombre_inc}'")
                 if ruta not in self._incluidos:
-                    self._incluidos.add(ruta)
                     self.leer_archivo(ruta)
+                continue
+            s = self._expandir_macros(s)
+            if not s:
                 continue
             if s.lower() == '.datos':
                 seccion = 'datos'
                 continue
             if s.lower() == '.codigo':
                 seccion = 'codigo'
+                continue
+            m = _RE_GLOBAL.match(s)
+            if m:
+                for tok in m.group(1).split(','):
+                    tok = tok.strip()
+                    if tok:
+                        self.globales.append(tok)
                 continue
             m = _RE_EQU.match(s)
             if m:
@@ -163,9 +209,16 @@ class Ensamblador:
                 self.lineas_datos.append((etiqueta, _valores_de_datos(s), n))
 
     def leer_archivo(self, ruta):
-        self._incluidos.add(os.path.abspath(ruta))
-        with open(ruta, 'r', encoding='utf-8') as f:
-            self.leer_texto(f.read(), os.path.dirname(os.path.abspath(ruta)))
+        ruta = os.path.abspath(ruta)
+        if ruta in self._pila_archivos:
+            raise ErrorDeEnsamblado(f"inclusion circular de '{ruta}'")
+        self._incluidos.add(ruta)
+        self._pila_archivos.append(ruta)
+        try:
+            with open(ruta, 'r', encoding='utf-8') as f:
+                self.leer_texto(f.read(), os.path.dirname(ruta))
+        finally:
+            self._pila_archivos.pop()
 
     # ---------------- ensamblado ----------------
     def ensamblar(self, base_codigo=0x1000, base_datos=None):

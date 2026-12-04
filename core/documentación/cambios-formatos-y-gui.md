@@ -134,7 +134,7 @@ Para no acoplar `dj64` con `tkinter`, solo se añadieron dos métodos de consult
    * **Pantalla MMIO (`0xFFFF0010`–`0xFFFF0011`)**: muestra el texto y números emitidos por el programa.
    * Botón **`Simular tecla`**: pre-encola caracteres en `TECLADO_DATO` (`0xFFFF0000`) antes o durante la ejecución (además del diálogo automático cuando un programa lee el teclado vacío).
    * Botón **`Enviar palabra por red`**: escribe palabras en el registro MMIO `RED_ENVIAR` (`0xFFFF0030`) pasando por el bus de memoria (`MAR`/`MDR`).
-   * **Log de ejecución**: bitácora detallada con desplazamiento vertical y horizontal de cada instrucción ejecutada y cada evento de E/S o edición de memoria.
+   * **Log de ejecución**: bitácora detallada con desplazamiento vertical y horizontal de cada instrucción ejecutada, eventos de E/S o edición de memoria, y un **resumen final de estado** al ejecutar `Parar` (`R0` en hexadecimal y decimal con signo, `PC`, `SP`, banderas `Z/N/P` y total de `Ciclos`).
 
 ---
 

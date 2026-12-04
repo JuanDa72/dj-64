@@ -419,6 +419,21 @@ def prueba_cobertura():
                           + (f"; faltan {faltan}" if faltan else ""))
 
 
+def prueba_resumen_parada_gui():
+    print("\n=== GUI: resumen final al ejecutar Parar ===")
+    from gui.formato import formatear_resumen_parada
+
+    cpu, _, _ = correr("CargarValor R0, -7\nSumarInm R0, 0\nParar\n")
+    resumen = formatear_resumen_parada(cpu.estado())
+    comprobar(
+        "R0: 0xFFFFFFFFFFFFFFF9 (-7)" in resumen
+        and f"PC: 0x{cpu.CP:08X}" in resumen
+        and "Banderas: Z=0 N=1 P=0" in resumen
+        and "Ciclos: 3" in resumen,
+        "formatear_resumen_parada incluye R0 (hex y decimal), PC, SP, banderas Z/N/P y ciclos",
+    )
+
+
 if __name__ == '__main__':
     prueba_isa()
     prueba_memoria_y_bits()
@@ -428,6 +443,7 @@ if __name__ == '__main__':
     prueba_perifericos()
     prueba_cargador()
     prueba_ensamblador()
+    prueba_resumen_parada_gui()
     prueba_cobertura()
     print("\n" + "=" * 60)
     if fallos:
