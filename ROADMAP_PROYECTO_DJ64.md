@@ -52,6 +52,8 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 
 **Estado: completada y probada.** La FPU está implementada en `core/programas/fpu.asm`; los programas son `raiz.asm` y `brun.asm` (no `fpu_lib.asm`, `raiz_cuadrada.asm` ni `constante_brun.asm`).
 
+> **Nota (revisión Taller 1):** Esta fase **NO se modifica**. La representación IEEE 754 de 64 bits y las rutinas de `fpu.asm` quedan intactas. La revisión del Taller 1 (`CORRECCIONES_TALLER1.md`) solo cambia **cómo se integra** la FPU con los programas que la usan (unir los `.asm` en vez de enlazar `.obj` separados), no la aritmética. No tocar `fpu.asm` ni la lógica de punto flotante por causa de esa revisión.
+
 - [x] Rutinas de operaciones IEEE 754 de doble precisión en `fpu.asm`.
 - [x] Raíz cuadrada mediante el método de Herón en `raiz.asm`.
 - [x] Estimación de la constante de Brun en `brun.asm`.
@@ -62,7 +64,7 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 
 ## 4. Fase 3: Taller 1 — Sistema de Procesamiento del Lenguaje (SPL) en FLEX / C
 
-**Estado: completada y probada.** Los cuatro módulos están integrados en `spl/` (`preprocesador.l`, `ensamblador.l`, `enlazador.l`, `lexico.l`), adaptados al formato vigente `H/D/C/R/E` y validados automáticamente con `spl/compilar_y_probar.sh` (`0` fallos en los 18 escenarios, incluyendo verificación directa contra `core/dj64` y `core/gui`).
+**Estado: funcional, con correcciones pendientes (ver `CORRECCIONES_TALLER1.md`).** Los cuatro módulos están integrados en `spl/` (`preprocesador.l`, `ensamblador.l`, `enlazador.l`, `lexico.l`), adaptados al formato vigente `H/D/C/R/E` y validados con `spl/compilar_y_probar.sh`. El ensamblador y el cargador están verificados y sin pendientes. Quedan correcciones en el **preprocesador** (reutilización de librerías: unir los `.asm`, `.obj` simples sin `;G`/`;X`) y en el **analizador léxico** (ampliar la tabla de símbolos y agregar una tabla de constantes). El detalle y el procedimiento exacto están en `CORRECCIONES_TALLER1.md`.
 
 ### Componentes del Taller 1
 
@@ -74,6 +76,8 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 #### 2. Enlazador-Cargador en FLEX (`spl/enlazador.l`)
 - [x] Implementar la resolución de símbolos externos entre múltiples módulos `.obj` (`raiz_mod.obj + fpu.obj`, `brun_mod.obj + fpu.obj`).
 - [x] Adaptar el algoritmo de reubicación para que interprete el prefijo `R` en línea, agrupe las secciones `C` y `D` de todos los módulos de forma contigua y produzca tanto un `.obj` enlazado como una imagen `.hex` directamente compatibles con `core/dj64/cargador.py` y `core/gui/app.py`.
+
+> **Nota (revisión Taller 1, ver `CORRECCIONES_TALLER1.md`):** La resolución de símbolos externos entre `.obj` separados (`raiz_mod.obj + fpu.obj`) **está implementada y probada, y se conserva como capacidad disponible**, pero **deja de ser el flujo principal** del SPL. Por decisión del Taller 1, para que los `.obj` queden lo más simples posible, el flujo principal **une todos los `.asm` antes de ensamblar** y produce **un único `.obj` autocontenido sin registros `;G` ni `;X`** (sin resolución de externos). La librería **FPU (`fpu.asm`) se integra por ese camino** (uniendo su `.asm`), no por enlace de `.obj` separados. Esto **NO cambia la aritmética de punto flotante** (la representación IEEE 754 de 64 bits y las rutinas de `fpu.asm` siguen intactas, ver Fase 2 / Tarea 17); solo cambia **cómo se integra** la FPU con los programas que la usan. Los ejemplos `raiz_mod.asm` / `brun_mod.asm` se mantienen únicamente como prueba del enlazador, no como flujo recomendado.
 
 #### 3. Preprocesador en FLEX (`spl/preprocesador.l`)
 - [x] Implementar soporte para macros de sustitución (`#define`) y directivas de inclusión anidada de archivos fuente (`#include`) con detección de inclusiones circulares.
@@ -87,17 +91,21 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 
 Desarrollar un traductor automático en FLEX que convierta código escrito en el lenguaje ensamblador de CacaoCore64 al ensamblador y ejecutable nativo de DJ-64.
 
+> **Dependencias (leer antes de implementar):** Esta fase **depende del nuevo formato objeto** definido en la sección 1 (`H/D/C/R/E`, reubicación en línea con `R`, datos contiguos tras el código, sin tabla `M`). El tercer ítem (emitir `.obj`) debe seguir ese formato exacto. Además, **si el traductor produce `.obj`, aplica la decisión del Taller 1** (`CORRECCIONES_TALLER1.md`, sección 2): objetos lo más simples posible, autocontenidos, sin registros `;G`/`;X`. Se puede implementar en paralelo a las correcciones del Taller 1 **solo si** se respeta el formato objeto vigente; no requiere que las correcciones del preprocesador/léxico estén terminadas, porque el traductor parte de ensamblador CacaoCore64, no de alto nivel DJL.
+
 ### Subtareas de Desarrollo
 
 - [ ] **Mapeo de Instrucciones:** Definir la tabla de equivalencias entre las instrucciones de CacaoCore64 y las instrucciones F1–F5 de DJ-64.
 - [ ] **Traducción de Registros:** Mapear los registros de origen a los registros `R0`–`R7` de DJ-64, asegurando la preservación de `R7` como `SP`.
-- [ ] **Generación de Salida `.obj`:** Garantizar que el traductor emita archivos `.obj` compatibles con el nuevo formato `R` y contigüidad dinámicamente estructurada.
+- [ ] **Generación de Salida `.obj`:** Garantizar que el traductor emita archivos `.obj` compatibles con el nuevo formato `R` y contigüidad dinámicamente estructurada (ver sección 1 y la decisión de `.obj` autocontenidos del Taller 1).
 
 ---
 
 ## 6. Fase 5: Tarea 29 — Librería de Estructuras de Datos en Ensamblador
 
 Construir una librería reutilizable en ensamblador de DJ-64 para el manejo de vectores y matrices en memoria RAM.
+
+> **Dependencias (leer antes de implementar):** `vectores.asm` y `matrices.asm` son **librerías `.asm` reutilizables**, así que **dependen directamente de la decisión de reutilización del Taller 1** (`CORRECCIONES_TALLER1.md`, sección 2). El modelo decidido es: cuando un programa usa una librería, **se unen los `.asm` antes de ensamblar** y se produce un único `.obj` autocontenido, **sin** `.global`/`.externo` ni registros `;G`/`;X`. Diseñar estas librerías para ese modelo (que funcionen al concatenar su `.asm` con el del programa), **no** para enlace de `.obj` separados. El uso de `R7` como `SP` (`Push`/`Pop`/`Llamar`/`Ret`) sí es independiente y se puede implementar ya, según la convención de la sección 1. Recomendación: implementar estas librerías **después** de cerrar la corrección del preprocesador, para no diseñarlas sobre el mecanismo de inclusión antiguo.
 
 ### Subtareas de Desarrollo
 
@@ -114,6 +122,12 @@ Construir una librería reutilizable en ensamblador de DJ-64 para el manejo de v
 
 Construir el compilador completo que traduzca programas en lenguaje de alto nivel a código máquina ejecutable en la arquitectura DJ-64.
 
+> **Dependencias (leer antes de implementar):** Esta fase es la que más depende de las decisiones previas.
+> - **Formato objeto/hex:** el código que genere debe salir en el formato de la sección 1 (`H/D/C/R/E`, reubicación en línea, datos contiguos) y cargarse con el cargador vigente.
+> - **Modelo de librerías del Taller 1** (`CORRECCIONES_TALLER1.md`, sección 2): la integración de la FPU (punto flotante) y de las librerías de la Tarea 29 debe seguir el modelo de **unir los `.asm` y producir un `.obj` autocontenido sin `;G`/`;X`**, no el de enlazar `.obj` separados. El ítem "Soporte Nativo de Punto Flotante" se apoya en `fpu.asm` **integrada por ese camino**.
+> - **Reutiliza el léxico del Taller 1** (`spl/lexico.l`): conviene cerrar antes las correcciones del léxico (tabla de símbolos ampliada y tabla de constantes) porque el compilador construye sus tablas sobre esa base.
+> - **Consecuencia:** TAL2 no debería empezarse hasta que las correcciones del Taller 1 estén cerradas; de lo contrario el generador de código y las tablas se construirían sobre mecanismos que van a cambiar.
+
 ### Subtareas de Desarrollo
 
 - [ ] **Analizador Sintáctico y Semántico (`parser.y` en YACC/Bison):**
@@ -121,9 +135,9 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 - [ ] **Estructuras de Control:**
   - Generar saltos condicionales e incondicionales (F4) para sentencias `if`, `else`, `while` y `for`.
 - [ ] **Soporte Nativo de Punto Flotante:**
-  - Integrar en la generación de código del compilador las rutinas FPU de 64 bits desarrolladas en la Tarea 17.
+  - Integrar en la generación de código del compilador las rutinas FPU de 64 bits desarrolladas en la Tarea 17, siguiendo el modelo de integración de librerías del Taller 1 (unir `.asm`, `.obj` autocontenido).
 - [ ] **Integración con el Cargador:**
-  - Producir ejecutables `.obj` o binarios que se carguen directamente en la GUI del emulador para verificar su ejecución final.
+  - Producir ejecutables `.obj` o binarios que se carguen directamente en la GUI del emulador para verificar su ejecución final (formato de la sección 1).
 
 ---
 
@@ -132,11 +146,11 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 | Identificador | Tarea / Entregable | Módulo Afectado | Requisito Clave de Formato | Estado Actual |
 | :--- | :--- | :--- | :--- | :--- |
 | **T10** | Emulador & GUI Tkinter | `core/dj64/`, `core/gui/` | Carga de 4 formatos y GUI de inspección/edición. | ✅ Completada y probada |
-| **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada |
-| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada y probada |
-| **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente; no se encontró implementación en este repositorio |
-| **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente; no se encontró implementación en este repositorio |
-| **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+| **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada (no se modifica) |
+| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | 🔧 Funcional, con correcciones pendientes (ver `CORRECCIONES_TALLER1.md`): preprocesador (inclusión) y léxico (tablas) |
+| **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente. Depende del formato objeto (sección 1) y de `.obj` autocontenidos (Taller 1) |
+| **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente. Depende de la decisión de reutilización de librerías del Taller 1 (unir `.asm`, sin `;G`/`;X`) |
+| **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente. Depende del formato objeto, del modelo de librerías del Taller 1 y del léxico corregido |
 
 ---
 
