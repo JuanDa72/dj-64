@@ -1,6 +1,8 @@
-# CORRECCIONES PENDIENTES: TALLER 1 (SPL del DJ-64)
+# CORRECCIONES: TALLER 1 (SPL del DJ-64)
 
-Este documento recoge las correcciones que faltan por aplicar al Sistema de Procesamiento de Lenguaje (SPL) del Taller 1, ubicado en la carpeta `spl/`. Está dirigido a la persona encargada de arreglar estos detalles. Para cada componente se indica **qué está correcto y no se debe tocar**, **qué está mal hoy** y **qué se espera** tras la corrección.
+Este documento recoge las correcciones que faltaban por aplicar al Sistema de Procesamiento de Lenguaje (SPL) del Taller 1, ubicado en la carpeta `spl/`. Está dirigido a la persona encargada de arreglar estos detalles. Para cada componente se indica **qué está correcto y no se debe tocar**, **qué estaba mal** y **qué se espera** tras la corrección.
+
+> **Estado (rama `correcciones-taller1`):** correcciones aplicadas y probadas con `spl/compilar_y_probar.sh` (0 fallos). Solo queda la **reutilización de librerías DJL ya compiladas**, que necesita el compilador DJL → ensamblador del Taller 2; su diseño quedó documentado en la sección 2. Cada punto marcado `[x]` explica en **Hecho:** cómo se resolvió.
 
 El SPL está formado por cuatro analizadores Flex:
 
@@ -17,12 +19,12 @@ El SPL está formado por cuatro analizadores Flex:
 
 | Componente | Estado | Prioridad | Nota |
 |---|---|---|---|
-| Preprocesador (`preprocesador.l`) | Correcciones pendientes | Alta | Ver secciones 1 y 2 |
-| Reutilización de librerías en `#include` | Decidido, por implementar | Alta | Unir los `.asm`, `.obj` simple sin `;G`/`;X`, ver sección 2 |
-| Ensamblador (`ensamblador.l`) | Verificado, sin pendientes | — | Traduce asm→obj con el nuevo estándar, ver sección 3.1 |
-| Enlazador (`enlazador.l`) | Ajuste acorde a la decisión | Media | Mantener cargador; el enlace `;G`/`;X` deja de ser el camino principal, ver sección 3.2 |
-| Cargador (dentro de `enlazador.l`) | Verificado, sin pendientes | — | Carga el obj completo y genera el `.hex`, ver sección 3.4 |
-| Léxico DJL (`lexico.l`) | Correcciones pendientes | Alta | Ampliar tabla de símbolos + agregar tabla de constantes, ver sección 3.3 |
+| Preprocesador (`preprocesador.l`) | ✅ Corregido | Alta | Guarda de inclusión y comentario huérfano eliminado, ver secciones 1 y 2 |
+| Reutilización de librerías en `#include` | ✅ Parte `.asm` hecha · ⏳ parte DJL documentada | Alta | `spl/spl.sh` une los `.asm` y produce un `.obj` sin `;G`/`;X`; reutilizar librerías DJL espera al compilador del Taller 2, ver sección 2 |
+| Ensamblador (`ensamblador.l`) | Verificado, sin pendientes | — | Traduce asm→obj con el nuevo estándar, ver sección 3.1 (no se modificó) |
+| Enlazador (`enlazador.l`) | ✅ Ajustado a la decisión | Media | Cargador intacto; el enlace `;G`/`;X` queda como prueba aparte, ver sección 3.2 |
+| Cargador (dentro de `enlazador.l`) | Verificado, sin pendientes | — | Carga el obj completo y genera el `.hex`, ver sección 3.4 (no se modificó) |
+| Léxico DJL (`lexico.l`) | ✅ Corregido | Alta | Tabla de símbolos ampliada + tabla de constantes nueva, ver sección 3.3 |
 
 ---
 
@@ -41,16 +43,18 @@ El SPL está formado por cuatro analizadores Flex:
 
 **No** se diferencia el preprocesador entre lenguaje de alto nivel (`.djl`) y ensamblador (`.asm`). Trata ambos como texto plano, y así se queda. No hay que implementar ningún trato distinto por tipo de archivo.
 
-### Correcciones pendientes
+### Correcciones
 
-- [ ] **Eliminar el comentario huérfano sobre asm/djl.** En el bloque `%{ ... %}` hay un comentario que no corresponde a ningún código y que ya no aplica según la decisión de alcance:
+- [x] **Eliminar el comentario huérfano sobre asm/djl.** En el bloque `%{ ... %}` hay un comentario que no corresponde a ningún código y que ya no aplica según la decisión de alcance:
   ```c
   /* si ya esta en ensamblador saltar directamente al ensamblador para evitar
      que el compilador lea algo que no deberia estar */
   ```
   Simplemente borrarlo.
+  **Hecho:** borrado.
 
-- [ ] **Implementar la reutilización de `#include` ya resueltos** (ver sección 2, que es la corrección principal).
+- [x] **Implementar la reutilización de `#include` ya resueltos** (ver sección 2, que es la corrección principal).
+  **Hecho:** guarda de inclusión en el preprocesador y orquestador `spl/spl.sh` (detalle en la sección 2).
 
 ---
 
@@ -108,9 +112,43 @@ Con este modelo, al unir todos los `.asm` y ensamblar un solo `.obj`, **`;G`/`;X
 
 ### Cómo verificar
 
-- Una librería de alto nivel incluida por dos programas debe compilarse (`.djl → .asm`) **una sola vez**; la segunda vez se reutiliza su `.asm`.
-- El `.obj` final de un programa que use librerías debe ser **autocontenido y sin registros `;G` ni `;X`**.
-- Confirmar que `raiz` y `brun` siguen ensamblando y corriendo igual que antes.
+- Una librería de alto nivel incluida por dos programas debe compilarse (`.djl → .asm`) **una sola vez**; la segunda vez se reutiliza su `.asm`. ⏳ *Pendiente del compilador (Taller 2); ver "Pendiente" más abajo.*
+- El `.obj` final de un programa que use librerías debe ser **autocontenido y sin registros `;G` ni `;X`**. ✅ *Pruebas 5a, 5b y 5d.*
+- Confirmar que `raiz` y `brun` siguen ensamblando y corriendo igual que antes. ✅ *Pruebas 5a y 5b: la imagen `.hex` es idéntica byte por byte a la del flujo anterior, y `raiz` da la misma pantalla que con la FPU enlazada aparte.*
+
+### Lo que se hizo (parte `.asm`)
+
+- [x] **Guarda de inclusión** en `spl/preprocesador.l`, función `incluir()`: además de la pila, el preprocesador guarda la ruta real (`realpath`) de cada archivo que abre en una **lista persistente** (`incluidos`), que no se vacía al cerrar archivos. Si un `#include` vuelve a pedir un archivo de la lista, no se copia: se escribe una línea vacía (para no mover la numeración) y una **nota** (no es error). Primero se revisa la inclusión circular, que sí es error. El resumen final cuenta las inclusiones repetidas omitidas.
+  - Prueba 1d: `matematicas.djl` se pide tres veces (dos directas y una dentro de `usa_matematicas.djl`) y se copia una.
+  - Prueba 5d: `doble_inclusion.asm` pide `fpu.asm` dos veces. Sin la guarda, el ensamblador da 105 errores de símbolo repetido; con ella, el programa corre.
+  - Con los programas que ya existían, la salida del preprocesador es idéntica byte por byte a la anterior.
+- [x] **Orquestador `spl/spl.sh`** (flujo principal para programas `.asm`):
+  ```
+  programa.asm --preprocesador--> programa.pp.asm   cada #include se copia una vez
+               --union----------> programa.pp.asm   sin .global ni .externo
+               --ensamblador----> programa.obj      H/D/C/R/E, sin ;G ni ;X
+               --cargador-------> programa.hex      enlazador -x, desde la LAD
+               --DJ-64----------> pantalla          opcion -e
+  ```
+  Uso: `./spl.sh [-l LAD] [-o carpeta] [-e] programa.asm`. Para un `.asm`, la librería ya "tiene su `.asm`" (lo es), así que se reutiliza tal cual: el `#include` del preprocesador la une al programa. En el paso de unión, `spl.sh` deja vacías las líneas `.global`/`.externo`, porque solo sirven para ensamblar por separado y enlazar con `;G`/`;X`. Así el `.obj` sale sin `;G`/`;X`, y `spl.sh` lo comprueba. Esto se logra **sin modificar** `ensamblador.l` (verificado) ni `fpu.asm` (Tarea 17, no se toca). `fpu.asm` conserva sus `.global` porque el enlace por módulos se sigue probando aparte. Si recibe un `.djl`, `spl.sh` explica que falta el compilador y remite a esta sección.
+
+### Pendiente: reutilizar librerías DJL ya compiladas (necesita el compilador del Taller 2)
+
+Se decidió **dejarlo documentado, sin simularlo**, porque depende del compilador DJL → ensamblador, que aún no existe. Cuando exista, se conecta en `spl.sh` antes de la unión, así:
+
+1. **Encontrar las librerías.** Son los `.djl` que el programa incluye, directa o indirectamente.
+2. **Decidir cuáles compilar.** Por cada librería `X.djl`: si existe `X.asm` y no es más viejo que `X.djl`, se reutiliza. Si no, se compila **sola, una vez**, y se guarda `X.asm` junto a `X.djl`.
+   - *Ajuste al paso 3 del procedimiento:* no se pega dentro del programa. Si se compilara junto con él, su `.asm` nunca existiría por separado y habría que recompilarla con cada programa.
+3. **Preprocesar el programa sin el código de las librerías reutilizadas, pero con sus `#define`.** Por ejemplo, `heron.djl` usa `EPSILON` y `MAX_ITER`, que se definen en `matematicas.djl`.
+   - Para eso el preprocesador necesitará una opción que procese un archivo incluido **solo por sus macros**.
+   - Sigue siendo trabajo de texto: qué archivos se reutilizan lo decide `spl.sh`.
+4. **Compilar el programa** a `programa.asm`.
+5. **Unir y continuar.** Se unen `programa.asm` (primero, porque el punto de entrada es la dirección relativa 0) y los `.asm` de las librerías, por ejemplo con un archivo de `#include` (la guarda evita duplicados). Después siguen las etapas que ya existen: quitar `.global`/`.externo`, ensamblar y cargar.
+
+Puntos que el Taller 2 debe resolver:
+
+- **Funciones de las librerías.** El compilador debe conocerlas aunque no reciba su código, mediante declaraciones o prototipos.
+- **Etiquetas únicas.** Las etiquetas que genere deben ser únicas entre unidades, por ejemplo con el nombre de la librería como prefijo, porque al unir los `.asm` todas quedan en una sola tabla de símbolos.
 
 ---
 
@@ -135,9 +173,12 @@ Esto separa el enlazador actual en dos funciones:
 
 #### Correcciones
 
-- [ ] **Mantener el cargador** (lo que hace la opción `-x`: `LAD`, reubicación de las `R`, generación del `.hex`). Es imprescindible para el flujo actual y no se toca su comportamiento.
-- [ ] **El enlace de múltiples módulos (`;G`/`;X`) no se usa en el flujo normal.** Como los `.asm` se unen antes de ensamblar, el `.obj` resultante no lleva `;G`/`;X`. No es obligatorio eliminar esa lógica del código (puede quedar como capacidad disponible), pero el camino principal no la usa.
-- [ ] **Retirar los ejemplos `raiz_mod.asm` / `brun_mod.asm` del flujo principal.** Existen para probar el enlace por separado (usan `.externo` + enlazar contra `fpu.obj`), que es el modelo que se descarta. Conservarlos únicamente como prueba del cargador/enlazador si se quiere, pero el camino recomendado es unir los `.asm` y ensamblar un solo `.obj` (como `raiz.asm` / `brun.asm`).
+- [x] **Mantener el cargador** (lo que hace la opción `-x`: `LAD`, reubicación de las `R`, generación del `.hex`). Es imprescindible para el flujo actual y no se toca su comportamiento.
+  **Hecho:** el código del enlazador-cargador no cambió. `spl.sh` lo usa como cargador del `.obj` autocontenido. La prueba 5c carga ese `.obj` en el Cargador de `core/dj64` y en la GUI, y la RAM queda idéntica a la imagen `.hex` de Flex.
+- [x] **El enlace de múltiples módulos (`;G`/`;X`) no se usa en el flujo normal.** Como los `.asm` se unen antes de ensamblar, el `.obj` resultante no lleva `;G`/`;X`. No es obligatorio eliminar esa lógica del código (puede quedar como capacidad disponible), pero el camino principal no la usa.
+  **Hecho:** se conserva como capacidad disponible. El encabezado de `enlazador.l` aclara que en el flujo principal solo actúa como cargador. Sus pruebas (sección 3 de `compilar_y_probar.sh`) quedaron rotuladas como opcionales, fuera del flujo principal.
+- [x] **Retirar los ejemplos `raiz_mod.asm` / `brun_mod.asm` del flujo principal.** Existen para probar el enlace por separado (usan `.externo` + enlazar contra `fpu.obj`), que es el modelo que se descarta. Conservarlos únicamente como prueba del cargador/enlazador si se quiere, pero el camino recomendado es unir los `.asm` y ensamblar un solo `.obj` (como `raiz.asm` / `brun.asm`).
+  **Hecho:** se movieron de `spl/programas/` a `spl/pruebas/enlazador/`, con una nota al inicio que explica que son prueba del enlazador. El flujo principal (`spl.sh`, prueba 5) usa `raiz.asm` y `brun.asm`.
 
 #### Nota sobre el formato antiguo
 
@@ -162,23 +203,49 @@ El léxico devuelve hoy tres bloques: el listado de tokens, una **tabla de símb
   - **Lista o conteo de líneas donde aparece** (no solo la de primera aparición), útil como referencia cruzada.
   - **Longitud del lexema**.
   - Campos que el léxico **no** puede llenar por sí solo (tipo de dato `int`/`float`, ámbito, dirección) quedan para fases posteriores; dejar el campo reservado o documentar que no aplica en esta fase.
-- [ ] Ajustar la impresión de la tabla para mostrar las columnas nuevas.
+  **Hecho:** cada `Simbolo` guarda:
+  - `indice`;
+  - `nombre`;
+  - `categoria` (`IDENTIFICADOR`; si es variable, función o campo lo decidirá la fase 2);
+  - `longitud`;
+  - `usos`;
+  - `lineas`: lista sin repetir de las líneas donde aparece, la primera es la de su primera aparición.
+
+  `tipo`, `ambito` y `direccion` quedan reservados: se imprimen como `-` y llevan una nota de qué fase los llena.
+
+  Además, cada token de identificador lleva el índice de su entrada (columna `TABLA` del listado, p. ej. `S3`, y un campo nuevo en `tokens.txt`). Así las fases siguientes llegan a la tabla desde el token.
+- [x] Ajustar la impresión de la tabla para mostrar las columnas nuevas.
+  **Hecho:** `# NOMBRE CATEGORIA LONG USOS TIPO AMBITO DIR LINEAS`.
 
 #### Corrección 2 — Agregar una tabla de constantes (tabla de números)
 
-- [ ] **Crear una tabla de constantes** (nombre técnico habitual: *tabla de constantes* o *tabla de literales*; a veces *tabla de constantes numéricas*). Es una tabla **separada** de la de símbolos, que recoge las constantes literales del programa.
+- [x] **Crear una tabla de constantes** (nombre técnico habitual: *tabla de constantes* o *tabla de literales*; a veces *tabla de constantes numéricas*). Es una tabla **separada** de la de símbolos, que recoge las constantes literales del programa.
   - Alcance mínimo: las **constantes numéricas** (enteras y reales). Incluir también caracteres (`CONSTANTE_CARACTER`) y cadenas (`CONSTANTE_CADENA`), que también son literales.
   - Campos sugeridos por entrada: **índice**, **valor/lexema**, **tipo de constante** (entera / real / carácter / cadena) y **línea(s) de aparición** (o conteo de usos, igual que los identificadores).
   - Decidir si se guardan **sin repetir** (una entrada por valor distinto, contando usos, como la tabla de símbolos) o todas las apariciones. Lo habitual y coherente con la tabla de símbolos actual es **sin repetir**.
-- [ ] **Modificar el código** para llenarla: hoy `entero()` y la regla `{REAL}` solo llaman a `token()`; deben además insertar la constante en la nueva tabla (una función análoga a `identificador()`, p. ej. `constante()`).
-- [ ] **Imprimir la nueva tabla** al final, junto a la tabla de símbolos y el resumen.
+  **Hecho:** cada `Constante` guarda:
+  - `indice`;
+  - `tipo` (entera, real, carácter o cadena);
+  - `lexema` (el de su primera aparición);
+  - `palabra`: su valor en una palabra de 64 bits del DJ-64, en complemento a 2, IEEE 754 o código del carácter;
+  - `palabras`: cuántas palabras ocupa (una cadena ocupa una por carácter más el 0 final, como en el ensamblador);
+  - `usos`;
+  - `lineas`.
+
+  Se guarda **sin repetir, una entrada por valor distinto**: `1e-12` y `0.000000000001` son la misma constante; una cadena se compara por su texto. Cada token de constante lleva su índice (`C1`, `C2`, ...).
+- [x] **Modificar el código** para llenarla: hoy `entero()` y la regla `{REAL}` solo llaman a `token()`; deben además insertar la constante en la nueva tabla (una función análoga a `identificador()`, p. ej. `constante()`).
+  **Hecho:** nueva función `constante(tipo)`, llamada desde `entero()` (después de validar el rango) y desde las reglas `{REAL}`, `{CARACTER}` y `{CADENA}`.
+- [x] **Imprimir la nueva tabla** al final, junto a la tabla de símbolos y el resumen.
+  **Hecho:** columnas `# TIPO LEXEMA VALOR PALABRA DJ-64 USOS LINEAS`. Se imprime entre la tabla de símbolos y el resumen. El resumen y la secuencia de tokens quedaron iguales que antes: mismos conteos en los cuatro programas de prueba.
 
 La tabla de constantes es **separada** de la tabla de símbolos: los identificadores van en la de símbolos y los literales en la de constantes.
 
 #### Observaciones menores detectadas (opcionales)
 
-- [ ] En el resumen, `TOTAL DE TOKENS` suma solo las categorías 1–11 y **excluye** los errores léxicos (se reportan aparte en `ERRORES LEXICOS`). Dejar ese criterio.
-- [ ] `cuenta[0]` se incrementa en `error_lexico()` pero el resumen imprime la variable `errores` en su lugar, así que `cuenta[0]` queda redundante. Limpieza opcional.
+- [x] En el resumen, `TOTAL DE TOKENS` suma solo las categorías 1–11 y **excluye** los errores léxicos (se reportan aparte en `ERRORES LEXICOS`). Dejar ese criterio.
+  **Hecho:** se dejó igual.
+- [x] `cuenta[0]` se incrementa en `error_lexico()` pero el resumen imprime la variable `errores` en su lugar, así que `cuenta[0]` queda redundante. Limpieza opcional.
+  **Hecho:** `error_lexico()` ya no toca `cuenta[0]`; los errores se cuentan solo en `errores`.
 
 ### 3.4 Cargador (dentro de `enlazador.l`)
 
@@ -189,3 +256,16 @@ Revisado y verificado. El cargador es la opción `-x` del `enlazador.l`: toma el
 ## Cómo verificar los cambios
 
 El script `spl/compilar_y_probar.sh` compila los cuatro analizadores y ejecuta las pruebas de cada fase (preprocesador, ensamblador, enlazador-cargador y el flujo SPL completo). Tras cada corrección, ejecutarlo y confirmar que no se rompe ninguna fase que ya pasaba.
+
+Pruebas relacionadas con estas correcciones:
+
+| Prueba | Qué comprueba |
+|---|---|
+| 1d | Guarda de inclusión: un archivo pedido tres veces se copia una. |
+| 3a–3f | Enlace de varios módulos con `;G`/`;X` (capacidad opcional, fuera del flujo principal). |
+| 4 | Léxico: listado con la columna `TABLA`, tabla de símbolos ampliada y tabla de constantes. |
+| 5a, 5b | Flujo principal con `spl.sh` para `raiz` y `brun`: `.obj` sin `;G`/`;X`, imagen `.hex` idéntica a la del flujo anterior y misma pantalla. |
+| 5c | El `.obj` del flujo principal en el Cargador de `core/dj64` y en la GUI. |
+| 5d | Guarda de inclusión en ensamblador (`fpu.asm` pedida dos veces). |
+
+Para ver el flujo principal de un programa: `cd spl && ./spl.sh -e programas/raiz.asm`.

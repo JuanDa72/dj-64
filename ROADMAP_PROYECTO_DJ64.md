@@ -64,7 +64,12 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 
 ## 4. Fase 3: Taller 1 — Sistema de Procesamiento del Lenguaje (SPL) en FLEX / C
 
-**Estado: funcional, con correcciones pendientes (ver `CORRECCIONES_TALLER1.md`).** Los cuatro módulos están integrados en `spl/` (`preprocesador.l`, `ensamblador.l`, `enlazador.l`, `lexico.l`), adaptados al formato vigente `H/D/C/R/E` y validados con `spl/compilar_y_probar.sh`. El ensamblador y el cargador están verificados y sin pendientes. Quedan correcciones en el **preprocesador** (reutilización de librerías: unir los `.asm`, `.obj` simples sin `;G`/`;X`) y en el **analizador léxico** (ampliar la tabla de símbolos y agregar una tabla de constantes). El detalle y el procedimiento exacto están en `CORRECCIONES_TALLER1.md`.
+**Estado: completada; correcciones del Taller 1 aplicadas (ver `CORRECCIONES_TALLER1.md`).** Los cuatro módulos están integrados en `spl/` (`preprocesador.l`, `ensamblador.l`, `enlazador.l`, `lexico.l`), adaptados al formato vigente `H/D/C/R/E` y validados con `spl/compilar_y_probar.sh`. El ensamblador y el cargador están verificados y sin pendientes.
+- El **preprocesador** tiene guarda de inclusión.
+- El orquestador **`spl/spl.sh`** une el programa con sus librerías `.asm` y produce un único `.obj` autocontenido, sin `;G`/`;X`.
+- El **analizador léxico** tiene la tabla de símbolos ampliada y una tabla de constantes.
+
+Solo queda la reutilización de librerías **DJL** ya compiladas, que necesita el compilador del Taller 2. Su diseño está en `CORRECCIONES_TALLER1.md`, sección 2.
 
 ### Componentes del Taller 1
 
@@ -77,7 +82,7 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 - [x] Implementar la resolución de símbolos externos entre múltiples módulos `.obj` (`raiz_mod.obj + fpu.obj`, `brun_mod.obj + fpu.obj`).
 - [x] Adaptar el algoritmo de reubicación para que interprete el prefijo `R` en línea, agrupe las secciones `C` y `D` de todos los módulos de forma contigua y produzca tanto un `.obj` enlazado como una imagen `.hex` directamente compatibles con `core/dj64/cargador.py` y `core/gui/app.py`.
 
-> **Nota (revisión Taller 1, ver `CORRECCIONES_TALLER1.md`):** La resolución de símbolos externos entre `.obj` separados (`raiz_mod.obj + fpu.obj`) **está implementada y probada, y se conserva como capacidad disponible**, pero **deja de ser el flujo principal** del SPL. Por decisión del Taller 1, para que los `.obj` queden lo más simples posible, el flujo principal **une todos los `.asm` antes de ensamblar** y produce **un único `.obj` autocontenido sin registros `;G` ni `;X`** (sin resolución de externos). La librería **FPU (`fpu.asm`) se integra por ese camino** (uniendo su `.asm`), no por enlace de `.obj` separados. Esto **NO cambia la aritmética de punto flotante** (la representación IEEE 754 de 64 bits y las rutinas de `fpu.asm` siguen intactas, ver Fase 2 / Tarea 17); solo cambia **cómo se integra** la FPU con los programas que la usan. Los ejemplos `raiz_mod.asm` / `brun_mod.asm` se mantienen únicamente como prueba del enlazador, no como flujo recomendado.
+> **Nota (revisión Taller 1, ver `CORRECCIONES_TALLER1.md`):** La resolución de símbolos externos entre `.obj` separados (`raiz_mod.obj + fpu.obj`) **está implementada y probada, y se conserva como capacidad disponible**, pero **deja de ser el flujo principal** del SPL. Por decisión del Taller 1, para que los `.obj` queden lo más simples posible, el flujo principal **une todos los `.asm` antes de ensamblar** y produce **un único `.obj` autocontenido sin registros `;G` ni `;X`** (sin resolución de externos). La librería **FPU (`fpu.asm`) se integra por ese camino** (uniendo su `.asm`), no por enlace de `.obj` separados. Esto **NO cambia la aritmética de punto flotante** (la representación IEEE 754 de 64 bits y las rutinas de `fpu.asm` siguen intactas, ver Fase 2 / Tarea 17); solo cambia **cómo se integra** la FPU con los programas que la usan. Los ejemplos `raiz_mod.asm` / `brun_mod.asm` se mantienen únicamente como prueba del enlazador (ahora en `spl/pruebas/enlazador/`), no como flujo recomendado.
 
 #### 3. Preprocesador en FLEX (`spl/preprocesador.l`)
 - [x] Implementar soporte para macros de sustitución (`#define`) y directivas de inclusión anidada de archivos fuente (`#include`) con detección de inclusiones circulares.
@@ -147,7 +152,7 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 | :--- | :--- | :--- | :--- | :--- |
 | **T10** | Emulador & GUI Tkinter | `core/dj64/`, `core/gui/` | Carga de 4 formatos y GUI de inspección/edición. | ✅ Completada y probada |
 | **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada (no se modifica) |
-| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | 🔧 Funcional, con correcciones pendientes (ver `CORRECCIONES_TALLER1.md`): preprocesador (inclusión) y léxico (tablas) |
+| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada; correcciones aplicadas (ver `CORRECCIONES_TALLER1.md`). Solo falta reutilizar librerías DJL ya compiladas, que espera al compilador (TAL2) |
 | **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente. Depende del formato objeto (sección 1) y de `.obj` autocontenidos (Taller 1) |
 | **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente. Depende de la decisión de reutilización de librerías del Taller 1 (unir `.asm`, sin `;G`/`;X`) |
 | **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente. Depende del formato objeto, del modelo de librerías del Taller 1 y del léxico corregido |
