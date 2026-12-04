@@ -1,0 +1,42 @@
+// errores_semanticos.djl - Programa correcto en lo lexico y en lo sintactico
+// pero con errores semanticos: el compilador debe encontrarlos todos (uno
+// por linea marcada) y no generar codigo.
+const int MAXIMO = 10;
+struct Punto { float x; float y; };
+struct Punto origen;
+int tabla[MAXIMO];
+int tabla;                              // E1: redeclaracion en el mismo ambito
+void nada(int a) { }
+int doble(int a) { return 2 * a; }
+float mitad(float x) { return; }        // E2: return sin valor en funcion float
+
+void pruebas() {
+    int i;
+    float f = 1.5;
+    bool b;
+    i = sin_declarar + 1;               // E3: variable no declarada
+    MAXIMO = 20;                        // E4: asignacion a una constante
+    i = doble(1, 2);                    // E5: numero de argumentos
+    i = tabla;                          // E6: arreglo completo en una expresion
+    i = tabla[f];                       // E7: indice float
+    f = f % 2;                          // E8: % con float
+    i = origen.z;                       // E9: campo inexistente
+    i = origen;                         // E10: struct donde se espera int
+    b = nada(3);                        // E11: funcion void en una expresion
+    i = "texto";                        // E12: cadena fuera de print
+    i = desconocida(2);                 // E13: funcion no declarada
+    i = i[2];                           // E14: indexar algo que no es arreglo
+    break;                              // E15: break fuera de un ciclo
+    return 5;                           // E16: return con valor en funcion void
+    read(MAXIMO);                       // E17: read de una constante
+    if (origen) { i = 1; }              // E18: condicion que no es escalar
+    doble = 3;                          // E19: una funcion no es una variable
+    i = 1;                              // correcta
+}
+
+int prototipo(int a);                   // E20: se usa pero nunca se define
+int main() {
+    float i = 2.9;
+    int j = i;                          // aviso: float -> int trunca
+    return prototipo(j);
+}

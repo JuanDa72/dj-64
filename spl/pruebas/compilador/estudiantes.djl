@@ -1,0 +1,84 @@
+// estudiantes.djl - Tipo abstracto de datos con struct: registro de
+// estudiantes leidos del teclado, ordenados por nota (burbuja, se copian
+// registros completos), promedio del grupo y reporte de aprobados.
+// Taller 02 - programa de prueba 4 (struct, arreglo de registros, read,
+// operadores logicos, break y continue, const)
+#define CUANTOS 6
+const float APROBAR = 3.0;
+
+struct Estudiante {
+    char inicial;
+    int codigo;
+    float nota;
+};
+
+struct Estudiante grupo[CUANTOS];
+
+void ordenar() {
+    int i;
+    bool cambio = true;
+    struct Estudiante tmp;
+    while (cambio) {
+        cambio = false;
+        for (i = 0; i < CUANTOS - 1; i = i + 1) {
+            if (grupo[i].nota < grupo[i + 1].nota) {
+                tmp = grupo[i];                     // copia del registro completo
+                grupo[i] = grupo[i + 1];
+                grupo[i + 1] = tmp;
+                cambio = true;
+            }
+        }
+    }
+}
+
+// un registro se pasa por valor: la funcion recibe una copia
+void mostrar(struct Estudiante e) {
+    print(e.inicial, "  ", e.codigo, "  ", e.nota);
+    if (e.nota >= APROBAR) {
+        print("  aprobo\n");
+    } else {
+        print("  reprobo\n");
+    }
+}
+
+float promedio() {
+    float suma = 0.0;
+    int i;
+    for (i = 0; i < CUANTOS; i = i + 1) {
+        suma = suma + grupo[i].nota;
+    }
+    return suma / CUANTOS;
+}
+
+int main() {
+    int i, aprobados = 0;
+    bool hay_cinco = false;
+    for (i = 0; i < CUANTOS; i = i + 1) {
+        read(grupo[i].inicial, grupo[i].codigo, grupo[i].nota);
+    }
+    ordenar();
+    print("Listado ordenado por nota:\n");
+    for (i = 0; i < CUANTOS; i = i + 1) {
+        mostrar(grupo[i]);
+        if (grupo[i].nota >= APROBAR) {
+            aprobados = aprobados + 1;
+        }
+    }
+    print("promedio del grupo = ", promedio(), '\n');
+    print("aprobados = ", aprobados, " de ", CUANTOS, '\n');
+    print("codigos pares que reprobaron:");
+    for (i = 0; i < CUANTOS; i = i + 1) {
+        if (grupo[i].nota >= APROBAR || grupo[i].codigo % 2 != 0) {
+            continue;
+        }
+        print(" ", grupo[i].codigo);
+    }
+    for (i = 0; i < CUANTOS; i = i + 1) {      // busqueda con break
+        if (grupo[i].nota == 5.0) {
+            hay_cinco = true;
+            break;
+        }
+    }
+    print("\nalguien saco 5.0: ", hay_cinco, '\n');
+    return 0;
+}

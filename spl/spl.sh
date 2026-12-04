@@ -1,6 +1,15 @@
 #!/bin/bash
 # =====================================================================
-# spl.sh - ORQUESTADOR del SPL del DJ-64: flujo principal del Taller 01.
+# spl.sh - ORQUESTADOR del SPL del DJ-64 (Talleres 01 y 02).
+#
+# Programas DJL (Taller 02): primero se compilan a ensamblador
+#
+#   programa.djl --preprocesador--> programa.pp.djl  #include y #define
+#                --compilador-----> programa.asm     analisis lexico, sintactico,
+#                                                    semantico y generacion de codigo
+#
+# y el programa.asm generado sigue el mismo camino que un programa en
+# ensamblador (el .asm generado incluye "djl.asm", que trae la FPU).
 #
 # Une un programa en ensamblador con las librerias que incluye y produce
 # UN SOLO modulo objeto autocontenido, sin registros ;G ni ;X. Despues lo
@@ -20,15 +29,12 @@
 # varios modulos se sigue probando aparte (pruebas/enlazador/).
 # Las lineas quitadas quedan vacias para no mover la numeracion.
 #
-# Programas DJL (.djl): todavia no existe el compilador DJL -> ensamblador
-# (Taller 02). Mientras tanto se usan ./preprocesador y ./lexico. Como se
-# reutilizaran las librerias DJL ya compiladas esta en
-# CORRECCIONES_TALLER1.md, seccion 2.
-#
-# Uso:  ./spl.sh [-l LAD] [-o carpeta] [-e] programa.asm
+# Uso:  ./spl.sh [-l LAD] [-o carpeta] [-p decimales] [-e] programa.djl|programa.asm
 #   -l LAD      direccion de carga en hexadecimal (por omision 1000)
 #   -o carpeta  donde se escriben los resultados (por omision salidas/)
-#   -e          ejecutar el programa en el emulador del DJ-64
+#   -p N        decimales con que print muestra los float (DJL; por omision 6)
+#   -e          ejecutar el programa en el emulador del DJ-64 (lo que el
+#               programa lea con read sale de la entrada estandar)
 # Los mensajes de cada etapa salen por la salida de errores; con -e, la
 # salida estandar es solo la pantalla del DJ-64.
 # =====================================================================
@@ -37,15 +43,17 @@ PY=${PY:-python3}
 LAD=1000
 SALIDA="$AQUI/salidas"
 EJECUTAR=0
+DECIMALES=6
 
-uso()   { echo "uso: $0 [-l LAD] [-o carpeta] [-e] programa.asm" >&2; exit 2; }
+uso()   { echo "uso: $0 [-l LAD] [-o carpeta] [-p decimales] [-e] programa.djl|programa.asm" >&2; exit 2; }
 etapa() { echo "== $*" >&2; }
 falla() { echo "spl.sh: $*" >&2; exit 1; }
 
-while getopts "l:o:e" op; do
+while getopts "l:o:p:e" op; do
 	case $op in
 		l) LAD=$OPTARG ;;
 		o) SALIDA=$OPTARG ;;
+		p) DECIMALES=$OPTARG ;;
 		e) EJECUTAR=1 ;;
 		*) uso ;;
 	esac
@@ -57,11 +65,8 @@ FUENTE=$1
 [[ $LAD =~ ^[0-9A-Fa-f]+$ ]] || falla "la LAD debe ser un numero hexadecimal (se recibio '$LAD')"
 [ -f "$FUENTE" ] || falla "no existe el archivo '$FUENTE'"
 case "$FUENTE" in
-	*.asm) ;;
-	*.djl) falla "'$FUENTE' es un programa DJL y aun no existe el compilador DJL -> ensamblador (Taller 02).
-  Por ahora:  ./preprocesador $FUENTE salida.pp.djl   y   ./lexico salida.pp.djl
-  Como se reutilizaran las librerias DJL: CORRECCIONES_TALLER1.md, seccion 2." ;;
-	*) falla "se esperaba un programa en ensamblador (.asm): '$FUENTE'" ;;
+	*.asm|*.djl) ;;
+	*) falla "se esperaba un programa DJL (.djl) o en ensamblador (.asm): '$FUENTE'" ;;
 esac
 
 # compila con flex y gcc los modulos que falten o que cambiaron
@@ -72,15 +77,42 @@ for m in preprocesador ensamblador enlazador; do
 		gcc -Wall -Wextra -O2 "$AQUI/$m.yy.c" -o "$AQUI/$m" || falla "no se pudo compilar $m.l"
 	fi
 done
+# el compilador de DJL (Taller 02): Bison + el lexico del Taller 01 en modo compilador
+FUENTES_COMPILADOR="compilador.y lexico.l semantico.c generador.c djl.h"
+compilar_compilador=0
+[ -x "$AQUI/compilador" ] || compilar_compilador=1
+for f in $FUENTES_COMPILADOR; do [ "$AQUI/$f" -nt "$AQUI/compilador" ] && compilar_compilador=1; done
+if [ $compilar_compilador -eq 1 ]; then
+	etapa "Compilando el compilador de DJL (bison + flex + gcc)"
+	( cd "$AQUI" &&
+	  bison -d -o compilador.tab.c compilador.y &&
+	  flex -o lexico.yy.c lexico.l &&
+	  gcc -Wall -Wextra -O2 -DCOMPILADOR -o compilador compilador.tab.c lexico.yy.c semantico.c generador.c ) ||
+		falla "no se pudo compilar el compilador de DJL"
+fi
 
 mkdir -p "$SALIDA" || falla "no se puede crear la carpeta '$SALIDA'"
-NOMBRE=$(basename "$FUENTE" .asm)
+case "$FUENTE" in
+	*.djl) NOMBRE=$(basename "$FUENTE" .djl) ;;
+	*)     NOMBRE=$(basename "$FUENTE" .asm) ;;
+esac
 PP="$SALIDA/$NOMBRE.pp.asm"
 OBJ="$SALIDA/$NOMBRE.obj"
 HEX="$SALIDA/$NOMBRE.hex"
 
+if [[ "$FUENTE" == *.djl ]]; then
+	PPDJL="$SALIDA/$NOMBRE.pp.djl"
+	ASM="$SALIDA/$NOMBRE.asm"
+	etapa "0a. Preprocesador: $FUENTE -> $PPDJL"
+	"$AQUI/preprocesador" "$FUENTE" "$PPDJL" || falla "el preprocesador encontro errores"
+	etapa "0b. Compilador DJL: $PPDJL -> $ASM (listado en $SALIDA/$NOMBRE.lst)"
+	"$AQUI/compilador" "$PPDJL" -o "$ASM" -l "$SALIDA/$NOMBRE.lst" -p "$DECIMALES" ||
+		falla "el compilador encontro errores (las lineas son las de $PPDJL)"
+	FUENTE="$ASM"
+fi
+
 etapa "1. Preprocesador: $FUENTE -> $PP"
-"$AQUI/preprocesador" "$FUENTE" "$PP" || falla "el preprocesador encontro errores"
+"$AQUI/preprocesador" -I "$AQUI/programas" "$FUENTE" "$PP" || falla "el preprocesador encontro errores"
 
 etapa "2. Union: el programa y sus librerias quedaron en $PP; se quitan .global y .externo"
 ENLACE='^[[:space:]]*\.(global|externo)([[:space:]]|$)'

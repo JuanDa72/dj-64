@@ -1,6 +1,6 @@
 #!/bin/bash
-# Compila los cuatro modulos del SPL del DJ-64 (Taller 01) y ejecuta los
-# escenarios de prueba documentados en el Archivo 02 (Experimentacion):
+# Compila los modulos del SPL del DJ-64 (Talleres 01 y 02) y ejecuta los
+# escenarios de prueba documentados en la experimentacion de cada taller:
 #   1. Preprocesador:   #include anidado y #define; inclusion circular; errores;
 #                       guarda de inclusion (un archivo pedido 3 veces se copia 1).
 #   2. Ensamblador:     7 programas de las Tareas 10 y 17, comparados palabra
@@ -14,6 +14,13 @@
 #   5. SPL completo, flujo principal (./spl.sh): raiz y brun unidos con la
 #                       FPU en un solo .obj sin ;G ni ;X, cargados y
 #                       ejecutados; guarda de inclusion en ensamblador.
+#   6. Compilador de DJL (Taller 02): seis programas compilados, ensamblados,
+#                       cargados y ejecutados, con la pantalla comparada
+#                       caracter por caracter con los mismos algoritmos en
+#                       Python (pruebas/compilador/referencia.py); prueba de
+#                       escritorio de euclides.djl; tabla de simbolos;
+#                       errores lexicos, sintacticos y semanticos; gramatica
+#                       E-BNF completa (gramatica/verificar_ebnf.py).
 # Uso: ./compilar_y_probar.sh   (desde la carpeta spl/ o desde cualquier otra)
 cd "$(dirname "$0")" || exit 1
 PY=${PY:-python3}
@@ -37,6 +44,12 @@ for m in preprocesador ensamblador enlazador lexico; do
 	gcc -Wall -Wextra -O2 $m.yy.c -o $m || exit 1
 	echo "   $m.l -> ./$m"
 done
+echo "== Compilando el compilador de DJL con bison, flex y gcc"
+bison -d -Wall -o compilador.tab.c compilador.y || exit 1
+flex -o lexico.yy.c lexico.l || exit 1
+gcc -Wall -Wextra -O2 -DCOMPILADOR -o compilador compilador.tab.c lexico.yy.c semantico.c generador.c || exit 1
+echo "   compilador.y + lexico.l + semantico.c + generador.c -> ./compilador"
+flex -o lexico.yy.c lexico.l && gcc -Wall -Wextra -O2 lexico.yy.c -o lexico || exit 1   # ./lexico del Taller 01
 
 # ---------------------------------------------------------------- 1
 titulo "1a. Preprocesador: heron.djl (#include de matematicas.djl y #define)"
@@ -148,6 +161,62 @@ titulo "5d. Guarda de inclusion en ensamblador: doble_inclusion.asm pide fpu.asm
 ./spl.sh -o $S -e pruebas/asm/doble_inclusion.asm > $S/doble_inclusion.txt; ok $?
 echo "---------- pantalla del DJ-64"
 cat $S/doble_inclusion.txt
+
+# ---------------------------------------------------------------- 6
+# Taller 02: el compilador de DJL. ./spl.sh compila el .djl a ensamblador y
+# sigue el flujo principal (5) hasta ejecutarlo en el DJ-64; lo que el
+# programa lee con read sale de pruebas/compilador/<programa>.entrada.
+# Sus resultados van a salidas/compilador/ (los del Taller 01 no se tocan).
+C=pruebas/compilador
+SC=$S/compilador
+mkdir -p $SC $SC/taller01
+for p in euclides estadistica matrices estudiantes primos recursion; do
+	e=$C/$p.entrada; [ -f $e ] || e=/dev/null
+	titulo "6a. Compilador DJL: ./spl.sh -e $C/$p.djl < $e"
+	./spl.sh -o $SC -e $C/$p.djl < $e > $SC/$p.txt 2> $SC/$p.err; ok $?
+	grep "^compilador:\|instrucciones ejecutadas" $SC/$p.err
+	echo "---------- pantalla del DJ-64"
+	cat $SC/$p.txt
+	$PY $C/referencia.py $p < $e > $SC/$p.python.txt
+	igual $SC/$p.txt $SC/$p.python.txt "pantalla identica a la del mismo algoritmo en Python"
+done
+
+titulo "6b. Programas DJL del Taller 01 (pruebas/djl): heron (con #include) y matrices"
+for p in heron matrices; do
+	./spl.sh -o $SC/taller01 -e pruebas/djl/$p.djl < /dev/null 2> /dev/null; ok $?
+done
+
+titulo "6c. Prueba de escritorio (-d) del analisis sintactico de euclides.djl"
+./preprocesador $C/euclides.djl $SC/euclides.pp.djl 2> /dev/null
+./compilador -d $SC/euclides.pp.djl -o $SC/euclides.asm > $SC/euclides.escritorio; ok $?
+sed -n 1,25p $SC/euclides.escritorio; echo "  ..."; tail -4 $SC/euclides.escritorio
+if tail -1 $SC/euclides.escritorio | grep -q aceptar; then echo "---------- la gramatica acepta euclides.djl: OK"
+else echo "---------- FALLA (euclides.djl no fue aceptado)"; fallos=$((fallos + 1)); fi
+
+titulo "6d. Tabla de simbolos del compilador (-t) de euclides.djl"
+./compilador -t $SC/euclides.pp.djl -o $SC/euclides.asm; ok $?
+
+titulo "6e. Errores semanticos (pruebas/compilador/errores_semanticos.djl): 20 errores y 1 aviso"
+./compilador $C/errores_semanticos.djl -o $SC/x.asm 2> $SC/errores_semanticos.txt; rc=$?
+cat $SC/errores_semanticos.txt; espera_error $rc
+n=$(grep -c "error semantico" $SC/errores_semanticos.txt)
+if [ "$n" -eq 20 ]; then echo "---------- se informaron los 20 errores semanticos: OK"
+else echo "---------- FALLA (se informaron $n errores semanticos, no 20)"; fallos=$((fallos + 1)); fi
+
+titulo "6f. Errores sintacticos (pruebas/compilador/errores_sintacticos.djl): uno por linea, sin cascada"
+./compilador $C/errores_sintacticos.djl -o $SC/x.asm 2> $SC/errores_sintacticos.txt; rc=$?
+cat $SC/errores_sintacticos.txt; espera_error $rc
+n=$(grep -c "error sintactico" $SC/errores_sintacticos.txt)
+if [ "$n" -eq 7 ]; then echo "---------- se informaron los 7 errores sintacticos: OK"
+else echo "---------- FALLA (se informaron $n errores sintacticos, no 7)"; fallos=$((fallos + 1)); fi
+
+titulo "6g. Errores lexicos en el compilador (pruebas/djl/errores.djl, el del Taller 01)"
+./compilador pruebas/djl/errores.djl -o $SC/x.asm 2> $SC/errores_compilador.txt; rc=$?
+tail -3 $SC/errores_compilador.txt; espera_error $rc
+rm -f $SC/x.asm
+
+titulo "6h. Gramatica E-BNF (gramatica/djl.ebnf): cada no terminal definido y alcanzable"
+$PY gramatica/verificar_ebnf.py gramatica/djl.ebnf; ok $?
 
 echo
 echo "== Pruebas que fallaron: $fallos"

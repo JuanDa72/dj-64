@@ -1,0 +1,89 @@
+// estadistica.djl - Estadistica descriptiva de una muestra de numeros
+// reales leidos del teclado: media, varianza, desviacion estandar, minimo,
+// maximo y mediana. Todo en punto flotante IEEE 754 de 64 bits (FPU).
+// Taller 02 - programa de prueba 2 (float, arreglos como parametros, do-while)
+#define N 10
+#define EPSILON 1e-15
+
+float muestra[N];
+
+// raiz cuadrada por el metodo de Newton (Heron): y = (y + x / y) / 2
+float raiz(float x) {
+    float y, anterior;
+    if (x <= 0.0) {
+        return 0.0;
+    }
+    y = x;
+    do {
+        anterior = y;
+        y = 0.5 * (y + x / y);
+    } while (anterior - y > EPSILON * y);
+    return y;
+}
+
+float media(float v[], int n) {
+    float suma = 0.0;
+    int i;
+    for (i = 0; i < n; i = i + 1) {
+        suma = suma + v[i];
+    }
+    return suma / n;                      // n se convierte a float
+}
+
+float varianza(float v[], int n) {
+    float m = media(v, n), suma = 0.0, d;
+    int i;
+    for (i = 0; i < n; i = i + 1) {
+        d = v[i] - m;
+        suma = suma + d * d;
+    }
+    return suma / (n - 1);                // varianza muestral
+}
+
+// ordenamiento por insercion (de menor a mayor)
+void ordenar(float v[], int n) {
+    int i, j;
+    float x;
+    for (i = 1; i < n; i = i + 1) {
+        x = v[i];
+        j = i - 1;
+        while (j >= 0 && v[j] > x) {
+            v[j + 1] = v[j];
+            j = j - 1;
+        }
+        v[j + 1] = x;
+    }
+}
+
+float mediana(float v[], int n) {
+    if (n % 2 == 1) {
+        return v[n / 2];
+    }
+    return (v[n / 2 - 1] + v[n / 2]) / 2;
+}
+
+int main() {
+    int i;
+    float s2;
+    for (i = 0; i < N; i = i + 1) {
+        read(muestra[i]);
+    }
+    print("muestra:");
+    for (i = 0; i < N; i = i + 1) {
+        print(" ", muestra[i]);
+    }
+    s2 = varianza(muestra, N);
+    print("\nmedia      = ", media(muestra, N), '\n');
+    print("varianza   = ", s2, '\n');
+    print("desviacion = ", raiz(s2), '\n');
+    ordenar(muestra, N);
+    print("ordenada:");
+    for (i = 0; i < N; i = i + 1) {
+        print(" ", muestra[i]);
+    }
+    print("\nminimo     = ", muestra[0], '\n');
+    print("maximo     = ", muestra[N - 1], '\n');
+    print("mediana    = ", mediana(muestra, N), '\n');
+    print("raiz(2)    = ", raiz(2.0), '\n');
+    return 0;
+}

@@ -1,0 +1,116 @@
+// matrices.djl - Matrices de reales: producto, transpuesta y determinante
+// por eliminacion de Gauss con pivoteo parcial. Las matrices se pasan a
+// las funciones por referencia (float m[][N]).
+// Taller 02 - programa de prueba 3 (matrices, ciclos anidados, float)
+#define N 3
+
+float a[N][N];
+float b[N][N];
+float c[N][N];
+float t[N][N];
+
+void producto(float x[][N], float y[][N], float z[][N]) {
+    int i, j, k;
+    float suma;
+    for (i = 0; i < N; i = i + 1) {
+        for (j = 0; j < N; j = j + 1) {
+            suma = 0.0;
+            for (k = 0; k < N; k = k + 1) {
+                suma = suma + x[i][k] * y[k][j];
+            }
+            z[i][j] = suma;
+        }
+    }
+}
+
+void transpuesta(float x[][N], float y[][N]) {
+    int i, j;
+    for (i = 0; i < N; i = i + 1) {
+        for (j = 0; j < N; j = j + 1) {
+            y[j][i] = x[i][j];
+        }
+    }
+}
+
+float valor_absoluto(float x) {
+    if (x < 0.0) {
+        return -x;
+    }
+    return x;
+}
+
+// determinante: se triangula una copia local de la matriz
+float determinante(float m[][N]) {
+    float u[N][N];                        // matriz local (en la pila)
+    float det = 1.0, factor, cambio;
+    int i, j, k, p;
+    for (i = 0; i < N; i = i + 1) {
+        for (j = 0; j < N; j = j + 1) {
+            u[i][j] = m[i][j];
+        }
+    }
+    for (k = 0; k < N; k = k + 1) {
+        p = k;                            // pivote: el mayor en valor absoluto
+        for (i = k + 1; i < N; i = i + 1) {
+            if (valor_absoluto(u[i][k]) > valor_absoluto(u[p][k])) {
+                p = i;
+            }
+        }
+        if (u[p][k] == 0.0) {
+            return 0.0;                   // matriz singular
+        }
+        if (p != k) {                     // intercambio de filas: cambia el signo
+            for (j = 0; j < N; j = j + 1) {
+                cambio = u[k][j];
+                u[k][j] = u[p][j];
+                u[p][j] = cambio;
+            }
+            det = -det;
+        }
+        det = det * u[k][k];
+        for (i = k + 1; i < N; i = i + 1) {
+            factor = u[i][k] / u[k][k];
+            for (j = k; j < N; j = j + 1) {
+                u[i][j] = u[i][j] - factor * u[k][j];
+            }
+        }
+    }
+    return det;
+}
+
+void mostrar(float m[][N]) {
+    int i, j;
+    for (i = 0; i < N; i = i + 1) {
+        for (j = 0; j < N; j = j + 1) {
+            print("  ", m[i][j]);
+        }
+        print('\n');
+    }
+}
+
+int main() {
+    int i, j;
+    for (i = 0; i < N; i = i + 1) {
+        for (j = 0; j < N; j = j + 1) {
+            a[i][j] = i * N + j + 1;      // 1 2 3 / 4 5 6 / 7 8 9 (int -> float)
+            b[i][j] = 1.0 / (i + j + 1);  // matriz de Hilbert
+        }
+    }
+    a[2][2] = 10;                         // para que A no sea singular
+    print("A =\n");
+    mostrar(a);
+    print("B (Hilbert) =\n");
+    mostrar(b);
+    producto(a, b, c);
+    print("C = A * B =\n");
+    mostrar(c);
+    transpuesta(a, t);
+    print("transpuesta de A =\n");
+    mostrar(t);
+    print("det(A)     = ", determinante(a), '\n');
+    print("det(A^T)   = ", determinante(t), '\n');
+    print("det(B)     = ", determinante(b), '\n');
+    print("det(A * B) = ", determinante(c), '\n');
+    print("det(A) * det(B) = ", determinante(a) * determinante(b), '\n');
+    return 0;
+}

@@ -1,0 +1,190 @@
+/* =====================================================================
+   djl.ebnf - Gramatica independiente del contexto de DJL en E-BNF
+   (notacion W3C, la que lee el Railroad Diagram Generator).
+   Taller 02 - Lenguajes de programacion (2025966) - Grupo 2 2026-2
+   Universidad Nacional de Colombia - Hunza DJ Systems
+
+   Diagramas de sintaxis: abrir https://www.bottlecaps.de/rr/ui, pegar
+   este archivo en la pestana "Edit Grammar" y pulsar "View Diagram".
+
+   Notacion: A ::= x  define A;  x y  secuencia;  x | y  alternativa;
+   x?  opcional;  x*  cero o mas veces;  x+  una o mas veces;  ( )
+   agrupa;  'texto' o "texto"  terminal literal;  [abc] [a-z] [^abc]
+   clase de caracteres;  #xN  caracter de codigo N (hexadecimal).
+
+   Tres niveles, cada uno con su simbolo inicial:
+     1. Programa      sintaxis (analizador sintactico, compilador.y)
+     2. TextoFuente   lexico (analizador lexico, lexico.l)
+     3. Directiva     preprocesador (preprocesador.l), que corre antes
+   La version que se implementa en Bison (compilador.y) es la misma
+   gramatica con las repeticiones escritas como recursion por la
+   izquierda; las dos generan el mismo lenguaje.
+   ===================================================================== */
+
+/* ========================= 1. NIVEL SINTACTICO ========================= */
+
+Programa          ::= Elemento*
+
+Elemento          ::= DefinicionStruct
+                    | Declaracion
+                    | Funcion
+
+/* registros (tipo abstracto de datos) */
+DefinicionStruct  ::= 'struct' Identificador '{' Campo+ '}' ';'
+
+Campo             ::= Tipo Identificador Dimension* ';'
+
+/* variables y constantes, globales o locales */
+Declaracion       ::= 'const'? Tipo Declarador ( ',' Declarador )* ';'
+
+Declarador        ::= Identificador Dimension* ( '=' Expresion )?
+
+/* el tamano es una expresion entera constante: literal, const o #define */
+Dimension         ::= '[' Expresion ']'
+
+Tipo              ::= 'int'
+                    | 'float'
+                    | 'bool'
+                    | 'char'
+                    | 'void'
+                    | 'struct' Identificador
+
+/* con ';' es un prototipo; con un bloque, la definicion */
+Funcion           ::= Tipo Identificador '(' Parametros? ')' ( Bloque | ';' )
+
+Parametros        ::= Parametro ( ',' Parametro )*
+
+/* un arreglo se recibe por referencia: v[] o m[][N] */
+Parametro         ::= Tipo Identificador ( '[' ']' Dimension* )?
+
+Bloque            ::= '{' ( Declaracion | Sentencia )* '}'
+
+Sentencia         ::= Bloque
+                    | Asignacion ';'
+                    | Llamada ';'
+                    | SentenciaIf
+                    | SentenciaWhile
+                    | SentenciaDo
+                    | SentenciaFor
+                    | 'break' ';'
+                    | 'continue' ';'
+                    | 'return' Expresion? ';'
+                    | SentenciaPrint
+                    | SentenciaRead
+                    | ';'
+
+/* el else se asocia con el if mas cercano que no tenga else */
+SentenciaIf       ::= 'if' '(' Expresion ')' Sentencia ( 'else' Sentencia )?
+
+SentenciaWhile    ::= 'while' '(' Expresion ')' Sentencia
+
+SentenciaDo       ::= 'do' Sentencia 'while' '(' Expresion ')' ';'
+
+SentenciaFor      ::= 'for' '(' Asignacion? ';' Expresion? ';' Asignacion? ')' Sentencia
+
+SentenciaPrint    ::= 'print' '(' ( Expresion ( ',' Expresion )* )? ')' ';'
+
+SentenciaRead     ::= 'read' '(' Variable ( ',' Variable )* ')' ';'
+
+Asignacion        ::= Variable '=' Expresion
+
+/* expresiones: un nivel por precedencia, de menor a mayor */
+Expresion         ::= Conjuncion ( '||' Conjuncion )*
+
+Conjuncion        ::= Igualdad ( '&&' Igualdad )*
+
+Igualdad          ::= Relacion ( ( '==' | '!=' ) Relacion )?
+
+Relacion          ::= Suma ( ( '<' | '<=' | '>' | '>=' ) Suma )?
+
+Suma              ::= Termino ( ( '+' | '-' ) Termino )*
+
+Termino           ::= Factor ( ( '*' | '/' | '%' ) Factor )*
+
+Factor            ::= ( '-' | '!' )* Primario
+
+Primario          ::= ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | 'true'
+                    | 'false'
+                    | Variable
+                    | Llamada
+                    | '(' Expresion ')'
+
+Variable          ::= Identificador ( '[' Expresion ']' | '.' Identificador )*
+
+Llamada           ::= Identificador '(' ( Expresion ( ',' Expresion )* )? ')'
+
+/* =========================== 2. NIVEL LEXICO =========================== */
+
+/* el texto que lee el analizador lexico: tokens separados por blancos */
+TextoFuente       ::= ( Blanco | Comentario | Token )*
+
+Token             ::= PalabraReservada
+                    | Identificador
+                    | ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | OperadorAritmetico
+                    | OperadorRelacional
+                    | OperadorLogico
+                    | '='
+                    | Delimitador
+
+PalabraReservada  ::= 'int' | 'float' | 'bool' | 'char' | 'void' | 'struct' | 'const'
+                    | 'if' | 'else' | 'while' | 'do' | 'for' | 'break' | 'continue'
+                    | 'return' | 'read' | 'print' | 'true' | 'false'
+
+/* hasta 31 caracteres; no puede ser una palabra reservada */
+Identificador     ::= Letra ( Letra | Digito )*
+
+Letra             ::= [A-Za-z_]
+
+Digito            ::= [0-9]
+
+/* debe caber en 64 bits con signo */
+ConstanteEntera   ::= Digito+
+
+/* doble IEEE 754: 3.75   1e10   2.5E-3   (no: 3.  .5  1.5e) */
+ConstanteReal     ::= Digito+ ( '.' Digito+ Exponente? | Exponente )
+
+Exponente         ::= [eE] ( '+' | '-' )? Digito+
+
+ConstanteCaracter ::= "'" ( [^#x27#x5C#xA] | Escape ) "'"
+
+ConstanteCadena   ::= '"' ( [^#x22#x5C#xA] | Escape )* '"'
+
+/* \n \t \r \0 \\ \' \" */
+Escape            ::= #x5C [ntr0#x5C#x27#x22]
+
+OperadorAritmetico ::= '+' | '-' | '*' | '/' | '%'
+
+OperadorRelacional ::= '==' | '!=' | '<' | '<=' | '>' | '>='
+
+OperadorLogico    ::= '&&' | '||' | '!'
+
+Delimitador       ::= '(' | ')' | '[' | ']' | '{' | '}' | ';' | ',' | '.'
+
+Blanco            ::= ( #x20 | #x9 | #xD | #xA )+
+
+Comentario        ::= '//' [^#xA]*
+                    | '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'
+
+/* ======================== 3. NIVEL PREPROCESADOR ======================= */
+
+/* una directiva ocupa una linea completa y se procesa antes de compilar */
+Directiva         ::= Espacio* '#' Espacio* ( Inclusion | Definicion )
+
+/* el archivo se busca junto al que lo incluye; cada uno se copia una vez */
+Inclusion         ::= 'include' Espacio* '"' [^#x22#xA]+ '"'
+
+/* cada aparicion de Identificador fuera de cadenas y comentarios se
+   reemplaza por el texto de reemplazo */
+Definicion        ::= 'define' Espacio+ Identificador TextoDeReemplazo
+
+TextoDeReemplazo  ::= [^#xA]*
+
+Espacio           ::= #x20 | #x9

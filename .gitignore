@@ -20,3 +20,7 @@ spl/ensamblador
 spl/enlazador
 spl/lexico
 spl/*.yy.c
+# compilador de DJL (Taller 02): lo generan bison y gcc
+spl/compilador
+spl/*.tab.c
+spl/*.tab.h
