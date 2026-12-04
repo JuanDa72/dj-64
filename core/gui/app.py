@@ -36,6 +36,9 @@ EJEMPLOS = {
     "Busqueda binaria (Tarea 9)": "busqueda.asm",
     "Raiz cuadrada IEEE 754 (Tarea 17)": "raiz.asm",
     "Constante de Brun IEEE 754 (Tarea 17)": "brun.asm",
+    "Ordenamiento MergeSort (Tarea 29)": "mergesort.asm",
+    "Caminos en grafo A^K (Tarea 29)": "caminos_grafo.asm",
+    "Produccion matricial (Tarea 29)": "produccion_matricial.asm",
 }
 
 

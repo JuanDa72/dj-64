@@ -61,8 +61,8 @@ ID          [A-Za-z_][A-Za-z0-9_]*
 ESPACIO     [ \t]
 
 %%
-^{ESPACIO}*"#"{ESPACIO}*"include"{ESPACIO}*\"[^"\n]+\"{ESPACIO}*\n?  { incluir(yytext); }
-^{ESPACIO}*"#"{ESPACIO}*"define"{ESPACIO}+{ID}[^\n]*\n?             { definir(yytext); }
+^{ESPACIO}*"#"{ESPACIO}*"include"{ESPACIO}*\"[^"\r\n]+\"{ESPACIO}*\r?\n?  { incluir(yytext); }
+^{ESPACIO}*"#"{ESPACIO}*"define"{ESPACIO}+{ID}[^\n]*\n?                  { definir(yytext); }
 ^{ESPACIO}*"#"[^\n]*\n?    { aviso("error", "directiva desconocida o mal escrita: %s", yytext);
                              if (yytext[yyleng - 1] == '\n') { pila[nivel].linea++; escribir("\n"); } }
 \"([^"\\\n]|\\.)*\"        { escribir(yytext); /* cadena: no se toca */ }
@@ -84,7 +84,7 @@ static void aviso(const char *tipo, const char *fmt, const char *arg)
 {
     char msg[PATH_MAX + 200];
     snprintf(msg, sizeof msg, fmt, arg);
-    msg[strcspn(msg, "\n")] = '\0';
+    msg[strcspn(msg, "\r\n")] = '\0';
     fprintf(stderr, "%s:%d: %s: %s\n", pila[nivel].ruta, pila[nivel].linea, tipo, msg);
     if (tipo[0] == 'e') errores++;
 }

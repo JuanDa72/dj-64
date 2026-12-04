@@ -97,16 +97,18 @@ Desarrollar un traductor automático en FLEX que convierta código escrito en el
 
 ## 6. Fase 5: Tarea 29 — Librería de Estructuras de Datos en Ensamblador
 
-Construir una librería reutilizable en ensamblador de DJ-64 para el manejo de vectores y matrices en memoria RAM.
+**Estado: completada y probada.** Las librerías reutilizables (`vectores.asm` y `matrices.asm`) y los programas de aplicación con `#include` y `#define` están en `spl/programas/` y `core/programas/`, validados tanto en `core/pruebas_tarea29.py` como en el pipeline de `spl/compilar_y_probar.sh`.
 
 ### Subtareas de Desarrollo
 
-- [ ] **Gestión de Vectores (`vectores.asm`):**
-  - Implementar rutinas para inserción, búsqueda y ordenamiento de arreglos unidimensionales (ej. algoritmo *MergeSort*).
-- [ ] **Gestión de Matrices (`matrices.asm`):**
-  - Implementar rutinas para recorrido por filas/columnas y multiplicación de matrices bidimensionales.
-- [ ] **Uso Riguroso de la Pila:**
-  - Garantizar que todas las subrutinas preserven el marco de pila utilizando `R7` (`SP`), apilando direcciones de retorno y registros de trabajo mediante `Push` y `Pop`.
+- [x] **Gestión de Vectores (`vectores.asm`):**
+  - Rutinas para acceso/asignación (`vec_obtener`, `vec_asignar`), inserción/eliminación (`vec_insertar`, `vec_eliminar`), búsqueda (`vec_buscar_lineal`, `vec_buscar_binaria`), ordenamiento recursivo por mezclas (*MergeSort*, `vec_mergesort`), `vec_producto_punto`, `vec_suma` y `vec_imprimir`.
+- [x] **Gestión de Matrices (`matrices.asm`):**
+  - Rutinas para indexación (`mat_dir`, `mat_obtener`, `mat_asignar`), recorrido por filas y columnas (`mat_recorrer_filas`, `mat_recorrer_cols`), transposición (`mat_transponer`), multiplicación (`mat_multiplicar`), suma (`mat_sumar`), producto matriz-vector (`mat_mult_vector`), `mat_identidad` y `mat_imprimir`.
+- [x] **Uso Riguroso de la Pila y Preprocesamiento:**
+  - Todas las subrutinas preservan el marco de pila utilizando `R7` (`SP`) y los registros `R1`–`R6` mediante `Push` y `Pop` (incluyendo los marcos recursivos y búfer temporal de mezcla en `vec_mergesort`), integrándose vía `#include` con `spl/preprocesador.l` o enlazado modular con `.global`/`.externo`.
+- [x] **Validación con MergeSort y 2 Problemas Adicionales:**
+  - Probados en `core/pruebas_tarea29.py` y `spl/compilar_y_probar.sh` mediante `mergesort.asm` (y `mergesort_mod.asm`), `caminos_grafo.asm` ($A^k$ en grafos dirigidos) y `produccion_matricial.asm` ($C = U \cdot W + F$ y optimización de costos).
 
 ---
 
@@ -135,7 +137,7 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 | **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada |
 | **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada y probada |
 | **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente; no se encontró implementación en este repositorio |
-| **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente; no se encontró implementación en este repositorio |
+| **T29** | Estructuras de Datos | `spl/programas/vectores.asm`, `spl/programas/matrices.asm`, `core/programas/` | Librerías de vectores y matrices (`#include` / `.global`), uso de `R7` como `SP` y `core/pruebas_tarea29.py`. | ✅ Completada y probada |
 | **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente; no se encontró implementación en este repositorio |
 
 ---

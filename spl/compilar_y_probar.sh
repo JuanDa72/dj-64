@@ -9,6 +9,7 @@
 #                       errores de enlace y modulo objeto mal formado.
 #   4. Analizador lexico: tres programas DJL y un programa con errores.
 #   5. SPL completo:    preprocesar -> ensamblar -> enlazar -> cargar -> correr.
+#   6. Tarea 29:        vectores, matrices, MergeSort y problemas matriciales.
 # Uso: ./compilar_y_probar.sh   (desde la carpeta codigo/)
 cd "$(dirname "$0")" || exit 1
 PY=${PY:-python3}
@@ -110,6 +111,33 @@ titulo "5b. Carga directa del .obj enlazado en el Cargador oficial (LAD = 0x3000
 $PY correr_dj64.py $S/raiz_enlazado.obj 3000 > $S/raiz_3000.txt; ok $?
 if diff -q $S/raiz_3000.txt $S/raiz_1000.txt > /dev/null; then
 	echo "---------- .obj enlazado corre directo en Cargador con LAD = 0x3000: OK"
+else echo "---------- FALLA"; fallos=$((fallos + 1)); fi
+
+# ---------------------------------------------------------------- 6
+titulo "6a. Tarea 29: preprocesador + ensamblador para vectores, matrices y 3 problemas"
+for p in vectores matrices mergesort mergesort_mod caminos_grafo produccion_matricial; do
+	./preprocesador programas/$p.asm $S/$p.pp.asm 2>/dev/null &&
+	./ensamblador $S/$p.pp.asm $S/$p.obj || fallos=$((fallos + 1))
+done
+$PY verificar.py ensamblador vectores matrices mergesort caminos_grafo produccion_matricial; ok $?
+
+titulo "6b. Tarea 29: ejecucion de MergeSort y 2 problemas matriciales/vectoriales (LAD 1000 y 5000)"
+for p in mergesort caminos_grafo produccion_matricial; do
+	./enlazador -o $S/${p}_solo.obj -l 1000 -x $S/${p}_1000.hex $S/$p.obj || fallos=$((fallos + 1))
+	$PY verificar.py cargador $S/${p}_solo.obj $S/${p}_1000.hex 1000 || fallos=$((fallos + 1))
+	$PY correr_dj64.py $S/${p}_1000.hex > $S/${p}_1000.txt || fallos=$((fallos + 1))
+	./enlazador -o $S/${p}_solo.obj -l 5000 -x $S/${p}_5000.hex $S/$p.obj > /dev/null || fallos=$((fallos + 1))
+	$PY correr_dj64.py $S/${p}_5000.hex > $S/${p}_5000.txt || fallos=$((fallos + 1))
+	if diff -q $S/${p}_1000.txt $S/${p}_5000.txt > /dev/null; then
+		echo "---------- $p identico en LAD=1000 y LAD=5000: OK"
+	else echo "---------- FALLA ($p)"; fallos=$((fallos + 1)); fi
+done
+
+titulo "6c. Tarea 29: enlace modular separado (mergesort_mod.obj + vectores.obj)"
+./enlazador -o $S/mergesort_enlazado.obj -l 1000 -x $S/mergesort_mod_1000.hex $S/mergesort_mod.obj $S/vectores.obj; ok $?
+$PY correr_dj64.py $S/mergesort_mod_1000.hex > $S/mergesort_mod_1000.txt || fallos=$((fallos + 1))
+if diff -q $S/mergesort_mod_1000.txt $S/mergesort_1000.txt > /dev/null; then
+	echo "---------- enlace modular identico a #include con preprocesador: OK"
 else echo "---------- FALLA"; fallos=$((fallos + 1)); fi
 
 echo

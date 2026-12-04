@@ -23,17 +23,19 @@ core/
 │   ├── plataforma.py            # Escalado DPI por monitor en Windows y maximizado multiplataforma
 │   └── tema.py                  # Paleta de colores oscura y dirección base por defecto (0x1000)
 ├── programas/                   # Fuentes en ensamblador (.asm): Tarea 9 (fibonacci, busqueda, factorial,
-│   │                            # perifericos) y Tarea 17 con FPU IEEE 754 (fpu, raiz, brun)
+│   │                            # perifericos), Tarea 17 con FPU (fpu, raiz, brun) y Tarea 29
+│   │                            # (vectores, matrices, mergesort, caminos_grafo, produccion_matricial)
 │   └── compilados/              # Módulos objeto (.obj) y listados hexadecimales (.hex) precompilados
 ├── documentación/               # Documentación técnica de instrucciones, formatos y arquitectura GUI
 ├── run_gui.py                   # Punto de entrada directo de la interfaz gráfica
 ├── emulador.py                  # Aplicación interactiva por consola (menú de 17 opciones)
-├── compilar_ejemplos.py         # Script para regenerar programas/compilados/*.obj y *.hex (6 ejemplos)
+├── compilar_ejemplos.py         # Script para regenerar programas/compilados/*.obj y *.hex (9 ejemplos)
 ├── correr_tarea17.py            # Ejecutor rápido por CLI para Raíz de Herón y Constante de Brun (FPU)
 ├── pruebas_componentes.py       # Pruebas unitarias e integrales de ISA, CPU, Caché, MMIO, .obj y .hex
 ├── pruebas_tarea9.py            # Pruebas de validación de Fibonacci, Búsqueda binaria y Factorial
 ├── pruebas_fpu.py               # Verificación IEEE 754 bit a bit de las rutinas de fpu.asm
-└── pruebas_tarea17.py           # Verificación numérica de raiz.asm y brun.asm contra Python
+├── pruebas_tarea17.py           # Verificación numérica de raiz.asm y brun.asm contra Python
+└── pruebas_tarea29.py           # Validación de vectores.asm, matrices.asm, MergeSort y problemas matriciales
 
 spl/                             # Sistema de Procesamiento del Lenguaje en FLEX + C (Fase 3 / Taller 1)
 ├── preprocesador.l              # Preprocesador (#include anidado con detección de ciclos y #define)
@@ -42,7 +44,7 @@ spl/                             # Sistema de Procesamiento del Lenguaje en FLEX
 ├── lexico.l                     # Analizador léxico del lenguaje de alto nivel DJL (11 categorías)
 ├── verificar.py                 # Verifica identidad exacta contra core/dj64 y core/gui
 ├── correr_dj64.py               # Ejecuta .obj o .hex generados por Flex en core/dj64
-└── compilar_y_probar.sh         # Compila con flex/gcc y ejecuta los 18 escenarios de prueba
+└── compilar_y_probar.sh         # Compila con flex/gcc y ejecuta los escenarios de prueba (incl. Tarea 29)
 ```
 
 ---
@@ -76,17 +78,18 @@ python correr_tarea17.py raiz 125 10 12
 python correr_tarea17.py brun 10000
 ```
 
-### D. Recompilar los 6 programas de ejemplo (`.asm` → `.obj` y `.hex`)
+### D. Recompilar los 9 programas de ejemplo (`.asm` → `.obj` y `.hex`)
 ```bash
 python compilar_ejemplos.py
 ```
 
-### E. Ejecutar las 4 suites de pruebas automatizadas (Python)
+### E. Ejecutar las 5 suites de pruebas automatizadas (Python)
 ```bash
 python pruebas_componentes.py
 python pruebas_tarea9.py
 python pruebas_tarea17.py
 python pruebas_fpu.py
+python pruebas_tarea29.py
 ```
 
 ### F. Compilar y probar el SPL en FLEX + C (Linux / WSL Ubuntu)

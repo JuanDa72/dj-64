@@ -34,7 +34,7 @@ LINEA  COL  LEXEMA                 CATEGORIA          CODIGO
     7   19  ;                      DELIMITADOR          1107
     8    5  print                  PALABRA_RESERVADA     117
     8   10  (                      DELIMITADOR          1101
-    8   11  "sin cerrar);          ERROR                   0  <- cadena sin cerrar
+    8   11  "sin cerrar);         ERROR                   0  <- cadena sin cerrar
     9    5  if                     PALABRA_RESERVADA     108
     9    8  (                      DELIMITADOR          1101
     9    9  a                      IDENTIFICADOR         200
@@ -66,7 +66,7 @@ LINEA  COL  LEXEMA                 CATEGORIA          CODIGO
    12   17  @                      ERROR                   0  <- caracter no valido
    12   19  3                      CONSTANTE_ENTERA      300
    12   20  ;                      DELIMITADOR          1107
-   13    5  #define TARDE 1        ERROR                   0  <- directiva sin preprocesar (use el preprocesador)
+   13    5  #define TARDE 1       ERROR                   0  <- directiva sin preprocesar (use el preprocesador)
    14    5  return                 PALABRA_RESERVADA     115
    14   12  0                      CONSTANTE_ENTERA      300
    14   13  ;                      DELIMITADOR          1107

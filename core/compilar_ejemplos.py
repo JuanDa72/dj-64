@@ -15,14 +15,17 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 DESTINO = os.path.join(AQUI, 'programas', 'compilados')
 os.makedirs(DESTINO, exist_ok=True)
 
-for nombre in ('fibonacci', 'busqueda', 'factorial', 'perifericos', 'raiz', 'brun'):
+for nombre in (
+    'fibonacci', 'busqueda', 'factorial', 'perifericos', 'raiz', 'brun',
+    'mergesort', 'caminos_grafo', 'produccion_matricial',
+):
     asm = Ensamblador()
     asm.leer_archivo(os.path.join(AQUI, 'programas', f'{nombre}.asm'))
     texto_objeto, _ = asm.generar_objeto(nombre)
-    with open(os.path.join(DESTINO, f'{nombre}.obj'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(DESTINO, f'{nombre}.obj'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(texto_objeto)
     absoluto = asm.ensamblar(0x1000)
-    with open(os.path.join(DESTINO, f'{nombre}.hex'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(DESTINO, f'{nombre}.hex'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(f"; {nombre}: codigo desde 0x1000, datos contiguos desde "
                 f"0x{absoluto.base_datos:08X}\n")
         f.write("\n".join(absoluto.lineas_hex()) + "\n")

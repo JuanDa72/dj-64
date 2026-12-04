@@ -1,0 +1,28 @@
+# Normalizacion consistente de saltos de linea para todo el equipo (Windows / macOS / Linux / WSL)
+* text=auto eol=lf
+
+# Scripts de shell (imprescindible LF para Bash en WSL / Linux)
+*.sh text eol=lf
+
+# Codigo fuente, ensamblador, compiladores y documentacion
+*.py text eol=lf
+*.l text eol=lf
+*.y text eol=lf
+*.c text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.asm text eol=lf
+*.djl text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+
+# Archivos generados de texto del emulador y del SPL
+*.obj text eol=lf
+*.hex text eol=lf
+*.lex text eol=lf
+*.tok text eol=lf
+
+# Archivos binarios (sin modificacion de bytes)
+*.bin binary
+*.png binary
+*.pdf binary
