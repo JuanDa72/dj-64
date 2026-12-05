@@ -1,5 +1,5 @@
 ; =====================================================================
-;  Generado por el compilador de DJL (Taller 02) a partir de pruebas/compilador/mcd.djl
+;  Generado por el compilador de DJL (Taller 02) a partir de salidas/compilador/mcd.pp.djl
 ;  R0 acumulador, R1-R5 temporales, R6 marco (FP), R7 pila (SP)
 ; =====================================================================
 
