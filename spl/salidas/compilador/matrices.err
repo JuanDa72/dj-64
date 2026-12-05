@@ -1,0 +1,20 @@
+== 0a. Preprocesador: pruebas/compilador/matrices.djl -> salidas/compilador/matrices.pp.djl
+preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 1 macro(s) definida(s), 34 reemplazo(s), 0 error(es)
+== 0b. Compilador DJL: salidas/compilador/matrices.pp.djl -> salidas/compilador/matrices.asm (listado en salidas/compilador/matrices.lst)
+compilador: salidas/compilador/matrices.pp.djl -> salidas/compilador/matrices.asm: 6 funcion(es), 4 variable(s) global(es), 0 errores
+== 1. Preprocesador: salidas/compilador/matrices.asm -> salidas/compilador/matrices.pp.asm
+preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
+== 2. Union: el programa y sus librerias quedaron en salidas/compilador/matrices.pp.asm; se quitan .global y .externo
+==    3 linea(s) .global/.externo quitada(s)
+== 3. Ensamblador: salidas/compilador/matrices.pp.asm -> salidas/compilador/matrices.obj
+matrices: 1709 palabras de codigo, 242 de datos, 418 reubicables, 0 exportados, 0 referencias externas
+==    salidas/compilador/matrices.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/matrices.hex
+Enlazador: 1 modulo(s), 1951 palabras (1709 codigo + 242 datos)
+  MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
+  matrices       00000000   000006AD   1709     242      salidas/compilador/matrices.obj
+  0 simbolos globales, 418 palabras marcadas con R para reubicar al cargar
+  modulo enlazado en salidas/compilador/matrices.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/matrices.hex
+== 5. DJ-64: se ejecuta salidas/compilador/matrices.hex
+[DJ-64] 1951 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 126809

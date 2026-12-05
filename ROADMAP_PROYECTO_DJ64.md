@@ -1,6 +1,6 @@
 # ROADMAP DE DESARROLLO Y PLAN DE TRABAJO: MÁQUINA EMULADA DJ-64
 
-Este documento registra el estado comprobable en este repositorio y las tareas que aún faltan para la entrega final del **Taller 2**. Las tareas marcadas como completadas tienen implementación aquí; las restantes siguen siendo trabajo futuro. El alcance es el código presente en el repositorio, no posibles entregas externas.
+Este documento registra el estado comprobable en este repositorio y las tareas que aún faltan. El **Taller 2** (compilador de DJL) está implementado en la rama `taller2-compilador`. Las tareas marcadas como completadas tienen implementación aquí; las restantes siguen siendo trabajo futuro. El alcance es el código presente en el repositorio, no posibles entregas externas.
 
 ---
 
@@ -69,7 +69,7 @@ Se elimina definitivamente el uso de los registros de reubicación `M` al final 
 - El orquestador **`spl/spl.sh`** une el programa con sus librerías `.asm` y produce un único `.obj` autocontenido, sin `;G`/`;X`.
 - El **analizador léxico** tiene la tabla de símbolos ampliada y una tabla de constantes.
 
-Solo queda la reutilización de librerías **DJL** ya compiladas, que necesita el compilador del Taller 2. Su diseño está en `CORRECCIONES_TALLER1.md`, sección 2.
+Solo queda la reutilización de librerías **DJL** ya compiladas (compilar cada librería una vez y unir su `.asm`). Su diseño está en `CORRECCIONES_TALLER1.md`, sección 2; el compilador del Taller 2 ya existe, así que se puede hacer cuando se decida. Mientras tanto, las librerías DJL se reutilizan en el fuente, con `#include` (como `pruebas/djl/heron.djl`).
 
 ### Componentes del Taller 1
 
@@ -133,16 +133,19 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 > - **Reutiliza el léxico del Taller 1** (`spl/lexico.l`): conviene cerrar antes las correcciones del léxico (tabla de símbolos ampliada y tabla de constantes) porque el compilador construye sus tablas sobre esa base.
 > - **Consecuencia:** TAL2 no debería empezarse hasta que las correcciones del Taller 1 estén cerradas; de lo contrario el generador de código y las tablas se construirían sobre mecanismos que van a cambiar.
 
+**Estado: completada (rama `taller2-compilador`).** El compilador está en `spl/` (`compilador.y`, `semantico.c`, `generador.c`, `djl.h`, con `lexico.l` del Taller 1 en modo `-DCOMPILADOR`) y `spl/spl.sh` lo integra como etapas 0a (preprocesador) y 0b (compilador): `./spl.sh -e programa.djl` compila, ensambla, carga y ejecuta. La gramática E-BNF está en `spl/gramatica/djl.ebnf` (53 no terminales, verificada con `verificar_ebnf.py`). Bison: 203 estados, 0 conflictos. Pruebas: sección 6 de `spl/compilar_y_probar.sh` (7 programas comparados con `pruebas/compilador/referencia.py`, prueba de escritorio, errores léxicos, sintácticos y semánticos).
+
 ### Subtareas de Desarrollo
 
-- [ ] **Analizador Sintáctico y Semántico (`parser.y` en YACC/Bison):**
-  - Definir la gramática formal para declaraciones de variables, expresiones aritméticas y flotantes, asignaciones y funciones.
-- [ ] **Estructuras de Control:**
-  - Generar saltos condicionales e incondicionales (F4) para sentencias `if`, `else`, `while` y `for`.
-- [ ] **Soporte Nativo de Punto Flotante:**
-  - Integrar en la generación de código del compilador las rutinas FPU de 64 bits desarrolladas en la Tarea 17, siguiendo el modelo de integración de librerías del Taller 1 (unir `.asm`, `.obj` autocontenido).
-- [ ] **Integración con el Cargador:**
-  - Producir ejecutables `.obj` o binarios que se carguen directamente en la GUI del emulador para verificar su ejecución final (formato de la sección 1).
+- [x] **Analizador Sintáctico y Semántico (`spl/compilador.y` en Bison, `spl/semantico.c`):**
+  - Gramática LALR(1) de DJL: registros, arreglos de varias dimensiones, constantes, funciones con prototipos y recursión, todas las sentencias estructuradas; tabla de símbolos con ámbitos, tipos y conversiones; recuperación de errores y mensajes con los tokens esperados (LAC).
+- [x] **Estructuras de Control:**
+  - Código de saltos con cortocircuito para `if`, `else`, `while`, `do-while`, `for`, `break` y `continue` (`spl/generador.c`).
+- [x] **Soporte Nativo de Punto Flotante:**
+  - `float` IEEE 754 de 64 bits con las rutinas de `fpu.asm` (sin modificarla), que entra con `spl/programas/djl.asm` por el modelo del Taller 1 (unir `.asm`, `.obj` autocontenido).
+- [x] **Integración con el Cargador:**
+  - El `.hex` que produce `spl.sh` corre en el emulador (`spl/correr_dj64.py`, con `read` desde el teclado) en el formato de la sección 1.
+- [ ] **Reutilizar librerías DJL ya compiladas** (pendiente del Taller 1, opcional; ver la sección 4).
 
 ---
 
@@ -152,10 +155,10 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 | :--- | :--- | :--- | :--- | :--- |
 | **T10** | Emulador & GUI Tkinter | `core/dj64/`, `core/gui/` | Carga de 4 formatos y GUI de inspección/edición. | ✅ Completada y probada |
 | **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada (no se modifica) |
-| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada; correcciones aplicadas (ver `CORRECCIONES_TALLER1.md`). Solo falta reutilizar librerías DJL ya compiladas, que espera al compilador (TAL2) |
+| **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada; correcciones aplicadas (ver `CORRECCIONES_TALLER1.md`). Solo falta reutilizar librerías DJL ya compiladas (ya se puede: el compilador existe) |
 | **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente. Depende del formato objeto (sección 1) y de `.obj` autocontenidos (Taller 1) |
 | **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente. Depende de la decisión de reutilización de librerías del Taller 1 (unir `.asm`, sin `;G`/`;X`) |
-| **TAL2** | Compilador YACC/Bison | `parser.y`, `codegen.cpp` | Compilador de alto nivel y ejecutable DJ-64. | ⬜ Pendiente. Depende del formato objeto, del modelo de librerías del Taller 1 y del léxico corregido |
+| **TAL2** | Compilador YACC/Bison | `spl/compilador.y`, `spl/semantico.c`, `spl/generador.c` | Compilador de alto nivel y ejecutable DJ-64. | ✅ Completado y probado (`spl/compilar_y_probar.sh`, sección 6). Pendiente opcional: reutilizar librerías DJL ya compiladas |
 
 ---
 

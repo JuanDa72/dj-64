@@ -1,0 +1,20 @@
+== 0a. Preprocesador: pruebas/compilador/estudiantes.djl -> salidas/compilador/estudiantes.pp.djl
+preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 1 macro(s) definida(s), 9 reemplazo(s), 0 error(es)
+== 0b. Compilador DJL: salidas/compilador/estudiantes.pp.djl -> salidas/compilador/estudiantes.asm (listado en salidas/compilador/estudiantes.lst)
+compilador: salidas/compilador/estudiantes.pp.djl -> salidas/compilador/estudiantes.asm: 4 funcion(es), 2 variable(s) global(es), 0 errores
+== 1. Preprocesador: salidas/compilador/estudiantes.asm -> salidas/compilador/estudiantes.pp.asm
+preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
+== 2. Union: el programa y sus librerias quedaron en salidas/compilador/estudiantes.pp.asm; se quitan .global y .externo
+==    3 linea(s) .global/.externo quitada(s)
+== 3. Ensamblador: salidas/compilador/estudiantes.pp.asm -> salidas/compilador/estudiantes.obj
+estudiantes: 1238 palabras de codigo, 238 de datos, 387 reubicables, 0 exportados, 0 referencias externas
+==    salidas/compilador/estudiantes.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/estudiantes.hex
+Enlazador: 1 modulo(s), 1476 palabras (1238 codigo + 238 datos)
+  MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
+  estudiantes    00000000   000004D6   1238     238      salidas/compilador/estudiantes.obj
+  0 simbolos globales, 387 palabras marcadas con R para reubicar al cargar
+  modulo enlazado en salidas/compilador/estudiantes.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/estudiantes.hex
+== 5. DJ-64: se ejecuta salidas/compilador/estudiantes.hex
+[DJ-64] 1476 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 25727

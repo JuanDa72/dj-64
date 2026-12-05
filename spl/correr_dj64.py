@@ -5,13 +5,19 @@ memoria (.hex) o el modulo objeto (.obj) que produce el enlazador-cargador.
 Uso:
     python3 correr_dj64.py imagen.hex
     python3 correr_dj64.py enlazado.obj [LAD_hex]
+Teclado (Taller 02, sentencia read de DJL): cuando el programa lee el
+teclado y no hay datos, se toma una linea de la entrada estandar (la
+terminal, un archivo con < o una tuberia). Al final de la entrada el
+teclado entrega 0. Un programa que no lee nunca toca la entrada estandar.
 """
 import os
 import re
 import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-CORE = os.path.abspath(os.path.join(AQUI, '..', 'core'))
+# el emulador oficial esta en ../core/dj64; en la carpeta codigo/ de una
+# entrega, el paquete dj64 se copia junto a este archivo
+CORE = AQUI if os.path.isdir(os.path.join(AQUI, 'dj64')) else os.path.abspath(os.path.join(AQUI, '..', 'core'))
 sys.path.insert(0, CORE)
 
 from dj64.cargador import Cargador  # noqa: E402
@@ -28,7 +34,10 @@ def main():
         return 2
     ruta = sys.argv[1]
     memoria = Memoria()
-    Perifericos(memoria, salida=sys.stdout.write)
+    def leer_linea():
+        sys.stdout.flush()              # que se vea lo que el programa ya mostro
+        return sys.stdin.readline()     # '' al final de la entrada
+    Perifericos(memoria, salida=sys.stdout.write, entrada_fn=leer_linea)
     cpu = CPU(memoria)
     cargador = Cargador(memoria, cpu)
 

@@ -90,13 +90,19 @@ python pruebas_tarea17.py
 python pruebas_fpu.py
 ```
 
-### F. Compilar y probar el SPL en FLEX + C (Linux / WSL Ubuntu)
+### F. Compilar y probar el SPL y el compilador de DJL (Linux / WSL Ubuntu)
+Requiere `flex`, `bison` (3.6 o posterior), `gcc` y `python3`.
 ```bash
 cd ../spl
-./compilar_y_probar.sh
-# flujo principal de un programa: preprocesar, unir, ensamblar, cargar (LAD 1000) y ejecutar
+./compilar_y_probar.sh          # compila todo y corre las pruebas de los Talleres 1 y 2
+# programa en ensamblador: preprocesar, unir, ensamblar, cargar (LAD 1000) y ejecutar
 ./spl.sh -e programas/raiz.asm
+# programa en DJL (Taller 2): preprocesar, compilar y seguir el mismo camino
+./spl.sh -e pruebas/compilador/euclides.djl < pruebas/compilador/euclides.entrada
+# opciones del compilador: -d prueba de escritorio, -t tabla de simbolos, -l listado
+./compilador -d pruebas/compilador/mcd.djl -o mcd.asm
 ```
+El compilador está en `spl/compilador.y` (Bison), `spl/semantico.c`, `spl/generador.c` y `spl/djl.h`; la gramática E-BNF, en `spl/gramatica/djl.ebnf`; la biblioteca de tiempo de ejecución, en `spl/programas/djl.asm`.
 
 ---
 

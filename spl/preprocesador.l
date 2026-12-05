@@ -27,13 +27,17 @@
  * Errores: archivo que no existe, inclusion circular, demasiada
  * profundidad y directivas desconocidas.
  *
- * Uso:  ./preprocesador entrada [salida]     (sin salida: pantalla)
+ * Uso:  ./preprocesador [-I carpeta]... entrada [salida]   (sin salida: pantalla)
+ *       -I: si el archivo no esta junto al que lo incluye, se busca en
+ *       esas carpetas (Taller 02: el .asm que genera el compilador incluye
+ *       "djl.asm", que esta en programas/)
  * ===================================================================== */
 %{
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <unistd.h>
 
 #define MAX_PROFUNDIDAD 16
 #define MAX_MACROS      500
@@ -209,6 +213,10 @@ static void anotar_incluido(const char *real)
     incluidos[n_incluidos++] = strdup(real);
 }
 
+/* carpetas de busqueda (-I), en el orden de la linea de comandos */
+static const char *carpetas[16];
+static int n_carpetas = 0;
+
 /* #include "archivo" */
 static void incluir(const char *texto)
 {
@@ -222,6 +230,9 @@ static void incluir(const char *texto)
         snprintf(ruta, sizeof ruta, "%s", nombre);
     else
         snprintf(ruta, sizeof ruta, "%.*s/%s", (int)(barra - pila[nivel].ruta), pila[nivel].ruta, nombre);
+
+    for (int i = 0; i < n_carpetas && nombre[0] != '/' && access(ruta, F_OK) != 0; i++)
+        snprintf(ruta, sizeof ruta, "%s/%s", carpetas[i], nombre);       /* -I */
 
     int fin_linea = texto[strlen(texto) - 1] == '\n';
     int copiar = 0;                                  /* 1: se copia el archivo en este punto */
@@ -261,15 +272,18 @@ static void incluir(const char *texto)
 
 int main(int argc, char **argv)
 {
-    if (argc < 2) {
-        fprintf(stderr, "uso: %s entrada [salida]\n", argv[0]);
+    int i = 1;
+    for (; i + 1 < argc && strcmp(argv[i], "-I") == 0; i += 2)
+        if (n_carpetas < 16) carpetas[n_carpetas++] = argv[i + 1];
+    if (i >= argc) {
+        fprintf(stderr, "uso: %s [-I carpeta]... entrada [salida]\n", argv[0]);
         return 2;
     }
     salida = stdout;
-    if (argc > 2 && !(salida = fopen(argv[2], "w"))) { perror(argv[2]); return 2; }
-    if (!abrir(argv[1])) { perror(argv[1]); return 2; }
+    if (i + 1 < argc && !(salida = fopen(argv[i + 1], "w"))) { perror(argv[i + 1]); return 2; }
+    if (!abrir(argv[i])) { perror(argv[i]); return 2; }
     char real[PATH_MAX];
-    if (realpath(argv[1], real)) anotar_incluido(real);
+    if (realpath(argv[i], real)) anotar_incluido(real);
     yylex();
     if (salida != stdout) fclose(salida);
     fprintf(stderr, "preprocesador: %d archivo(s) incluido(s), %d inclusion(es) repetida(s) omitida(s), "

@@ -1,0 +1,11 @@
+Listado ordenado por nota:
+E  1005  5.000000  aprobo
+A  1001  4.500000  aprobo
+C  1003  3.750000  aprobo
+B  1002  2.800000  reprobo
+D  1004  2.100000  reprobo
+F  1006  1.900000  reprobo
+promedio del grupo = 3.341667
+aprobados = 3 de 6
+codigos pares que reprobaron: 1002 1004 1006
+alguien saco 5.0: true

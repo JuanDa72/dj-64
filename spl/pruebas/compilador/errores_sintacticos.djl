@@ -1,0 +1,15 @@
+// errores_sintacticos.djl - Errores de sintaxis: el compilador informa cada
+// uno, se recupera en el ';' siguiente (modo de panico) y sigue analizando.
+int main() {
+    int a, b;
+    a = 1                               // falta ';'
+    b = (a + 2;                         // falta ')'
+    if a > b { a = b; }                 // faltan los parentesis del if
+    while (a < 10) a = a + 1;           // correcto: el cuerpo es una sentencia
+    for (a = 0; a < 3; a++) { }         // ++ no existe en DJL
+    else { b = 0; }                     // else sin if
+    print(a b);                         // falta ',' entre argumentos
+    int = 5;                            // falta el identificador
+    a = b * / 2;                        // operador sin operando
+    return 0;
+}

@@ -1,0 +1,103 @@
+Analisis lexico de salidas/compilador/mcd.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+    3    1  int                    PALABRA_RESERVADA     101
+    3    5  mcd                    IDENTIFICADOR         200  S1
+    3    8  (                      DELIMITADOR          1101
+    3    9  int                    PALABRA_RESERVADA     101
+    3   13  x                      IDENTIFICADOR         200  S2
+    3   14  ,                      DELIMITADOR          1108
+    3   16  int                    PALABRA_RESERVADA     101
+    3   20  y                      IDENTIFICADOR         200  S3
+    3   21  )                      DELIMITADOR          1102
+    3   23  {                      DELIMITADOR          1105
+    4    5  int                    PALABRA_RESERVADA     101
+    4    9  r                      IDENTIFICADOR         200  S4
+    4   10  ;                      DELIMITADOR          1107
+    5    5  while                  PALABRA_RESERVADA     110
+    5   11  (                      DELIMITADOR          1101
+    5   12  y                      IDENTIFICADOR         200  S3
+    5   14  !=                     OP_RELACIONAL         802
+    5   17  0                      CONSTANTE_ENTERA      300  C1
+    5   18  )                      DELIMITADOR          1102
+    5   20  {                      DELIMITADOR          1105
+    6    9  r                      IDENTIFICADOR         200  S4
+    6   11  =                      ASIGNACION           1001
+    6   13  x                      IDENTIFICADOR         200  S2
+    6   15  %                      OP_ARITMETICO         705
+    6   17  y                      IDENTIFICADOR         200  S3
+    6   18  ;                      DELIMITADOR          1107
+    7    9  x                      IDENTIFICADOR         200  S2
+    7   11  =                      ASIGNACION           1001
+    7   13  y                      IDENTIFICADOR         200  S3
+    7   14  ;                      DELIMITADOR          1107
+    8    9  y                      IDENTIFICADOR         200  S3
+    8   11  =                      ASIGNACION           1001
+    8   13  r                      IDENTIFICADOR         200  S4
+    8   14  ;                      DELIMITADOR          1107
+    9    5  }                      DELIMITADOR          1106
+   10    5  return                 PALABRA_RESERVADA     115
+   10   12  x                      IDENTIFICADOR         200  S2
+   10   13  ;                      DELIMITADOR          1107
+   11    1  }                      DELIMITADOR          1106
+   13    1  int                    PALABRA_RESERVADA     101
+   13    5  main                   IDENTIFICADOR         200  S5
+   13    9  (                      DELIMITADOR          1101
+   13   10  )                      DELIMITADOR          1102
+   13   12  {                      DELIMITADOR          1105
+   14    5  print                  PALABRA_RESERVADA     117
+   14   10  (                      DELIMITADOR          1101
+   14   11  mcd                    IDENTIFICADOR         200  S1
+   14   14  (                      DELIMITADOR          1101
+   14   15  1071                   CONSTANTE_ENTERA      300  C2
+   14   19  ,                      DELIMITADOR          1108
+   14   21  462                    CONSTANTE_ENTERA      300  C3
+   14   24  )                      DELIMITADOR          1102
+   14   25  ,                      DELIMITADOR          1108
+   14   27  '\n'                   CONSTANTE_CARACTER    500  C4
+   14   31  )                      DELIMITADOR          1102
+   14   32  ;                      DELIMITADOR          1107
+   15    5  return                 PALABRA_RESERVADA     115
+   15   12  0                      CONSTANTE_ENTERA      300  C1
+   15   13  ;                      DELIMITADOR          1107
+   16    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  mcd                             IDENTIFICADOR     3     2  -     -       -    3, 14
+  2  x                               IDENTIFICADOR     1     4  -     -       -    3, 6, 7, 10
+  3  y                               IDENTIFICADOR     1     5  -     -       -    3, 5, 6, 7, 8
+  4  r                               IDENTIFICADOR     1     3  -     -       -    4, 6, 8
+  5  main                            IDENTIFICADOR     4     1  -     -       -    13
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    0                      0                      0000000000000000     2  5, 15
+  2  ENTERA    1071                   1071                   000000000000042F     1  14
+  3  ENTERA    462                    462                    00000000000001CE     1  14
+  4  CARACTER  '\n'                   10                     000000000000000A     1  14
+
+RESUMEN
+  PALABRA_RESERVADA        9
+  IDENTIFICADOR           15
+  CONSTANTE_ENTERA         4
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       1
+  CONSTANTE_CADENA         0
+  OP_ARITMETICO            1
+  OP_RELACIONAL            1
+  OP_LOGICO                0
+  ASIGNACION               3
+  DELIMITADOR             26
+  TOTAL DE TOKENS         60
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  mcd                  funcion    int                    global           0 f_mcd (marco 1)              3    1 S1
+  2  y                    parametro  int                    mcd              1 R6+2                         3    4 S3
+  3  x                    parametro  int                    mcd              1 R6+3                         3    3 S2
+  4  r                    variable   int                    mcd              1 R6-1                         4    2 S4
+  5  main                 funcion    int                    global           0 f_main (marco 0)            13    0 S5

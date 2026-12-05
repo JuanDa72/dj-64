@@ -36,6 +36,13 @@
  * Uso:  ./lexico programa.djl [tokens.txt]
  *       (tokens.txt: "codigo linea entrada lexema" por token, para la
  *        fase 2; entrada es el indice en la tabla o 0 si no tiene)
+ *
+ * TALLER 02: el mismo archivo es el analizador lexico del compilador.
+ * Compilado con -DCOMPILADOR (junto con compilador.y), cada regla DEVUELVE
+ * su token al analizador sintactico en vez de solo listarlo: el codigo
+ * del token es el mismo de la tabla de arriba (Bison declara los tokens
+ * con esos numeros) y yylval lleva el lexema, la linea y la entrada en la
+ * tabla. Las tablas y el resumen se siguen llenando igual.
  * ===================================================================== */
 %{
 #include <stdio.h>
@@ -43,6 +50,13 @@
 #include <string.h>
 #include <stdint.h>
 #include <errno.h>
+
+#ifdef COMPILADOR
+#include "compilador.tab.h"     /* codigos de los tokens y yylval de Bison */
+#define DEVOLVER(c) do { int c_ = (c); if (c_) return c_; } while (0)
+#else
+#define DEVOLVER(c) (void)(c)   /* modo listado: solo se anota el token */
+#endif
 
 enum { KW = 100, ID = 200, ENTERO = 300, REAL = 400, CARACTER = 500,
        CADENA = 600, OP_ARIT = 700, OP_REL = 800, OP_LOG = 900,
@@ -76,7 +90,7 @@ typedef struct {
     const char *tipo;           /* tipo de dato (int, float, ...): analisis semantico */
     const char *ambito;         /* global o funcion donde se declara: analisis semantico */
     long direccion;             /* direccion en la memoria del DJ-64: generacion de codigo (-1: sin asignar) */
-} Simbolo;
+} SimboloLexico;
 
 /* TABLA DE CONSTANTES: una entrada por literal de valor distinto */
 typedef struct {
@@ -89,13 +103,14 @@ typedef struct {
     Lineas lineas;
 } Constante;
 
-static Simbolo simbolos[MAX_SIMBOLOS];        static int n_simbolos = 0;
+static SimboloLexico simbolos[MAX_SIMBOLOS];        static int n_simbolos = 0;
 static Constante constantes[MAX_CONSTANTES];  static int n_constantes = 0;
 
 static int linea = 1, columna = 1, col_token = 1;
 /* cuenta[c]: tokens de la categoria c*100 (los errores se cuentan en 'errores') */
 static int cuenta[12], errores = 0, linea_comentario = 0, col_comentario = 0;
 static FILE *archivo_tokens = NULL;
+static FILE *listado = NULL;    /* listado de tokens (stdout con ./lexico; opcional en el compilador) */
 
 #define YY_USER_ACTION  { col_token = columna; columna += yyleng; }
 
@@ -107,11 +122,11 @@ static int indice(const char **tabla, int n, const char *lexema)
 }
 #define CODIGO(tabla, base) ((base) + indice(tabla, sizeof tabla / sizeof tabla[0], yytext))
 
-static void token(int categoria, int codigo, int entrada);
+static int token(int categoria, int codigo, int entrada);
 static void error_lexico(const char *msg);
-static void identificador(void);
-static void entero(void);
-static void constante(int tipo);
+static int identificador(void);
+static int entero(void);
+static int constante(int tipo);
 %}
 
 %option noyywrap nounput noinput
@@ -139,18 +154,18 @@ RESERVADA   int|float|bool|char|void|struct|const|if|else|while|do|for|break|con
 <COMENTARIO><<EOF>>         { linea = linea_comentario; col_token = col_comentario;
                               error_lexico("comentario /* sin cerrar"); yyterminate(); }
 
-{RESERVADA}                 { token(KW, CODIGO(RESERVADAS, KW), 0); }
-{ID}                        { identificador(); }
-{REAL}                      { constante(REAL); }
-{ENTERO}                    { entero(); }
-{CARACTER}                  { constante(CARACTER); }
-{CADENA}                    { constante(CADENA); }
+{RESERVADA}                 { DEVOLVER(token(KW, CODIGO(RESERVADAS, KW), 0)); }
+{ID}                        { DEVOLVER(identificador()); }
+{REAL}                      { DEVOLVER(constante(REAL)); }
+{ENTERO}                    { DEVOLVER(entero()); }
+{CARACTER}                  { DEVOLVER(constante(CARACTER)); }
+{CADENA}                    { DEVOLVER(constante(CADENA)); }
 
-"+"|"-"|"*"|"/"|"%"         { token(OP_ARIT, CODIGO(ARITMETICOS, OP_ARIT), 0); }
-"=="|"!="|"<"|"<="|">"|">=" { token(OP_REL, CODIGO(RELACIONALES, OP_REL), 0); }
-"&&"|"||"|"!"               { token(OP_LOG, CODIGO(LOGICOS, OP_LOG), 0); }
-"="                         { token(ASIGNACION, ASIGNACION + 1, 0); }
-"("|")"|"["|"]"|"{"|"}"|";"|","|"." { token(DELIM, CODIGO(DELIMITADORES, DELIM), 0); }
+"+"|"-"|"*"|"/"|"%"         { DEVOLVER(token(OP_ARIT, CODIGO(ARITMETICOS, OP_ARIT), 0)); }
+"=="|"!="|"<"|"<="|">"|">=" { DEVOLVER(token(OP_REL, CODIGO(RELACIONALES, OP_REL), 0)); }
+"&&"|"||"|"!"               { DEVOLVER(token(OP_LOG, CODIGO(LOGICOS, OP_LOG), 0)); }
+"="                         { DEVOLVER(token(ASIGNACION, ASIGNACION + 1, 0)); }
+"("|")"|"["|"]"|"{"|"}"|";"|","|"." { DEVOLVER(token(DELIM, CODIGO(DELIMITADORES, DELIM), 0)); }
 
     /* ---------------- errores lexicos ---------------- */
 {DIGITO}+{LETRA}({LETRA}|{DIGITO})*  { error_lexico("numero mal formado (un identificador no puede empezar con digito)"); }
@@ -173,24 +188,34 @@ static const char *nombre_categoria(int c)
     return n[c / 100];
 }
 
-/* entrada: indice del identificador o de la constante en su tabla (0: no tiene) */
-static void token(int categoria, int codigo, int entrada)
+/* entrada: indice del identificador o de la constante en su tabla (0: no tiene).
+   Devuelve el codigo del token (el que recibe el analizador sintactico). */
+static int token(int categoria, int codigo, int entrada)
 {
     cuenta[categoria / 100]++;
-    printf("%5d %4d  %-22.22s %-19s %5d", linea, col_token, yytext,
-           nombre_categoria(categoria), codigo);
-    if (entrada) printf("  %c%d", categoria == ID ? 'S' : 'C', entrada);
-    putchar('\n');
+    if (listado) {
+        fprintf(listado, "%5d %4d  %-22.22s %-19s %5d", linea, col_token, yytext,
+                nombre_categoria(categoria), codigo);
+        if (entrada) fprintf(listado, "  %c%d", categoria == ID ? 'S' : 'C', entrada);
+        fputc('\n', listado);
+    }
     if (archivo_tokens)
         fprintf(archivo_tokens, "%d %d %d %s\n", codigo, linea, entrada, yytext);
+#ifdef COMPILADOR
+    yylval.lex.texto = (categoria >= ID && categoria <= CADENA) ? strdup(yytext) : NULL;
+    yylval.lex.linea = linea;
+    yylval.lex.entrada = entrada;
+#endif
+    return codigo;
 }
 
 static void error_lexico(const char *msg)
 {
     const char *lexema = (YY_START == COMENTARIO) ? "/*" : yytext;
     errores++;
-    printf("%5d %4d  %-22.22s %-19s %5d  <- %s\n", linea, col_token, lexema,
-           "ERROR", 0, msg);
+    if (listado)
+        fprintf(listado, "%5d %4d  %-22.22s %-19s %5d  <- %s\n", linea, col_token, lexema,
+                "ERROR", 0, msg);
     fprintf(stderr, "linea %d, columna %d: error lexico: %s: %s\n",
             linea, col_token, msg, lexema);
 }
@@ -207,15 +232,15 @@ static void anotar_linea(Lineas *l)
 }
 
 /* identificador: se valida la longitud y se instala en la tabla de simbolos */
-static void identificador(void)
+static int identificador(void)
 {
-    if (yyleng > MAX_ID) { error_lexico("identificador de mas de 31 caracteres"); return; }
+    if (yyleng > MAX_ID) { error_lexico("identificador de mas de 31 caracteres"); return 0; }
     int i;
     for (i = 0; i < n_simbolos; i++)                    /* busqueda lineal */
         if (strcmp(simbolos[i].nombre, yytext) == 0) break;
     if (i == n_simbolos) {                              /* primera aparicion */
-        if (n_simbolos == MAX_SIMBOLOS) { token(ID, ID, 0); return; }   /* tabla llena */
-        Simbolo *s = &simbolos[n_simbolos++];
+        if (n_simbolos == MAX_SIMBOLOS) return token(ID, ID, 0);       /* tabla llena */
+        SimboloLexico *s = &simbolos[n_simbolos++];
         s->indice = n_simbolos;
         strcpy(s->nombre, yytext);
         s->categoria = ID;
@@ -225,16 +250,16 @@ static void identificador(void)
     }
     simbolos[i].usos++;
     anotar_linea(&simbolos[i].lineas);
-    token(ID, ID, simbolos[i].indice);
+    return token(ID, ID, simbolos[i].indice);
 }
 
 /* constante entera: debe caber en una palabra del DJ-64 (64 bits con signo) */
-static void entero(void)
+static int entero(void)
 {
     errno = 0;
     strtoll(yytext, NULL, 10);
-    if (errno == ERANGE) { error_lexico("constante entera fuera de rango (64 bits)"); return; }
-    constante(ENTERO);
+    if (errno == ERANGE) { error_lexico("constante entera fuera de rango (64 bits)"); return 0; }
+    return constante(ENTERO);
 }
 
 /* codigo de un caracter escrito como 'a' o con escape ('\n', '\0', ...) */
@@ -252,7 +277,7 @@ static int codigo_caracter(const char *s)
 
 /* literal: se calcula la palabra de 64 bits que lo representa en el DJ-64 y
    se instala en la tabla de constantes, una sola vez por valor */
-static void constante(int tipo)
+static int constante(int tipo)
 {
     uint64_t palabra = 0;
     int palabras = 1;
@@ -277,7 +302,7 @@ static void constante(int tipo)
             break;
     }
     if (i == n_constantes) {                            /* valor nuevo */
-        if (n_constantes == MAX_CONSTANTES) { token(tipo, tipo, 0); return; }   /* tabla llena */
+        if (n_constantes == MAX_CONSTANTES) return token(tipo, tipo, 0);  /* tabla llena */
         Constante *c = &constantes[n_constantes++];
         c->indice = n_constantes;
         c->tipo = tipo;
@@ -287,37 +312,37 @@ static void constante(int tipo)
     }
     constantes[i].usos++;
     anotar_linea(&constantes[i].lineas);
-    token(tipo, tipo, constantes[i].indice);
+    return token(tipo, tipo, constantes[i].indice);
 }
 
 static void imprimir_lineas(const Lineas *l)
 {
     for (int k = 0; k < l->n; k++)
-        printf("%s%d", k ? ", " : "", l->v[k]);
-    putchar('\n');
+        fprintf(listado, "%s%d", k ? ", " : "", l->v[k]);
+    fputc('\n', listado);
 }
 
 static void imprimir_simbolos(void)
 {
-    printf("\nTABLA DE SIMBOLOS (identificadores, sin repetir)\n");
-    printf("  #  %-31s %-14s %4s %5s  %-5s %-7s %-4s %s\n", "NOMBRE", "CATEGORIA",
+    fprintf(listado, "\nTABLA DE SIMBOLOS (identificadores, sin repetir)\n");
+    fprintf(listado, "  #  %-31s %-14s %4s %5s  %-5s %-7s %-4s %s\n", "NOMBRE", "CATEGORIA",
            "LONG", "USOS", "TIPO", "AMBITO", "DIR", "LINEAS");
     for (int i = 0; i < n_simbolos; i++) {
-        Simbolo *s = &simbolos[i];
+        SimboloLexico *s = &simbolos[i];
         char dir[20] = "-";
         if (s->direccion >= 0) snprintf(dir, sizeof dir, "%08lX", (unsigned long)s->direccion);
-        printf("%3d  %-31s %-14s %4d %5d  %-5s %-7s %-4s ", s->indice, s->nombre,
+        fprintf(listado, "%3d  %-31s %-14s %4d %5d  %-5s %-7s %-4s ", s->indice, s->nombre,
                nombre_categoria(s->categoria), s->longitud, s->usos,
                s->tipo ? s->tipo : "-", s->ambito ? s->ambito : "-", dir);
         imprimir_lineas(&s->lineas);
     }
-    printf("  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)\n");
+    fprintf(listado, "  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)\n");
 }
 
 static void imprimir_constantes(void)
 {
-    printf("\nTABLA DE CONSTANTES (literales, una entrada por valor distinto)\n");
-    printf("  #  %-9s %-22s %-22s %-16s %5s  %s\n", "TIPO", "LEXEMA", "VALOR",
+    fprintf(listado, "\nTABLA DE CONSTANTES (literales, una entrada por valor distinto)\n");
+    fprintf(listado, "  #  %-9s %-22s %-22s %-16s %5s  %s\n", "TIPO", "LEXEMA", "VALOR",
            "PALABRA DJ-64", "USOS", "LINEAS");
     for (int i = 0; i < n_constantes; i++) {
         Constante *c = &constantes[i];
@@ -338,12 +363,49 @@ static void imprimir_constantes(void)
             snprintf(valor, sizeof valor, "%d caracteres", c->palabras - 1);
         if (c->tipo == CADENA) snprintf(palabra, sizeof palabra, "%d palabras", c->palabras);
         else snprintf(palabra, sizeof palabra, "%016llX", (unsigned long long)c->palabra);
-        printf("%3d  %-9s %-22.22s %-22s %-16s %5d  ", c->indice, tipo, c->lexema,
+        fprintf(listado, "%3d  %-9s %-22.22s %-22s %-16s %5d  ", c->indice, tipo, c->lexema,
                valor, palabra, c->usos);
         imprimir_lineas(&c->lineas);
     }
 }
 
+/* resumen por categoria (al final del listado) */
+static void imprimir_resumen(void)
+{
+    fprintf(listado, "\nRESUMEN\n");
+    int total = 0;
+    for (int c = 1; c <= 11; c++) {
+        fprintf(listado, "  %-20s %5d\n", nombre_categoria(c * 100), cuenta[c]);
+        total += cuenta[c];
+    }
+    fprintf(listado, "  %-20s %5d\n  %-20s %5d\n", "TOTAL DE TOKENS", total, "ERRORES LEXICOS", errores);
+}
+
+#ifdef COMPILADOR
+/* ---------------- interfaz con el compilador (Taller 02) ---------------- */
+int lex_linea(void)   { return linea; }
+int lex_errores(void) { return errores; }
+const char *lex_texto(void) { return yytext; }
+
+/* listado de tokens (NULL: no se lista) */
+void lex_listar(FILE *f, const char *nombre)
+{
+    listado = f;
+    if (!f) return;
+    fprintf(f, "Analisis lexico de %s\n\n", nombre);
+    fprintf(f, "LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA\n");
+    fprintf(f, "-----  ---  ---------------------- ------------------ ------  -----\n");
+}
+
+/* tablas del analisis lexico y resumen, al final del listado */
+void lex_tablas(void)
+{
+    if (!listado) return;
+    imprimir_simbolos();
+    imprimir_constantes();
+    imprimir_resumen();
+}
+#else
 int main(int argc, char **argv)
 {
     if (argc < 2) {
@@ -353,6 +415,7 @@ int main(int argc, char **argv)
     if (!(yyin = fopen(argv[1], "r"))) { perror(argv[1]); return 2; }
     if (argc > 2 && !(archivo_tokens = fopen(argv[2], "w"))) { perror(argv[2]); return 2; }
 
+    listado = stdout;
     printf("Analisis lexico de %s\n\n", argv[1]);
     printf("LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA\n");
     printf("-----  ---  ---------------------- ------------------ ------  -----\n");
@@ -362,13 +425,7 @@ int main(int argc, char **argv)
 
     imprimir_simbolos();
     imprimir_constantes();
-
-    printf("\nRESUMEN\n");
-    int total = 0;
-    for (int c = 1; c <= 11; c++) {
-        printf("  %-20s %5d\n", nombre_categoria(c * 100), cuenta[c]);
-        total += cuenta[c];
-    }
-    printf("  %-20s %5d\n  %-20s %5d\n", "TOTAL DE TOKENS", total, "ERRORES LEXICOS", errores);
+    imprimir_resumen();
     return errores ? 1 : 0;
 }
+#endif

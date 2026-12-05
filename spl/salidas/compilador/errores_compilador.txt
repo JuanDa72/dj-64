@@ -1,0 +1,24 @@
+linea 3, columna 9: error lexico: numero mal formado (un identificador no puede empezar con digito): 2valor
+linea 3: error sintactico: se encontro "=" y se esperaba identificador
+linea 4, columna 15: error lexico: real incompleto: faltan digitos despues del punto: 3.
+linea 4: error sintactico: se encontro ";" y se esperaba una expresion
+linea 5, columna 15: error lexico: real incompleto: faltan digitos en el exponente: 1.5e
+linea 5: error sintactico: se encontro ";" y se esperaba una expresion
+linea 6, columna 14: error lexico: constante caracter mal formada: 'ab'
+linea 6: error sintactico: se encontro ";" y se esperaba una expresion
+linea 7, columna 11: error lexico: secuencia de escape no valida en la cadena: "tab\q"
+linea 8, columna 11: error lexico: cadena sin cerrar: "sin cerrar);
+linea 9: error sintactico: se encontro "if" y se esperaba una expresion
+linea 9, columna 11: error lexico: operador incompleto (use && o ||): &
+linea 9: error semantico: 'x' no esta declarado
+linea 9, columna 24: error lexico: operador incompleto (use && o ||): |
+linea 9: error sintactico: se encontro identificador z y se esperaba "(", "[", ";", "." o un operador
+linea 10, columna 9: error lexico: identificador de mas de 31 caracteres: este_identificador_es_demasiado_largo
+linea 10: error sintactico: se encontro "=" y se esperaba identificador
+linea 11, columna 18: error lexico: constante entera fuera de rango (64 bits): 99999999999999999999
+linea 11: error sintactico: se encontro ";" y se esperaba una expresion
+linea 12, columna 17: error lexico: caracter no valido: @
+linea 12: error sintactico: se encontro constante entera 3 y se esperaba ";", "," o un operador
+linea 13, columna 5: error lexico: directiva sin preprocesar (use el preprocesador): #define TARDE 1
+linea 16, columna 1: error lexico: comentario /* sin cerrar: /*
+compilador: pruebas/djl/errores.djl: 13 error(es) lexico(s), 9 sintactico(s) y 1 semantico(s); no se genera codigo

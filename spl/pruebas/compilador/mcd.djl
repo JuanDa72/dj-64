@@ -1,0 +1,16 @@
+// mcd.djl - Algoritmo de Euclides en su forma minima (prueba de escritorio
+// completa en el informe del Taller 02)
+int mcd(int x, int y) {
+    int r;
+    while (y != 0) {
+        r = x % y;
+        x = y;
+        y = r;
+    }
+    return x;
+}
+
+int main() {
+    print(mcd(1071, 462), '\n');
+    return 0;
+}

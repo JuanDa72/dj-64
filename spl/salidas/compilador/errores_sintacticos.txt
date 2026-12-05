@@ -1,0 +1,8 @@
+linea 6: error sintactico: se encontro identificador b y se esperaba ";" o un operador
+linea 7: error sintactico: se encontro identificador a y se esperaba "("
+linea 9: error sintactico: se encontro "+" y se esperaba "=", "[" o "."
+linea 10: error sintactico: se encontro "else" y se esperaba una sentencia o una declaracion
+linea 11: error sintactico: se encontro identificador b y se esperaba "(", ")", "[", ",", "." o un operador
+linea 12: error sintactico: se encontro "=" y se esperaba identificador
+linea 13: error sintactico: se encontro "/" y se esperaba una expresion
+compilador: pruebas/compilador/errores_sintacticos.djl: 0 error(es) lexico(s), 7 sintactico(s) y 0 semantico(s); no se genera codigo

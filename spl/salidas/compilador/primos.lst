@@ -1,0 +1,497 @@
+Analisis lexico de salidas/compilador/primos.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+    8    1  bool                   PALABRA_RESERVADA     103
+    8    6  compuesto              IDENTIFICADOR         200  S1
+    8   15  [                      DELIMITADOR          1103
+    8   16  2000                   CONSTANTE_ENTERA      300  C1
+    8   21  +                      OP_ARITMETICO         701
+    8   23  1                      CONSTANTE_ENTERA      300  C2
+    8   24  ]                      DELIMITADOR          1104
+    8   25  ;                      DELIMITADOR          1107
+   10    1  void                   PALABRA_RESERVADA     105
+   10    6  criba                  IDENTIFICADOR         200  S2
+   10   11  (                      DELIMITADOR          1101
+   10   12  )                      DELIMITADOR          1102
+   10   14  {                      DELIMITADOR          1105
+   11    5  int                    PALABRA_RESERVADA     101
+   11    9  i                      IDENTIFICADOR         200  S3
+   11   10  ,                      DELIMITADOR          1108
+   11   12  j                      IDENTIFICADOR         200  S4
+   11   13  ;                      DELIMITADOR          1107
+   12    5  compuesto              IDENTIFICADOR         200  S1
+   12   14  [                      DELIMITADOR          1103
+   12   15  0                      CONSTANTE_ENTERA      300  C3
+   12   16  ]                      DELIMITADOR          1104
+   12   18  =                      ASIGNACION           1001
+   12   20  true                   PALABRA_RESERVADA     118
+   12   24  ;                      DELIMITADOR          1107
+   13    5  compuesto              IDENTIFICADOR         200  S1
+   13   14  [                      DELIMITADOR          1103
+   13   15  1                      CONSTANTE_ENTERA      300  C2
+   13   16  ]                      DELIMITADOR          1104
+   13   18  =                      ASIGNACION           1001
+   13   20  true                   PALABRA_RESERVADA     118
+   13   24  ;                      DELIMITADOR          1107
+   14    5  for                    PALABRA_RESERVADA     112
+   14    9  (                      DELIMITADOR          1101
+   14   10  i                      IDENTIFICADOR         200  S3
+   14   12  =                      ASIGNACION           1001
+   14   14  2                      CONSTANTE_ENTERA      300  C4
+   14   15  ;                      DELIMITADOR          1107
+   14   17  i                      IDENTIFICADOR         200  S3
+   14   19  *                      OP_ARITMETICO         703
+   14   21  i                      IDENTIFICADOR         200  S3
+   14   23  <=                     OP_RELACIONAL         804
+   14   26  2000                   CONSTANTE_ENTERA      300  C1
+   14   30  ;                      DELIMITADOR          1107
+   14   32  i                      IDENTIFICADOR         200  S3
+   14   34  =                      ASIGNACION           1001
+   14   36  i                      IDENTIFICADOR         200  S3
+   14   38  +                      OP_ARITMETICO         701
+   14   40  1                      CONSTANTE_ENTERA      300  C2
+   14   41  )                      DELIMITADOR          1102
+   14   43  {                      DELIMITADOR          1105
+   15    9  if                     PALABRA_RESERVADA     108
+   15   12  (                      DELIMITADOR          1101
+   15   13  compuesto              IDENTIFICADOR         200  S1
+   15   22  [                      DELIMITADOR          1103
+   15   23  i                      IDENTIFICADOR         200  S3
+   15   24  ]                      DELIMITADOR          1104
+   15   25  )                      DELIMITADOR          1102
+   15   27  {                      DELIMITADOR          1105
+   16   13  continue               PALABRA_RESERVADA     114
+   16   21  ;                      DELIMITADOR          1107
+   17    9  }                      DELIMITADOR          1106
+   18    9  for                    PALABRA_RESERVADA     112
+   18   13  (                      DELIMITADOR          1101
+   18   14  j                      IDENTIFICADOR         200  S4
+   18   16  =                      ASIGNACION           1001
+   18   18  i                      IDENTIFICADOR         200  S3
+   18   20  *                      OP_ARITMETICO         703
+   18   22  i                      IDENTIFICADOR         200  S3
+   18   23  ;                      DELIMITADOR          1107
+   18   25  j                      IDENTIFICADOR         200  S4
+   18   27  <=                     OP_RELACIONAL         804
+   18   30  2000                   CONSTANTE_ENTERA      300  C1
+   18   34  ;                      DELIMITADOR          1107
+   18   36  j                      IDENTIFICADOR         200  S4
+   18   38  =                      ASIGNACION           1001
+   18   40  j                      IDENTIFICADOR         200  S4
+   18   42  +                      OP_ARITMETICO         701
+   18   44  i                      IDENTIFICADOR         200  S3
+   18   45  )                      DELIMITADOR          1102
+   18   47  {                      DELIMITADOR          1105
+   19   13  compuesto              IDENTIFICADOR         200  S1
+   19   22  [                      DELIMITADOR          1103
+   19   23  j                      IDENTIFICADOR         200  S4
+   19   24  ]                      DELIMITADOR          1104
+   19   26  =                      ASIGNACION           1001
+   19   28  true                   PALABRA_RESERVADA     118
+   19   32  ;                      DELIMITADOR          1107
+   20    9  }                      DELIMITADOR          1106
+   21    5  }                      DELIMITADOR          1106
+   22    1  }                      DELIMITADOR          1106
+   24    1  bool                   PALABRA_RESERVADA     103
+   24    6  es_primo               IDENTIFICADOR         200  S5
+   24   14  (                      DELIMITADOR          1101
+   24   15  int                    PALABRA_RESERVADA     101
+   24   19  n                      IDENTIFICADOR         200  S6
+   24   20  )                      DELIMITADOR          1102
+   24   22  {                      DELIMITADOR          1105
+   25    5  return                 PALABRA_RESERVADA     115
+   25   12  !                      OP_LOGICO             903
+   25   13  compuesto              IDENTIFICADOR         200  S1
+   25   22  [                      DELIMITADOR          1103
+   25   23  n                      IDENTIFICADOR         200  S6
+   25   24  ]                      DELIMITADOR          1104
+   25   25  ;                      DELIMITADOR          1107
+   26    1  }                      DELIMITADOR          1106
+   28    1  int                    PALABRA_RESERVADA     101
+   28    5  main                   IDENTIFICADOR         200  S7
+   28    9  (                      DELIMITADOR          1101
+   28   10  )                      DELIMITADOR          1102
+   28   12  {                      DELIMITADOR          1105
+   29    5  int                    PALABRA_RESERVADA     101
+   29    9  n                      IDENTIFICADOR         200  S6
+   29   10  ,                      DELIMITADOR          1108
+   29   12  p                      IDENTIFICADOR         200  S8
+   29   13  ,                      DELIMITADOR          1108
+   29   15  cuantos                IDENTIFICADOR         200  S9
+   29   23  =                      ASIGNACION           1001
+   29   25  0                      CONSTANTE_ENTERA      300  C3
+   29   26  ,                      DELIMITADOR          1108
+   29   28  gemelos                IDENTIFICADOR         200  S10
+   29   36  =                      ASIGNACION           1001
+   29   38  0                      CONSTANTE_ENTERA      300  C3
+   29   39  ,                      DELIMITADOR          1108
+   29   41  ultimo                 IDENTIFICADOR         200  S11
+   29   48  =                      ASIGNACION           1001
+   29   50  0                      CONSTANTE_ENTERA      300  C3
+   29   51  ;                      DELIMITADOR          1107
+   30    5  float                  PALABRA_RESERVADA     102
+   30   11  brun                   IDENTIFICADOR         200  S12
+   30   16  =                      ASIGNACION           1001
+   30   18  0.0                    CONSTANTE_REAL        400  C5
+   30   21  ;                      DELIMITADOR          1107
+   31    5  bool                   PALABRA_RESERVADA     103
+   31   10  encontrado             IDENTIFICADOR         200  S13
+   31   20  ;                      DELIMITADOR          1107
+   32    5  criba                  IDENTIFICADOR         200  S2
+   32   10  (                      DELIMITADOR          1101
+   32   11  )                      DELIMITADOR          1102
+   32   12  ;                      DELIMITADOR          1107
+   33    5  for                    PALABRA_RESERVADA     112
+   33    9  (                      DELIMITADOR          1101
+   33   10  n                      IDENTIFICADOR         200  S6
+   33   12  =                      ASIGNACION           1001
+   33   14  2                      CONSTANTE_ENTERA      300  C4
+   33   15  ;                      DELIMITADOR          1107
+   33   17  n                      IDENTIFICADOR         200  S6
+   33   19  <=                     OP_RELACIONAL         804
+   33   22  2000                   CONSTANTE_ENTERA      300  C1
+   33   26  ;                      DELIMITADOR          1107
+   33   28  n                      IDENTIFICADOR         200  S6
+   33   30  =                      ASIGNACION           1001
+   33   32  n                      IDENTIFICADOR         200  S6
+   33   34  +                      OP_ARITMETICO         701
+   33   36  1                      CONSTANTE_ENTERA      300  C2
+   33   37  )                      DELIMITADOR          1102
+   33   39  {                      DELIMITADOR          1105
+   34    9  if                     PALABRA_RESERVADA     108
+   34   12  (                      DELIMITADOR          1101
+   34   13  es_primo               IDENTIFICADOR         200  S5
+   34   21  (                      DELIMITADOR          1101
+   34   22  n                      IDENTIFICADOR         200  S6
+   34   23  )                      DELIMITADOR          1102
+   34   24  )                      DELIMITADOR          1102
+   34   26  {                      DELIMITADOR          1105
+   35   13  cuantos                IDENTIFICADOR         200  S9
+   35   21  =                      ASIGNACION           1001
+   35   23  cuantos                IDENTIFICADOR         200  S9
+   35   31  +                      OP_ARITMETICO         701
+   35   33  1                      CONSTANTE_ENTERA      300  C2
+   35   34  ;                      DELIMITADOR          1107
+   36   13  ultimo                 IDENTIFICADOR         200  S11
+   36   20  =                      ASIGNACION           1001
+   36   22  n                      IDENTIFICADOR         200  S6
+   36   23  ;                      DELIMITADOR          1107
+   37    9  }                      DELIMITADOR          1106
+   38    5  }                      DELIMITADOR          1106
+   39    5  print                  PALABRA_RESERVADA     117
+   39   10  (                      DELIMITADOR          1101
+   39   11  "primos hasta "        CONSTANTE_CADENA      600  C6
+   39   26  ,                      DELIMITADOR          1108
+   39   28  2000                   CONSTANTE_ENTERA      300  C1
+   39   32  ,                      DELIMITADOR          1108
+   39   34  ": "                   CONSTANTE_CADENA      600  C7
+   39   38  ,                      DELIMITADOR          1108
+   39   40  cuantos                IDENTIFICADOR         200  S9
+   39   47  ,                      DELIMITADOR          1108
+   39   49  " (el mayor es "       CONSTANTE_CADENA      600  C8
+   39   65  ,                      DELIMITADOR          1108
+   39   67  ultimo                 IDENTIFICADOR         200  S11
+   39   73  ,                      DELIMITADOR          1108
+   39   75  ")\n"                  CONSTANTE_CADENA      600  C9
+   39   80  )                      DELIMITADOR          1102
+   39   81  ;                      DELIMITADOR          1107
+   40    5  print                  PALABRA_RESERVADA     117
+   40   10  (                      DELIMITADOR          1101
+   40   11  "primeros 15:"         CONSTANTE_CADENA      600  C10
+   40   25  )                      DELIMITADOR          1102
+   40   26  ;                      DELIMITADOR          1107
+   41    5  p                      IDENTIFICADOR         200  S8
+   41    7  =                      ASIGNACION           1001
+   41    9  0                      CONSTANTE_ENTERA      300  C3
+   41   10  ;                      DELIMITADOR          1107
+   42    5  for                    PALABRA_RESERVADA     112
+   42    9  (                      DELIMITADOR          1101
+   42   10  n                      IDENTIFICADOR         200  S6
+   42   12  =                      ASIGNACION           1001
+   42   14  2                      CONSTANTE_ENTERA      300  C4
+   42   15  ;                      DELIMITADOR          1107
+   42   17  p                      IDENTIFICADOR         200  S8
+   42   19  <                      OP_RELACIONAL         803
+   42   21  15                     CONSTANTE_ENTERA      300  C11
+   42   23  ;                      DELIMITADOR          1107
+   42   25  n                      IDENTIFICADOR         200  S6
+   42   27  =                      ASIGNACION           1001
+   42   29  n                      IDENTIFICADOR         200  S6
+   42   31  +                      OP_ARITMETICO         701
+   42   33  1                      CONSTANTE_ENTERA      300  C2
+   42   34  )                      DELIMITADOR          1102
+   42   36  {                      DELIMITADOR          1105
+   43    9  if                     PALABRA_RESERVADA     108
+   43   12  (                      DELIMITADOR          1101
+   43   13  !                      OP_LOGICO             903
+   43   14  es_primo               IDENTIFICADOR         200  S5
+   43   22  (                      DELIMITADOR          1101
+   43   23  n                      IDENTIFICADOR         200  S6
+   43   24  )                      DELIMITADOR          1102
+   43   25  )                      DELIMITADOR          1102
+   43   27  {                      DELIMITADOR          1105
+   44   13  continue               PALABRA_RESERVADA     114
+   44   21  ;                      DELIMITADOR          1107
+   45    9  }                      DELIMITADOR          1106
+   46    9  print                  PALABRA_RESERVADA     117
+   46   14  (                      DELIMITADOR          1101
+   46   15  " "                    CONSTANTE_CADENA      600  C12
+   46   18  ,                      DELIMITADOR          1108
+   46   20  n                      IDENTIFICADOR         200  S6
+   46   21  )                      DELIMITADOR          1102
+   46   22  ;                      DELIMITADOR          1107
+   47    9  p                      IDENTIFICADOR         200  S8
+   47   11  =                      ASIGNACION           1001
+   47   13  p                      IDENTIFICADOR         200  S8
+   47   15  +                      OP_ARITMETICO         701
+   47   17  1                      CONSTANTE_ENTERA      300  C2
+   47   18  ;                      DELIMITADOR          1107
+   48    5  }                      DELIMITADOR          1106
+   49    5  for                    PALABRA_RESERVADA     112
+   49    9  (                      DELIMITADOR          1101
+   49   10  n                      IDENTIFICADOR         200  S6
+   49   12  =                      ASIGNACION           1001
+   49   14  3                      CONSTANTE_ENTERA      300  C13
+   49   15  ;                      DELIMITADOR          1107
+   49   17  n                      IDENTIFICADOR         200  S6
+   49   19  +                      OP_ARITMETICO         701
+   49   21  2                      CONSTANTE_ENTERA      300  C4
+   49   23  <=                     OP_RELACIONAL         804
+   49   26  2000                   CONSTANTE_ENTERA      300  C1
+   49   30  ;                      DELIMITADOR          1107
+   49   32  n                      IDENTIFICADOR         200  S6
+   49   34  =                      ASIGNACION           1001
+   49   36  n                      IDENTIFICADOR         200  S6
+   49   38  +                      OP_ARITMETICO         701
+   49   40  2                      CONSTANTE_ENTERA      300  C4
+   49   41  )                      DELIMITADOR          1102
+   49   43  {                      DELIMITADOR          1105
+   50    9  if                     PALABRA_RESERVADA     108
+   50   12  (                      DELIMITADOR          1101
+   50   13  es_primo               IDENTIFICADOR         200  S5
+   50   21  (                      DELIMITADOR          1101
+   50   22  n                      IDENTIFICADOR         200  S6
+   50   23  )                      DELIMITADOR          1102
+   50   25  &&                     OP_LOGICO             901
+   50   28  es_primo               IDENTIFICADOR         200  S5
+   50   36  (                      DELIMITADOR          1101
+   50   37  n                      IDENTIFICADOR         200  S6
+   50   39  +                      OP_ARITMETICO         701
+   50   41  2                      CONSTANTE_ENTERA      300  C4
+   50   42  )                      DELIMITADOR          1102
+   50   43  )                      DELIMITADOR          1102
+   50   45  {                      DELIMITADOR          1105
+   51   13  gemelos                IDENTIFICADOR         200  S10
+   51   21  =                      ASIGNACION           1001
+   51   23  gemelos                IDENTIFICADOR         200  S10
+   51   31  +                      OP_ARITMETICO         701
+   51   33  1                      CONSTANTE_ENTERA      300  C2
+   51   34  ;                      DELIMITADOR          1107
+   52   13  brun                   IDENTIFICADOR         200  S12
+   52   18  =                      ASIGNACION           1001
+   52   20  brun                   IDENTIFICADOR         200  S12
+   52   25  +                      OP_ARITMETICO         701
+   52   27  1.0                    CONSTANTE_REAL        400  C14
+   52   31  /                      OP_ARITMETICO         704
+   52   33  n                      IDENTIFICADOR         200  S6
+   52   35  +                      OP_ARITMETICO         701
+   52   37  1.0                    CONSTANTE_REAL        400  C14
+   52   41  /                      OP_ARITMETICO         704
+   52   43  (                      DELIMITADOR          1101
+   52   44  n                      IDENTIFICADOR         200  S6
+   52   46  +                      OP_ARITMETICO         701
+   52   48  2                      CONSTANTE_ENTERA      300  C4
+   52   49  )                      DELIMITADOR          1102
+   52   50  ;                      DELIMITADOR          1107
+   53    9  }                      DELIMITADOR          1106
+   54    5  }                      DELIMITADOR          1106
+   55    5  print                  PALABRA_RESERVADA     117
+   55   10  (                      DELIMITADOR          1101
+   55   11  "\npares de primos gem CONSTANTE_CADENA      600  C15
+   55   40  ,                      DELIMITADOR          1108
+   55   42  gemelos                IDENTIFICADOR         200  S10
+   55   49  ,                      DELIMITADOR          1108
+   55   51  '\n'                   CONSTANTE_CARACTER    500  C16
+   55   55  )                      DELIMITADOR          1102
+   55   56  ;                      DELIMITADOR          1107
+   56    5  print                  PALABRA_RESERVADA     117
+   56   10  (                      DELIMITADOR          1101
+   56   11  "suma parcial de Brun  CONSTANTE_CADENA      600  C17
+   56   36  ,                      DELIMITADOR          1108
+   56   38  2000                   CONSTANTE_ENTERA      300  C1
+   56   42  ,                      DELIMITADOR          1108
+   56   44  ") = "                 CONSTANTE_CADENA      600  C18
+   56   50  ,                      DELIMITADOR          1108
+   56   52  brun                   IDENTIFICADOR         200  S12
+   56   56  ,                      DELIMITADOR          1108
+   56   58  '\n'                   CONSTANTE_CARACTER    500  C16
+   56   62  )                      DELIMITADOR          1102
+   56   63  ;                      DELIMITADOR          1107
+   57    5  for                    PALABRA_RESERVADA     112
+   57    9  (                      DELIMITADOR          1101
+   57   10  n                      IDENTIFICADOR         200  S6
+   57   12  =                      ASIGNACION           1001
+   57   14  4                      CONSTANTE_ENTERA      300  C19
+   57   15  ;                      DELIMITADOR          1107
+   57   17  n                      IDENTIFICADOR         200  S6
+   57   19  <=                     OP_RELACIONAL         804
+   57   22  100                    CONSTANTE_ENTERA      300  C20
+   57   25  ;                      DELIMITADOR          1107
+   57   27  n                      IDENTIFICADOR         200  S6
+   57   29  =                      ASIGNACION           1001
+   57   31  n                      IDENTIFICADOR         200  S6
+   57   33  +                      OP_ARITMETICO         701
+   57   35  2                      CONSTANTE_ENTERA      300  C4
+   57   36  )                      DELIMITADOR          1102
+   57   38  {                      DELIMITADOR          1105
+   58    9  encontrado             IDENTIFICADOR         200  S13
+   58   20  =                      ASIGNACION           1001
+   58   22  false                  PALABRA_RESERVADA     119
+   58   27  ;                      DELIMITADOR          1107
+   59    9  for                    PALABRA_RESERVADA     112
+   59   13  (                      DELIMITADOR          1101
+   59   14  p                      IDENTIFICADOR         200  S8
+   59   16  =                      ASIGNACION           1001
+   59   18  2                      CONSTANTE_ENTERA      300  C4
+   59   19  ;                      DELIMITADOR          1107
+   59   21  p                      IDENTIFICADOR         200  S8
+   59   23  <=                     OP_RELACIONAL         804
+   59   26  n                      IDENTIFICADOR         200  S6
+   59   28  /                      OP_ARITMETICO         704
+   59   30  2                      CONSTANTE_ENTERA      300  C4
+   59   31  ;                      DELIMITADOR          1107
+   59   33  p                      IDENTIFICADOR         200  S8
+   59   35  =                      ASIGNACION           1001
+   59   37  p                      IDENTIFICADOR         200  S8
+   59   39  +                      OP_ARITMETICO         701
+   59   41  1                      CONSTANTE_ENTERA      300  C2
+   59   42  )                      DELIMITADOR          1102
+   59   44  {                      DELIMITADOR          1105
+   60   13  if                     PALABRA_RESERVADA     108
+   60   16  (                      DELIMITADOR          1101
+   60   17  es_primo               IDENTIFICADOR         200  S5
+   60   25  (                      DELIMITADOR          1101
+   60   26  p                      IDENTIFICADOR         200  S8
+   60   27  )                      DELIMITADOR          1102
+   60   29  &&                     OP_LOGICO             901
+   60   32  es_primo               IDENTIFICADOR         200  S5
+   60   40  (                      DELIMITADOR          1101
+   60   41  n                      IDENTIFICADOR         200  S6
+   60   43  -                      OP_ARITMETICO         702
+   60   45  p                      IDENTIFICADOR         200  S8
+   60   46  )                      DELIMITADOR          1102
+   60   47  )                      DELIMITADOR          1102
+   60   49  {                      DELIMITADOR          1105
+   61   17  encontrado             IDENTIFICADOR         200  S13
+   61   28  =                      ASIGNACION           1001
+   61   30  true                   PALABRA_RESERVADA     118
+   61   34  ;                      DELIMITADOR          1107
+   62   17  break                  PALABRA_RESERVADA     113
+   62   22  ;                      DELIMITADOR          1107
+   63   13  }                      DELIMITADOR          1106
+   64    9  }                      DELIMITADOR          1106
+   65    9  if                     PALABRA_RESERVADA     108
+   65   12  (                      DELIMITADOR          1101
+   65   13  !                      OP_LOGICO             903
+   65   14  encontrado             IDENTIFICADOR         200  S13
+   65   24  )                      DELIMITADOR          1102
+   65   26  {                      DELIMITADOR          1105
+   66   13  print                  PALABRA_RESERVADA     117
+   66   18  (                      DELIMITADOR          1101
+   66   19  "Goldbach falla en "   CONSTANTE_CADENA      600  C21
+   66   39  ,                      DELIMITADOR          1108
+   66   41  n                      IDENTIFICADOR         200  S6
+   66   42  ,                      DELIMITADOR          1108
+   66   44  '\n'                   CONSTANTE_CARACTER    500  C16
+   66   48  )                      DELIMITADOR          1102
+   66   49  ;                      DELIMITADOR          1107
+   67    9  }                      DELIMITADOR          1106
+   68    5  }                      DELIMITADOR          1106
+   69    5  print                  PALABRA_RESERVADA     117
+   69   10  (                      DELIMITADOR          1101
+   69   11  "Goldbach se cumple pa CONSTANTE_CADENA      600  C22
+   69   54  ,                      DELIMITADOR          1108
+   69   56  100                    CONSTANTE_ENTERA      300  C20
+   69   59  ,                      DELIMITADOR          1108
+   69   61  '\n'                   CONSTANTE_CARACTER    500  C16
+   69   65  )                      DELIMITADOR          1102
+   69   66  ;                      DELIMITADOR          1107
+   70    5  return                 PALABRA_RESERVADA     115
+   70   12  0                      CONSTANTE_ENTERA      300  C3
+   70   13  ;                      DELIMITADOR          1107
+   71    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  compuesto                       IDENTIFICADOR     9     6  -     -       -    8, 12, 13, 15, 19, 25
+  2  criba                           IDENTIFICADOR     5     2  -     -       -    10, 32
+  3  i                               IDENTIFICADOR     1    10  -     -       -    11, 14, 15, 18
+  4  j                               IDENTIFICADOR     1     6  -     -       -    11, 18, 19
+  5  es_primo                        IDENTIFICADOR     8     7  -     -       -    24, 34, 43, 50, 60
+  6  n                               IDENTIFICADOR     1    29  -     -       -    24, 25, 29, 33, 34, 36, 42, 43, 46, 49, 50, 52, 57, 59, 60, 66
+  7  main                            IDENTIFICADOR     4     1  -     -       -    28
+  8  p                               IDENTIFICADOR     1    11  -     -       -    29, 41, 42, 47, 59, 60
+  9  cuantos                         IDENTIFICADOR     7     4  -     -       -    29, 35, 39
+ 10  gemelos                         IDENTIFICADOR     7     4  -     -       -    29, 51, 55
+ 11  ultimo                          IDENTIFICADOR     6     3  -     -       -    29, 36, 39
+ 12  brun                            IDENTIFICADOR     4     4  -     -       -    30, 52, 56
+ 13  encontrado                      IDENTIFICADOR    10     4  -     -       -    31, 58, 61, 65
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    2000                   2000                   00000000000007D0     7  8, 14, 18, 33, 39, 49, 56
+  2  ENTERA    1                      1                      0000000000000001     9  8, 13, 14, 33, 35, 42, 47, 51, 59
+  3  ENTERA    0                      0                      0000000000000000     6  12, 29, 41, 70
+  4  ENTERA    2                      2                      0000000000000002    10  14, 33, 42, 49, 50, 52, 57, 59
+  5  REAL      0.0                    0                      0000000000000000     1  30
+  6  CADENA    "primos hasta "        13 caracteres          14 palabras          1  39
+  7  CADENA    ": "                   2 caracteres           3 palabras           1  39
+  8  CADENA    " (el mayor es "       14 caracteres          15 palabras          1  39
+  9  CADENA    ")\n"                  2 caracteres           3 palabras           1  39
+ 10  CADENA    "primeros 15:"         12 caracteres          13 palabras          1  40
+ 11  ENTERA    15                     15                     000000000000000F     1  42
+ 12  CADENA    " "                    1 caracteres           2 palabras           1  46
+ 13  ENTERA    3                      3                      0000000000000003     1  49
+ 14  REAL      1.0                    1                      3FF0000000000000     2  52
+ 15  CADENA    "\npares de primos gem 26 caracteres          27 palabras          1  55
+ 16  CARACTER  '\n'                   10                     000000000000000A     4  55, 56, 66, 69
+ 17  CADENA    "suma parcial de Brun  23 caracteres          24 palabras          1  56
+ 18  CADENA    ") = "                 4 caracteres           5 palabras           1  56
+ 19  ENTERA    4                      4                      0000000000000004     1  57
+ 20  ENTERA    100                    100                    0000000000000064     2  57, 69
+ 21  CADENA    "Goldbach falla en "   18 caracteres          19 palabras          1  66
+ 22  CADENA    "Goldbach se cumple pa 41 caracteres          42 palabras          1  69
+
+RESUMEN
+  PALABRA_RESERVADA       39
+  IDENTIFICADOR           91
+  CONSTANTE_ENTERA        37
+  CONSTANTE_REAL           3
+  CONSTANTE_CARACTER       4
+  CONSTANTE_CADENA        11
+  OP_ARITMETICO           22
+  OP_RELACIONAL            7
+  OP_LOGICO                5
+  ASIGNACION              29
+  DELIMITADOR            171
+  TOTAL DE TOKENS        419
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  compuesto            variable   bool[2001]             global           0 g_compuesto                  8    5 S1
+  2  criba                funcion    void                   global           0 f_criba (marco 2)           10    1 S2
+  3  i                    variable   int                    criba            1 R6-1                        11    9 S3
+  4  j                    variable   int                    criba            1 R6-2                        11    5 S4
+  5  es_primo             funcion    bool                   global           0 f_es_primo (marco 0)        24    6 S5
+  6  n                    parametro  int                    es_primo         1 R6+2                        24    1 S6
+  7  main                 funcion    int                    global           0 f_main (marco 7)            28    0 S7
+  8  n                    variable   int                    main             1 R6-1                        29   26 S6
+  9  p                    variable   int                    main             1 R6-2                        29   10 S8
+ 10  cuantos              variable   int                    main             1 R6-3                        29    3 S9
+ 11  gemelos              variable   int                    main             1 R6-4                        29    3 S10
+ 12  ultimo               variable   int                    main             1 R6-5                        29    2 S11
+ 13  brun                 variable   float                  main             1 R6-6                        30    3 S12
+ 14  encontrado           variable   bool                   main             1 R6-7                        31    3 S13
