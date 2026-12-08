@@ -110,16 +110,20 @@ Desarrollar un traductor automático en FLEX que convierta código escrito en el
 
 Construir una librería reutilizable en ensamblador de DJ-64 para el manejo de vectores y matrices en memoria RAM.
 
-> **Dependencias (leer antes de implementar):** `vectores.asm` y `matrices.asm` son **librerías `.asm` reutilizables**, así que **dependen directamente de la decisión de reutilización del Taller 1** (`CORRECCIONES_TALLER1.md`, sección 2). El modelo decidido es: cuando un programa usa una librería, **se unen los `.asm` antes de ensamblar** y se produce un único `.obj` autocontenido, **sin** `.global`/`.externo` ni registros `;G`/`;X`. Diseñar estas librerías para ese modelo (que funcionen al concatenar su `.asm` con el del programa), **no** para enlace de `.obj` separados. El uso de `R7` como `SP` (`Push`/`Pop`/`Llamar`/`Ret`) sí es independiente y se puede implementar ya, según la convención de la sección 1. Recomendación: implementar estas librerías **después** de cerrar la corrección del preprocesador, para no diseñarlas sobre el mecanismo de inclusión antiguo.
+**Estado: completada y probada.** Las librerías están en `core/programas/vectores.asm` y `core/programas/matrices.asm` (copia idéntica en `spl/programas/`). Son `.asm` puros, **sin `.global`/`.externo`**: se reutilizan uniendo su `.asm` con el del programa mediante `#include`, que resuelve el preprocesador del SPL; el `.obj` resultante es autocontenido, sin `;G`/`;X`, como exige la decisión del Taller 1. Tres programas de ejemplo las ejercitan (`mergesort.asm`, `caminos_grafo.asm`, `produccion_matricial.asm`) y la suite `core/pruebas_tarea29.py` valida cada rutina y los tres problemas (0 fallos).
+
+> **Relación con el Taller 2:** son cosas independientes y conviven sin chocar. El compilador DJL del Taller 2 maneja arreglos y matrices de alto nivel (`float a[N][N]`, indexación y bucles anidados) **generando su propio código**; no llama a estas rutinas. La Tarea 29 es una librería que un programador escribe a mano en ensamblador. Comparten la misma máquina, el mismo modelo de `#include` y la convención de `R7` como `SP`, pero sin dependencia de una sobre otra. Las etiquetas `vec_`/`mat_` no colisionan con las `fpu_`/`djl_` de la librería de tiempo de ejecución del compilador (`djl.asm`), así que ambas pueden incluirse en un mismo programa.
+
+> **Dependencias (contexto):** `vectores.asm` y `matrices.asm` son **librerías `.asm` reutilizables** que siguen la decisión de reutilización del Taller 1 (`CORRECCIONES_TALLER1.md`, sección 2): al usar una librería, **se unen los `.asm` antes de ensamblar** y se produce un único `.obj` autocontenido, **sin** `.global`/`.externo` ni registros `;G`/`;X`. Las rutinas preservan `R7` como `SP` según la sección 1.
 
 ### Subtareas de Desarrollo
 
-- [ ] **Gestión de Vectores (`vectores.asm`):**
-  - Implementar rutinas para inserción, búsqueda y ordenamiento de arreglos unidimensionales (ej. algoritmo *MergeSort*).
-- [ ] **Gestión de Matrices (`matrices.asm`):**
-  - Implementar rutinas para recorrido por filas/columnas y multiplicación de matrices bidimensionales.
-- [ ] **Uso Riguroso de la Pila:**
-  - Garantizar que todas las subrutinas preserven el marco de pila utilizando `R7` (`SP`), apilando direcciones de retorno y registros de trabajo mediante `Push` y `Pop`.
+- [x] **Gestión de Vectores (`vectores.asm`):**
+  - Inserción, búsqueda (lineal y binaria), ordenamiento por mezclas (`vec_mergesort`), además de obtener/asignar/eliminar, producto punto, suma e impresión. La mezcla del MergeSort se apoya en la pila `R7`.
+- [x] **Gestión de Matrices (`matrices.asm`):**
+  - Recorrido por filas/columnas, transpuesta, multiplicación de matrices, suma, producto matriz-vector, identidad e impresión.
+- [x] **Uso Riguroso de la Pila:**
+  - Todas las subrutinas preservan `R1..R6` (y `R0` en las que no retornan valor) y dejan `R7` (`SP`) intacto, apilando y desapilando con `Push`/`Pop`. La suite comprueba la preservación en cada rutina.
 
 ---
 
@@ -157,7 +161,7 @@ Construir el compilador completo que traduzca programas en lenguaje de alto nive
 | **T17** | FPU & Punto Flotante | `core/programas/fpu.asm`, `core/programas/raiz.asm`, `core/programas/brun.asm` | IEEE 754 de 64 bits, programas y pruebas de ejecución. | ✅ Completada y probada (no se modifica) |
 | **TAL1** | SPL en FLEX / C | `spl/preprocesador.l`, `spl/ensamblador.l`, `spl/enlazador.l`, `spl/lexico.l` | Herramientas del SPL y formato objeto vigente (`H/D/C/R/E`). | ✅ Completada; correcciones aplicadas (ver `CORRECCIONES_TALLER1.md`). Solo falta reutilizar librerías DJL ya compiladas (ya se puede: el compilador existe) |
 | **T27** | Traductor CacaoCore | `traductor.l` (FLEX) | Mapeo a ISA DJ-64 y formato `.obj` contiguo. | ⬜ Pendiente. Depende del formato objeto (sección 1) y de `.obj` autocontenidos (Taller 1) |
-| **T29** | Estructuras de Datos | `vectores.asm`, `matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ⬜ Pendiente. Depende de la decisión de reutilización de librerías del Taller 1 (unir `.asm`, sin `;G`/`;X`) |
+| **T29** | Estructuras de Datos | `core/programas/vectores.asm`, `core/programas/matrices.asm` | Librerías de vectores y matrices; uso de `R7` como `SP`. | ✅ Completada y probada. Librerías `.asm` puras (sin `.global`/`.externo`), integradas por `#include` vía el preprocesador del SPL (`.obj` autocontenido, sin `;G`/`;X`). Pruebas en `core/pruebas_tarea29.py`. Independiente del manejo de arreglos del Taller 2 |
 | **TAL2** | Compilador YACC/Bison | `spl/compilador.y`, `spl/semantico.c`, `spl/generador.c` | Compilador de alto nivel y ejecutable DJ-64. | ✅ Completado y probado (`spl/compilar_y_probar.sh`, sección 6). Pendiente opcional: reutilizar librerías DJL ya compiladas |
 
 ---
