@@ -1,0 +1,552 @@
+% =====================================================================
+%  ENTREGABLE 04 - Manual tecnico.
+%  Proyecto, tema 2 - Modelos de actores y ambientes moviles: actores en
+%  DJL sobre dos DJ-64 - Lenguajes de programacion (2025966) - Grupo 2
+%  2026-2. Compilar en Overleaf con pdfLaTeX.
+% =====================================================================
+\documentclass[10pt,letterpaper,twoside]{article}
+
+% ---------------------------- Paquetes ------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+\usepackage[letterpaper,top=2.5cm,bottom=2.5cm,inner=2.54cm,outer=2.54cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}   % max width en \includegraphics
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,babel}
+\usepackage{hyperref}
+
+\raggedbottom
+
+% ---------------------------- Colores -------------------------------
+\definecolor{unalrojo}{RGB}{163,35,58}
+\definecolor{unalverde}{RGB}{79,124,58}
+\definecolor{enlace}{RGB}{0,170,230}
+
+\hypersetup{colorlinks=true, linkcolor=unalrojo, citecolor=blue,
+  urlcolor=enlace, pdftitle={Proyecto - Actores distribuidos y moviles en DJL: manual tecnico}}
+
+% ------------------------ Datos del documento -----------------------
+\newcommand{\tituloCorto}{Actores distribuidos y móviles en DJL}
+\newcommand{\fecha}{diciembre de 2026}  % <-- poner el dia de la entrega
+
+% ----------------------------- Escudo -------------------------------
+% ===================================================================
+%  AQUI SE DEBE CARGAR LA IMAGEN DEL ESCUDO DE LA UNIVERSIDAD.
+%  1. Suba la imagen al proyecto de Overleaf (p. ej. escudo_unal.png).
+%  2. Descomente la linea \includegraphics y borre la linea \rule.
+% ===================================================================
+\newcommand{\escudo}[1]{%
+  % \includegraphics[height=#1]{escudo_unal.png}%
+  \rule{0pt}{#1}% espacio reservado mientras no se carga la imagen
+}
+
+% ------------------------- Titulos (estilo) -------------------------
+\titleformat{\section}{\centering\Large\bfseries}{\thesection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\paragraph}[block]{\normalsize\bfseries\color{unalrojo}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex}{1.5ex}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex}{1ex}
+
+% ---------------------- Encabezados y pies --------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\escudo{1.1em}\ Universidad Nacional de Colombia}
+\fancyhead[RE]{\textit{Lenguajes de programación}}
+\fancyhead[CO]{\textit{\tituloCorto}}
+\fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unalrojo}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}%
+  \fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+
+% ----------------------------- Listas -------------------------------
+\setlist[itemize,1]{label=\textcolor{unalrojo}{\small\textbullet}}
+\setlist[itemize,2]{label=\textcolor{gray}{--}}
+\setlist[enumerate,1]{label=\textcolor{unalrojo}{\bfseries\arabic*.}}
+
+% ----------------------------- Codigo -------------------------------
+\lstset{basicstyle=\ttfamily\small, columns=fixed, basewidth=0.5em, keepspaces=true,
+  tabsize=8, showstringspaces=false, breaklines=true, upquote=true,
+  xleftmargin=1.5em, escapeinside={(*@}{@*)},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\lstdefinestyle{fuente}{basicstyle=\ttfamily\footnotesize, numbers=left,
+  numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2.5em}
+\lstdefinestyle{traza}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{unalverde}, xleftmargin=0pt}
+% Resalta en amarillo lo que escribe el usuario dentro de un listado
+\newcommand{\entrada}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\strut #1}}}
+% Barra invertida en el texto
+\newcommand{\bs}{\textbackslash}
+
+% ----------------------- Pseudocodigo en espanol --------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicprocedure{\textbf{procedimiento}}
+\algrenewcommand\algorithmicreturn{\textbf{retornar}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+
+% ---------------------- Diagramas UML (TikZ) ------------------------
+\tikzset{
+  uml/.style={node distance=0.42cm and 0.9cm, every node/.style={font=\scriptsize}},
+  ini/.style={circle, fill=black, minimum size=7pt, inner sep=0pt},
+  fin/.style={circle, draw=black, line width=0.6pt, minimum size=10pt, inner sep=0pt,
+    path picture={\fill[black] (path picture bounding box.center) circle (2.7pt);}},
+  act/.style={draw=unalrojo, rounded corners=5pt, fill=unalrojo!6, align=center,
+    text width=5.6cm, minimum height=0.6cm, inner sep=3pt},
+  dec/.style={draw=unalrojo, diamond, fill=white, minimum size=0.45cm, inner sep=0pt},
+  err/.style={draw=red!70!black, rounded corners=5pt, fill=red!5, align=center,
+    text width=4.3cm, inner sep=3pt},
+  alt/.style={draw=unalverde, rounded corners=5pt, fill=unalverde!8, align=center,
+    text width=4.3cm, inner sep=3pt},
+  fl/.style={-{Stealth[length=1.8mm]}, thin},
+  gd/.style={font=\scriptsize\itshape, text=black!75, align=center}
+}
+
+% ------------------------------ Autores -----------------------------
+\newcommand{\autor}[2]{\begin{tabular}[t]{c}#1\\[-1pt]
+  {\scriptsize\texttt{\textcolor{unalverde}{#2}}}\end{tabular}}
+
+% ------------------- Diagramas de sintaxis (RR) ---------------------
+\newcommand{\figrr}[1]{\includegraphics[scale=0.55, max width=\linewidth, max height=0.42\textheight]{#1}}
+\newcommand{\imagenrr}[1]{%
+  \IfFileExists{diagram/#1.png}{\figrr{diagram/#1.png}}{%
+  \fcolorbox{gray}{gray!5}{\parbox{0.85\linewidth}{\centering\footnotesize\color{gray}%
+    \rule{0pt}{1.6em}Falta la imagen \texttt{diagram/#1.png}: genere los diagramas como dice la sección~\ref{sec:rr}.\rule[-0.9em]{0pt}{0.9em}}}}}
+
+
+% =====================================================================
+\begin{document}
+\thispagestyle{primera}
+
+% ----------------------------- Portada ------------------------------
+\begin{center}
+\begin{minipage}[c]{0.20\textwidth}
+  \centering\escudo{3.3cm}% <-- AQUI VA EL ESCUDO (ver definicion de \escudo)
+\end{minipage}%
+\begin{minipage}[c]{0.70\textwidth}
+  \centering
+  {\large\bfseries\color{unalrojo} Proyecto, tema 2: Modelos de actores\\ y ambientes móviles}\\[4pt]
+  {\LARGE\bfseries Actores distribuidos y móviles en DJL\\ sobre dos computadores DJ-64\par}\vspace{3pt}
+  {\large Manual técnico\par}
+\end{minipage}
+
+\vspace{1.4em}
+\autor{Julian David Albarracin Galindo}{jalbarracing@unal.edu.co}\hspace{2em}
+\autor{David Eduardo Calderon Parra}{dcalderonpa@unal.edu.co}\\[10pt]
+\autor{Juan David Cruz Giraldo}{jcruzgi@unal.edu.co}\hspace{1.5em}
+\autor{Daniel Mauricio Marquez Cruz}{damarquezc@unal.edu.co}\hspace{1.5em}
+\autor{Julian Andres Melo Bustos}{jumelob@unal.edu.co}\\[10pt]
+\autor{Gabriel Jeronimo Puentes Umbarila}{gpuentesu@unal.edu.co}\hspace{2em}
+\autor{Jorley Snehider Salas Rocha}{jsalasr@unal.edu.co}
+
+\vspace{1.2em}
+[2025966] Lenguajes de programación\\
+Grupo 2 2026-2\\
+Universidad Nacional de Colombia - Sede Bogotá\\[6pt]
+\textit{Fecha de entrega: \fecha}
+\end{center}
+\vspace{1em}
+
+\begin{center}
+\fcolorbox{unalrojo}{white}{\begin{minipage}{0.9\textwidth}\small
+\textbf{Este manual} documenta cómo están construidos los actores de DJL: los cambios del compilador, la biblioteca de ejecución \texttt{actores.asm}, el protocolo de red, la detección de la terminación y la conexión entre emuladores. El uso del lenguaje está en el manual de usuario (Entregable 03).
+\end{minipage}}
+\end{center}
+% =====================================================================
+\section{Arquitectura}
+El proyecto agrega los actores en tres capas. Cada una solo conoce a la siguiente por una interfaz pequeña:
+\begin{center}\small
+\begin{tabular}{|l|p{5.4cm}|p{5.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Capa} & \textbf{Qué hace} & \textbf{Qué usa de la de abajo} \\ \hline
+Compilador & verifica los actores y genera su código & las rutinas \texttt{act\_*} y dos tablas de datos \\ \hline
+\texttt{actores.asm} & buzón, despachador, migración, terminación & cinco registros MMIO \\ \hline
+Emulador & lleva palabras de 64 bits de una máquina a otra & un enchufe TCP \\ \hline
+\end{tabular}
+\end{center}
+La red no sabe qué es un actor y el compilador no sabe qué es un paquete. Lo que no cambió, el resto del compilador y del SPL, está en los manuales técnicos de los Talleres 01 y 02.
+
+\subsection{Archivos}
+{\small\begin{longtable}{|p{7.0cm}|r|p{6.8cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Archivo} & \textbf{Líneas} & \textbf{Qué hace o qué cambió} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Archivo} & \textbf{Líneas} & \textbf{Qué hace o qué cambió} \\ \hline\endhead
+\texttt{spl/lexico.l} & 435 & ocho palabras reservadas \\ \hline
+\texttt{spl/compilador.y} & 652 & reglas de los actores y sus mensajes de error \\ \hline
+\texttt{spl/semantico.c} & 1270 & verificaciones: tipos de los mensajes, encapsulamiento \\ \hline
+\texttt{spl/generador.c} & 913 & código de los manejadores y tablas de clases \\ \hline
+\texttt{spl/djl.h} & 240 & estructura \texttt{Actor} y nodos nuevos \\ \hline
+\texttt{spl/programas/actores.asm} & 747 & \textbf{nuevo}: biblioteca de ejecución \\ \hline
+\texttt{spl/gramatica/djl.ebnf} & 213 & gramática completa en E-BNF \\ \hline
+\texttt{spl/spl.sh} & 146 & opciones \texttt{-r} y \texttt{-t} \\ \hline
+\texttt{spl/correr\_dj64.py} & 118 & opciones de red \\ \hline
+\texttt{spl/correr\_red.py} & 74 & \textbf{nuevo}: ejecuta las dos máquinas \\ \hline
+\texttt{core/dj64/red.py} & 210 & \textbf{nuevo}: conexión TCP y traza de paquetes \\ \hline
+\texttt{core/dj64/perifericos.py} & 213 & registros \texttt{RED\_NODO} y \texttt{RED\_ESPERA} \\ \hline
+\texttt{core/gui/app.py} & 960 & botón de conexión y modo Turbo \\ \hline
+\texttt{core/pruebas\_red.py} & 123 & \textbf{nuevo}: pruebas de la red \\ \hline
+\texttt{spl/pruebas/actores/verificar\_actores.py} & 186 & \textbf{nuevo}: verificación de los escenarios \\ \hline
+\end{longtable}}
+
+
+\subsection{De DJL a dos máquinas}
+\texttt{spl.sh -r} hace los pasos de siempre (preprocesador, compilador, preprocesador, ensamblador y cargador) y al final llama a \texttt{correr\_red.py}. Este elige un puerto libre y abre dos procesos de \texttt{correr\_dj64.py} con la \textbf{misma} imagen \texttt{.hex}, uno con \texttt{--nodo 1} y otro con \texttt{--nodo 2}.
+
+% =====================================================================
+\section{El compilador}
+
+\subsection{Léxico}
+Las ocho palabras reservadas van al final de la tabla, con los códigos 120 (\texttt{actor}) a 127 (\texttt{aqui}). Los códigos anteriores no cambian. Un programa de antes que use una de esas palabras como nombre debe cambiarlo.
+
+\subsection{Gramática}
+En E-BNF, las reglas nuevas y las que cambiaron:
+\begin{lstlisting}[style=traza]
+DefinicionActor   ::= 'actor' Identificador ( '(' Parametros? ')' )? '{' ( Declaracion | Manejador )* '}'
+
+Manejador         ::= 'recibir' Identificador '(' Parametros? ')' Bloque
+
+SentenciaEnviar   ::= 'enviar' '(' Expresion ',' Identificador ( ',' Expresion )* ')' ';'
+
+SentenciaMigrar   ::= 'migrar' '(' Expresion ')' ';'
+
+Creacion          ::= 'crear' Identificador '(' ( Expresion ( ',' Expresion )* )? ')' ( 'en' Suma )?
+
+Expresion         ::= ( Conjuncion | Creacion ) ( '||' Conjuncion )*
+
+/* Definicion gana la alternativa DefinicionActor; Tipo, 'actor' Identificador;
+   Sentencia, Creacion ';', SentenciaEnviar y SentenciaMigrar; Primario, 'yo' y 'aqui' */
+\end{lstlisting}
+
+La E-BNF completa está en \texttt{gramatica/djl.ebnf}: 58 no terminales, todos definidos y alcanzables según \texttt{verificar\_ebnf.py}. La gramática de Bison tiene 256 estados y ningún conflicto. Dos detalles:
+\begin{itemize}
+  \item \textit{Creacion} está en el nivel de \textit{Expresion} y no en el de \textit{Primario}. Así, en \texttt{crear A() en i \% 2 + 1} toda la suma es la máquina; de lo contrario se leería \texttt{(crear A() en i) \% 2 + 1}.
+  \item los errores dentro de un actor se recuperan con \texttt{error ";"} y \texttt{error bloque}, como en las funciones, para que un manejador mal escrito no arrastre a los demás.
+\end{itemize}
+
+\subsection{Diagramas de sintaxis}\label{sec:rr}
+Se generan con el \textit{Railroad Diagram Generator} (\url{https://www.bottlecaps.de/rr/ui}): se pega \texttt{gramatica/djl.ebnf}, se elige PNG en \textit{Options}, y la carpeta \texttt{diagram/} del \texttt{.zip} que se descarga se sube junto a este documento.
+\begin{figure}[H]\centering
+\imagenrr{DefinicionActor}
+\caption{Diagrama de sintaxis de \textit{DefinicionActor}.}\label{rr:DefinicionActor}
+\end{figure}
+\begin{figure}[H]\centering
+\imagenrr{Manejador}
+\caption{Diagrama de sintaxis de \textit{Manejador}.}\label{rr:Manejador}
+\end{figure}
+\begin{figure}[H]\centering
+\imagenrr{SentenciaEnviar}
+\caption{Diagrama de sintaxis de \textit{SentenciaEnviar}.}\label{rr:SentenciaEnviar}
+\end{figure}
+\begin{figure}[H]\centering
+\imagenrr{SentenciaMigrar}
+\caption{Diagrama de sintaxis de \textit{SentenciaMigrar}.}\label{rr:SentenciaMigrar}
+\end{figure}
+\begin{figure}[H]\centering
+\imagenrr{Creacion}
+\caption{Diagrama de sintaxis de \textit{Creacion}.}\label{rr:Creacion}
+\end{figure}
+\begin{figure}[H]\centering
+\imagenrr{Expresion}
+\caption{Diagrama de sintaxis de \textit{Expresion}.}\label{rr:Expresion}
+\end{figure}
+
+\subsection{Estructuras de datos}
+\begin{lstlisting}[style=fuente, firstnumber=81]
+/* Definicion de un actor. El estado ocupa palabras seguidas, despues de un
+   encabezado de 3 (id, clase, maquina a la que pidio migrar). El codigo de
+   operacion de un mensaje es la posicion de su manejador en la lista. */
+#define ENCABEZADO_ACTOR 3
+#define MAX_ESTADO       4096    /* ACT_PAL_ESTADO en actores.asm */
+#define MAX_ARGUMENTOS   13      /* palabras de argumentos que caben en un mensaje */
+struct Actor {
+    char *nombre;
+    int numero;                  /* clase: 1, 2, ... en el orden en que se nombran */
+    int definido, linea;         /* linea: la de la definicion o la del primer uso */
+    int tamano;                  /* palabras de estado, con el encabezado */
+    Simbolo *constructor;        /* sus parametros y, como cuerpo, los valores iniciales */
+    Simbolo **manejadores;
+    int n_manejadores;
+    Actor *sig;
+};
+\end{lstlisting}
+
+El \texttt{Tipo} de una referencia es \texttt{T\_ACTOR} y apunta a su \texttt{Actor}: dos referencias son del mismo tipo si apuntan al mismo. En ejecución ocupa una palabra, el identificador. El árbol sintáctico tiene cinco clases de nodo nuevas: \texttt{N\_CREAR}, \texttt{N\_YO}, \texttt{N\_AQUI}, \texttt{N\_ENVIAR} y \texttt{N\_MIGRAR}.
+
+\subsection{Acciones semánticas}
+{\small\begin{longtable}{|p{4.2cm}|p{10.8cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Función} & \textbf{Qué hace} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Función} & \textbf{Qué hace} \\ \hline\endhead
+\texttt{empezar\_actor} & Crea la clase, revisa que no esté repetida y abre el ámbito del estado. \\ \hline
+\texttt{parametros\_actor} & Declara los parámetros de creación, que solo se ven en los valores iniciales. \\ \hline
+\texttt{agregar\_estado} & Da a cada variable su lugar en el estado, después del encabezado, y guarda su valor inicial en el constructor. Revisa el tamaño máximo. \\ \hline
+\texttt{empezar\_manejador} & Declara el mensaje (no repetido, sin arreglos, a lo más 13 palabras) y abre el marco de una función con el parámetro oculto del estado. \\ \hline
+\texttt{terminar\_manejador} & Guarda el cuerpo y el tamaño del marco. \\ \hline
+\texttt{terminar\_actor} & Cierra el ámbito del estado: fuera del actor sus variables no existen. \\ \hline
+\texttt{crear\_actor} & Revisa los argumentos contra el constructor y que la máquina sea un entero. Da un nodo de tipo \texttt{actor C}. \\ \hline
+\texttt{enviar} & Revisa que el destino sea un actor, que reciba ese mensaje y que los argumentos correspondan; convierte los que haga falta (\texttt{int} a \texttt{float}). \\ \hline
+\texttt{migrar} & Revisa que esté dentro de un manejador y que la máquina sea un entero. \\ \hline
+\texttt{yo}, \texttt{aqui} & \texttt{yo} tiene el tipo del actor actual y es un error fuera de uno; \texttt{aqui} es un \texttt{int}. \\ \hline
+\texttt{verificar\_actores} & Al final: resuelve lo aplazado, informa los actores sin definir y propaga el uso de variables globales. \\ \hline
+\end{longtable}}
+
+
+\paragraph{Revisiones aplazadas.} Un actor puede nombrar a otro que se define más abajo. \texttt{buscar\_actor} anota el nombre la primera vez que aparece, y \texttt{resolver\_o\_aplazar} revisa el \texttt{crear} o el \texttt{enviar} de inmediato si el actor ya está completo, o lo guarda en una lista. \texttt{verificar\_actores} recorre esa lista al final, y entonces informa los actores que nunca se definieron.
+
+\paragraph{Variables globales.} Cuando una función usa una global, se anota en \texttt{usa\_global}. Cada llamada se guarda en una lista de pares (quien llama, llamada). Al final se propaga la marca por esa lista hasta que no haya cambios, y se informa cada llamada que sale de un actor hacia una función marcada. Así se detecta también el uso indirecto.
+
+\subsection{Código generado}
+{\small\begin{longtable}{|p{4.6cm}|p{10.4cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Código} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Código} \\ \hline\endhead
+\texttt{crear C(a1, ..., an) en k} & se apilan los argumentos; R0 = clase, R1 = palabras apiladas, R2 = \texttt{k}; \texttt{Llamar act\_crear}; se quitan los argumentos; el identificador queda en R0 \\ \hline
+\texttt{enviar(a, m, e1, ..., en)} & se apilan \texttt{a} y los argumentos; R0 = operación, R1 = palabras de argumentos; \texttt{Llamar act\_enviar}; se quitan \\ \hline
+\texttt{migrar(k)} & R0 = \texttt{k}, R1 = dirección del estado; \texttt{Llamar act\_migrar} \\ \hline
+\texttt{yo} & se lee la primera palabra del estado, que es el identificador \\ \hline
+\texttt{aqui} & \texttt{Cargar R0, act\_nodo} \\ \hline
+variable de estado & dirección del estado, que está en el marco, más el desplazamiento de la variable \\ \hline
+arranque & \texttt{Llamar act\_inicio}; si la máquina es la 1, \texttt{Llamar f\_main}; \texttt{Saltar act\_despachador} \\ \hline
+\end{longtable}}
+
+Un manejador es una función normal con un argumento más, el primero: la dirección del estado. Este es el código de un manejador sencillo, \texttt{recibir fijar(int v) \{ valor = v; \}}:
+\begin{lstlisting}[style=traza]
+; ---------------------------------------------------------------------
+; actor Celda: recibir fijar(int v [R6+2])   linea 14, 0 palabra(s) de locales
+; direccion del estado [R6+3]
+; ---------------------------------------------------------------------
+m1_fijar:
+            Push          R6
+            Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor act_sin_pila
+            ; linea 14: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0
+            Copiar        R2, R6
+            SumarInm      R2, 3
+            CargarIndR    R2, R2
+            SumarInm      R2, 3
+            AlmacenarIndR R0, R2
+xm1_fijar:
+            Copiar        R7, R6
+            Pop           R6
+            Ret
+\end{lstlisting}
+
+Y estos son los datos que describen las clases de \texttt{celda.djl}:
+\begin{lstlisting}[style=traza]
+; actores: firma del programa y descriptores de las clases
+act_firma:  0x9793A7E2FCEF386E
+; palabras de estado, constructor, tabla de manejadores, cuantos
+act_clases:
+            29, c1_Celda, t1_Celda, 3
+            5, c2_Cliente, t2_Cliente, 2
+            4, c3_Sumador, t3_Sumador, 1
+t1_Celda:
+            m1_fijar                       ; operacion 0
+            m1_consultar                   ; operacion 1
+            m1_sumar                       ; operacion 2
+\end{lstlisting}
+
+\texttt{act\_firma} es un resumen (FNV-1a de 64 bits) de los nombres de los actores, el tamaño de su estado y los tipos de sus mensajes. Las máquinas lo intercambian al empezar.
+
+% =====================================================================
+\section{La biblioteca \texttt{actores.asm}}
+
+\subsection{Memoria}
+Las estructuras se ubican por encima del programa y de la pila, en direcciones fijas, y no ocupan lugar en el \texttt{.obj}:
+\begin{center}\small
+\begin{tabular}{|l|l|p{8.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Dirección} & \textbf{Nombre} & \textbf{Contenido} \\ \hline
+\texttt{0x00001000} & & el programa, sus bibliotecas y sus datos \\ \hline
+\texttt{0x0000F000} & & pila, hacia direcciones menores \\ \hline
+\texttt{0x00100000} & \texttt{ACT\_TABLA} & 256 entradas de 4 palabras: id, clase, máquina, dirección del estado \\ \hline
+\texttt{0x00110000} & \texttt{ACT\_COLA} & buzón: 1024 lugares de 16 palabras (id, operación, $n$ y hasta 13 argumentos) \\ \hline
+\texttt{0x00120000} & \texttt{ACT\_MENSAJE} & mensaje que se está armando o recibiendo \\ \hline
+\texttt{0x00200000} & \texttt{ACT\_ESTADOS} & 4096 palabras por entrada; las tres primeras son el encabezado: id, clase y máquina a la que pidió migrar \\ \hline
+\end{tabular}
+\end{center}
+Hay \textbf{un buzón por máquina} y no uno por actor: la cola guarda los mensajes en orden de llegada, lo que da equidad (ninguno espera para siempre) y conserva el orden para cada actor.
+
+\subsection{Rutinas}
+{\small\begin{longtable}{|p{4.6cm}|p{10.4cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Rutina} & \textbf{Qué hace} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Rutina} & \textbf{Qué hace} \\ \hline\endhead
+\texttt{act\_inicio} & Deja la biblioteca en su estado inicial, envía HOLA y espera la de la otra máquina. \\ \hline
+\texttt{act\_despachador} & Ciclo principal: atiende la red, saca un mensaje, ejecuta su manejador y, si el actor lo pidió, lo muda. \\ \hline
+\texttt{act\_atender\_red} & Procesa un paquete, si llegó alguno. Con el buzón lleno no lee: los paquetes esperan en el adaptador. \\ \hline
+\texttt{act\_ocioso} & Detección de la terminación. \\ \hline
+\texttt{act\_crear} & Da un identificador, registra el actor y lo construye aquí o envía CREAR. \\ \hline
+\texttt{act\_construir} & Pone el estado en cero, llena el encabezado y ejecuta el constructor. \\ \hline
+\texttt{act\_enviar} & Arma el mensaje con lo que hay en la pila y lo entrega. \\ \hline
+\texttt{act\_entregar} & Lleva un mensaje al buzón de esta máquina o a la otra, según dónde esté el actor. \\ \hline
+\texttt{act\_encolar}, \texttt{act\_desencolar} & Cola circular del buzón. \\ \hline
+\texttt{act\_invocar} & Llama a un constructor o manejador cuya dirección está en R2. \\ \hline
+\texttt{act\_migrar} & Anota en el encabezado la máquina que pidió el actor. \\ \hline
+\texttt{act\_mudar} & Envía el estado y los mensajes pendientes y deja la entrada apuntando a la otra máquina. \\ \hline
+\texttt{act\_buscar}, \texttt{act\_registrar}, \texttt{act\_clase} & Tabla de actores y tabla de clases. \\ \hline
+\texttt{act\_transmitir}, \texttt{act\_recibir} & Envían y reciben las palabras de un paquete; \texttt{act\_transmitir} lleva el saldo de Safra. \\ \hline
+\texttt{act\_error}, \texttt{act\_sin\_pila} & Muestran la causa, avisan a la otra máquina y se detienen. \\ \hline
+\end{longtable}}
+
+Convención: R6 se conserva, porque es el marco del código generado; R0 a R5 se pueden perder.
+
+\subsection{Identificadores y ubicación}
+El identificador es la máquina donde nació el actor por 1\,000\,000 más un número consecutivo. \texttt{act\_entregar} decide a dónde va un mensaje:
+\begin{enumerate}
+  \item si el actor está en la tabla, va a la máquina que dice su entrada (esta misma, o la otra si se fue);
+  \item si no está, va a la máquina donde nació, que es el identificador dividido por 1\,000\,000. Esa máquina siempre tiene una entrada suya;
+  \item si nació aquí y no está en la tabla, la referencia no es válida y el programa se detiene.
+\end{enumerate}
+Si el actor se sigue mudando, un mensaje puede dar varios saltos hasta alcanzarlo.
+
+\subsection{Llamada indirecta}
+El DJ-64 no tiene una instrucción para llamar a una dirección que está en un registro. Se obtiene con dos de las que hay:
+\begin{lstlisting}[style=traza]
+            Llamar  act_saltar      ; apila la direccion de retorno
+            ...
+act_saltar: Push    R2              ; apila la direccion del manejador
+            Ret                     ; y salta a ella
+\end{lstlisting}
+Cuando el manejador ejecuta su propio \texttt{Ret}, vuelve a la instrucción que sigue a \texttt{Llamar act\_saltar}.
+
+\subsection{Protocolo}
+Un paquete es \texttt{tipo}, \texttt{n} y \texttt{n} palabras de 64 bits:
+\begin{center}\small
+\begin{tabular}{|c|l|p{5.2cm}|p{5.4cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Tipo} & \textbf{Nombre} & \textbf{Contenido} & \textbf{Al recibirlo} \\ \hline
+1 & MENSAJE & id, operación, $n$, argumentos & \texttt{act\_entregar}: al buzón o reenviado \\ \hline
+2 & CREAR & id, clase, argumentos & crea la entrada y ejecuta el constructor \\ \hline
+3 & MIGRAR & id, clase, 0, variables & crea o reactiva la entrada y copia el estado \\ \hline
+4 & FICHA & saldo, color & guarda la ficha hasta estar desocupada \\ \hline
+5 & FIN & 0 normal, 1 por un error & se detiene \\ \hline
+6 & HOLA & firma del programa & la compara con la propia \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection{Terminación}
+Este es el algoritmo de Safra para dos máquinas (\texttt{act\_ocioso}). Se ejecuta cuando el buzón está vacío:
+\begin{algorithm}[H]
+\caption{Detección de la terminación en la máquina $m$}
+\begin{algorithmic}[1]
+\If{no hay red}
+  \State detenerse
+\EndIf
+\State descansar un instante; si llegó algo de la red, volver al despachador
+\If{tengo la ficha}
+  \State $q \gets$ saldo de la ficha $+$ saldo propio
+  \State $c \gets$ color de la ficha \textbf{o} color propio
+  \If{$m = 1$}
+    \If{$q = 0$ \textbf{y} $c$ es blanco}
+      \State enviar FIN y detenerse
+    \EndIf
+    \State $q \gets 0$; $c \gets$ blanco \Comment{empieza otra ronda}
+  \EndIf
+  \State color propio $\gets$ blanco
+  \State enviar la ficha con $q$ y $c$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+El saldo propio sube al enviar un paquete de tipo 1, 2 o 3 y baja al recibirlo; al recibirlo, además, el color propio pasa a negro. El descanso va antes de mover la ficha: sin él, la ficha iba y venía con cada mensaje y se llevaba más de un tercio del tráfico.
+
+% =====================================================================
+\section{El emulador}
+
+\subsection{Registros de red}
+\begin{center}\small
+\begin{tabular}{|l|l|l|p{7.2cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Dirección} & \textbf{Nombre} & \textbf{Uso} & \textbf{Efecto} \\ \hline
+\texttt{0xFFFF0030} & \texttt{RED\_ENVIAR} & escritura & envía una palabra \\ \hline
+\texttt{0xFFFF0031} & \texttt{RED\_RECIBIR} & lectura & siguiente palabra recibida, 0 si no hay \\ \hline
+\texttt{0xFFFF0032} & \texttt{RED\_ESTADO} & lectura & cuántas palabras hay esperando \\ \hline
+\texttt{0xFFFF0033} & \texttt{RED\_NODO} & lectura & \textbf{nuevo}: número de esta máquina, 0 si no hay red \\ \hline
+\texttt{0xFFFF0034} & \texttt{RED\_ESPERA} & lectura & \textbf{nuevo}: como \texttt{RED\_ESTADO}, pero si no hay nada descansa un instante antes de responder \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection{La conexión (\texttt{red.py})}
+\texttt{ConexionTCP} lleva palabras de 8 bytes, la parte más significativa primero. La máquina 1 escucha y la 2 se conecta; el orden en que se abren no importa, porque lo que se envía antes de conectarse queda en cola. Ninguna operación bloquea: \texttt{sincronizar} avanza la conexión, transmite lo pendiente y devuelve lo que llegó. Si la otra máquina no aparece o se desconecta, se lanza \texttt{ErrorDeRed}.
+\begin{lstlisting}[style=fuente, firstnumber=118]
+    def sincronizar(self, descanso=0.0):
+        """Avanza la conexion y devuelve la lista de palabras que llegaron. Si
+        descanso > 0 y no hay nada, espera a lo mas ese tiempo (segundos)."""
+        if not self.conectada:
+            self._conectar(descanso)
+            if not self.conectada:
+                return []
+        self._transmitir()
+        if self.terminada and not self._rx:
+            return []
+        if descanso:
+            select.select([self._socket], [], [], descanso)
+        try:
+            while True:
+                trozo = self._socket.recv(65536)
+                if not trozo:
+                    self.terminada = True
+                    break
+                self._rx += trozo
+        except (BlockingIOError, InterruptedError):
+            pass
+        except OSError:
+            self.terminada = True
+        n = len(self._rx) // BYTES_POR_PALABRA * BYTES_POR_PALABRA
+        palabras = [int.from_bytes(self._rx[i:i + BYTES_POR_PALABRA], 'big')
+                    for i in range(0, n, BYTES_POR_PALABRA)]
+        del self._rx[:n]
+        return palabras
+\end{lstlisting}
+
+Al cerrar, primero se entrega lo pendiente y se espera a que la otra máquina cierre: cerrar con datos sin leer haría que TCP descartara el último paquete, que es justamente el FIN.
+
+\texttt{Monitor} mira el flujo de palabras, reconoce los paquetes y los cuenta o los describe (opción \texttt{-t}). No interviene en la ejecución.
+
+\subsection{Interfaz gráfica (\texttt{app.py})}
+\begin{itemize}
+  \item \textbf{Conectar con otra maquina} crea la conexión. Se abre de nuevo al cargar un programa y con RESET, y se cierra cuando la máquina se detiene.
+  \item \textbf{Turbo} ejecuta instrucciones durante 30 milisegundos y refresca la ventana una sola vez. Si el programa está esperando a la red, el lote termina antes, para no ocupar el procesador.
+\end{itemize}
+
+% =====================================================================
+\section{Verificación}
+\texttt{./compilar\_y\_probar.sh} compila todo y ejecuta las pruebas de los dos talleres y las del proyecto (sección 7):
+\begin{center}\small
+\begin{tabular}{|l|p{12cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Prueba} & \textbf{Qué comprueba} \\ \hline
+7a & \texttt{core/pruebas\_red.py}: dos máquinas intercambian palabras al azar en los dos sentidos sin perder ninguna ni cambiar el orden; desconexión; espera agotada \\ \hline
+7b & \texttt{pruebas/actores/verificar\_actores.py}: los escenarios, los errores de ejecución y los 27 errores de compilación \\ \hline
+\end{tabular}
+\end{center}
+Como los mensajes de las dos máquinas se intercalan de forma distinta en cada ejecución, 7b no compara con un texto fijo. Comprueba propiedades: que la suma sea 36, que nunca haya dos clientes adentro, que no falte ningún mensaje. Con \texttt{python3 pruebas/actores/verificar\_actores.py 10} cada escenario se repite diez veces.
+
+% =====================================================================
+\section{Límites y cómo extenderlo}
+\paragraph{Límites.} 2 máquinas, 256 actores por máquina (una entrada no se libera cuando el actor se va), 1024 mensajes en espera, 13 palabras de argumentos, 4093 de estado. Son constantes al comienzo de \texttt{actores.asm}; \texttt{MAX\_ESTADO} y \texttt{MAX\_ARGUMENTOS} en \texttt{djl.h} deben coincidir.
+
+\paragraph{Más de dos máquinas.} Los identificadores y el reenvío ya sirven. Habría que cambiar: \texttt{ConexionTCP}, para tener una conexión por cada máquina; el registro \texttt{RED\_ENVIAR}, para decir a cuál; \texttt{act\_validar} y \texttt{act\_entregar}, que suponen el 1 y el 2; y la ficha, que debe pasar a la siguiente máquina y no a ``la otra''.
+
+\paragraph{Una primitiva nueva.} Por ejemplo, \texttt{morir}, para que un actor deje de existir: una palabra en \texttt{lexico.l}; una alternativa de \texttt{sentencia} en \texttt{compilador.y}; en \texttt{semantico.c}, una función que revise que se use dentro de un manejador, como \texttt{migrar}; en \texttt{generador.c}, la llamada a una rutina nueva; y en \texttt{actores.asm}, liberar la entrada y decidir qué pasa con los mensajes que lleguen después, que es la parte difícil.
+
+\end{document}

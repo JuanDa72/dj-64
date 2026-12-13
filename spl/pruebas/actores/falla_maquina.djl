@@ -1,0 +1,7 @@
+// falla_maquina.djl - Error de ejecucion: migrar a una maquina que no existe
+actor A { recibir irse(int m) { migrar(m); } }
+int main() {
+    actor A a = crear A();
+    enviar(a, irse, 3);
+    return 0;
+}

@@ -28,6 +28,13 @@ Programa          ::= Elemento*
 Elemento          ::= DefinicionStruct
                     | Declaracion
                     | Funcion
+                    | DefinicionActor
+
+/* actor (proyecto): parametros de creacion, estado privado y manejadores de
+   mensajes. El estado solo se usa dentro del actor */
+DefinicionActor   ::= 'actor' Identificador ( '(' Parametros? ')' )? '{' ( Declaracion | Manejador )* '}'
+
+Manejador         ::= 'recibir' Identificador '(' Parametros? ')' Bloque
 
 /* registros (tipo abstracto de datos) */
 DefinicionStruct  ::= 'struct' Identificador '{' Campo+ '}' ';'
@@ -48,6 +55,7 @@ Tipo              ::= 'int'
                     | 'char'
                     | 'void'
                     | 'struct' Identificador
+                    | 'actor' Identificador
 
 /* con ';' es un prototipo; con un bloque, la definicion */
 Funcion           ::= Tipo Identificador '(' Parametros? ')' ( Bloque | ';' )
@@ -62,6 +70,9 @@ Bloque            ::= '{' ( Declaracion | Sentencia )* '}'
 Sentencia         ::= Bloque
                     | Asignacion ';'
                     | Llamada ';'
+                    | Creacion ';'
+                    | SentenciaEnviar
+                    | SentenciaMigrar
                     | SentenciaIf
                     | SentenciaWhile
                     | SentenciaDo
@@ -86,10 +97,19 @@ SentenciaPrint    ::= 'print' '(' ( Expresion ( ',' Expresion )* )? ')' ';'
 
 SentenciaRead     ::= 'read' '(' Variable ( ',' Variable )* ')' ';'
 
+/* no espera a que el mensaje se atienda */
+SentenciaEnviar   ::= 'enviar' '(' Expresion ',' Identificador ( ',' Expresion )* ')' ';'
+
+/* solo en un manejador: el actor se muda cuando este termina */
+SentenciaMigrar   ::= 'migrar' '(' Expresion ')' ';'
+
 Asignacion        ::= Variable '=' Expresion
 
 /* expresiones: un nivel por precedencia, de menor a mayor */
-Expresion         ::= Conjuncion ( '||' Conjuncion )*
+Expresion         ::= ( Conjuncion | Creacion ) ( '||' Conjuncion )*
+
+/* crea un actor en la maquina indicada (sin 'en': en esta) y da su referencia */
+Creacion          ::= 'crear' Identificador '(' ( Expresion ( ',' Expresion )* )? ')' ( 'en' Suma )?
 
 Conjuncion        ::= Igualdad ( '&&' Igualdad )*
 
@@ -109,6 +129,8 @@ Primario          ::= ConstanteEntera
                     | ConstanteCadena
                     | 'true'
                     | 'false'
+                    | 'yo'
+                    | 'aqui'
                     | Variable
                     | Llamada
                     | '(' Expresion ')'
@@ -137,6 +159,7 @@ Token             ::= PalabraReservada
 PalabraReservada  ::= 'int' | 'float' | 'bool' | 'char' | 'void' | 'struct' | 'const'
                     | 'if' | 'else' | 'while' | 'do' | 'for' | 'break' | 'continue'
                     | 'return' | 'read' | 'print' | 'true' | 'false'
+                    | 'actor' | 'recibir' | 'crear' | 'en' | 'enviar' | 'migrar' | 'yo' | 'aqui'
 
 /* hasta 31 caracteres; no puede ser una palabra reservada */
 Identificador     ::= Letra ( Letra | Digito )*

@@ -11,7 +11,7 @@
  *
  * El analizador lee el programa YA PREPROCESADO y entrega la secuencia de
  * tokens. Cada token tiene una categoria (centenas) y un codigo:
- *     100 palabra reservada (101-119)    700 operador aritmetico (701-705)
+ *     100 palabra reservada (101-127)    700 operador aritmetico (701-705)
  *     200 identificador                  800 operador relacional (801-806)
  *     300 constante entera               900 operador logico     (901-903)
  *     400 constante real                1000 asignacion          (1001)
@@ -43,6 +43,9 @@
  * del token es el mismo de la tabla de arriba (Bison declara los tokens
  * con esos numeros) y yylval lleva el lexema, la linea y la entrada en la
  * tabla. Las tablas y el resumen se siguen llenando igual.
+ *
+ * PROYECTO (actores): se agregan ocho palabras reservadas (120-127) al
+ * final de la tabla; los demas codigos no cambian.
  * ===================================================================== */
 %{
 #include <stdio.h>
@@ -65,7 +68,8 @@ enum { KW = 100, ID = 200, ENTERO = 300, REAL = 400, CARACTER = 500,
 static const char *RESERVADAS[] = {
     "int", "float", "bool", "char", "void", "struct", "const",
     "if", "else", "while", "do", "for", "break", "continue", "return",
-    "read", "print", "true", "false" };
+    "read", "print", "true", "false",
+    "actor", "recibir", "crear", "en", "enviar", "migrar", "yo", "aqui" };
 static const char *ARITMETICOS[]  = {"+", "-", "*", "/", "%"};
 static const char *RELACIONALES[] = {"==", "!=", "<", "<=", ">", ">="};
 static const char *LOGICOS[]      = {"&&", "||", "!"};
@@ -141,7 +145,7 @@ REAL        {DIGITO}+"."{DIGITO}+{EXPONENTE}?|{DIGITO}+{EXPONENTE}
 ESCAPE      \\[ntr0\\'"]
 CARACTER    \'([^'\\\n]|{ESCAPE})\'
 CADENA      \"([^"\\\n]|{ESCAPE})*\"
-RESERVADA   int|float|bool|char|void|struct|const|if|else|while|do|for|break|continue|return|read|print|true|false
+RESERVADA   int|float|bool|char|void|struct|const|if|else|while|do|for|break|continue|return|read|print|true|false|actor|recibir|crear|en|enviar|migrar|yo|aqui
 
 %%
 [ \t\r]+                    { /* espacios */ }

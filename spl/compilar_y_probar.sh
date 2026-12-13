@@ -21,6 +21,9 @@
 #                       escritorio de euclides.djl; tabla de simbolos;
 #                       errores lexicos, sintacticos y semanticos; gramatica
 #                       E-BNF completa (gramatica/verificar_ebnf.py).
+#   7. Actores (proyecto): red entre dos maquinas (core/pruebas_red.py) y los
+#                       escenarios de pruebas/actores en dos emuladores
+#                       (pruebas/actores/verificar_actores.py).
 # Uso: ./compilar_y_probar.sh   (desde la carpeta spl/ o desde cualquier otra)
 cd "$(dirname "$0")" || exit 1
 PY=${PY:-python3}
@@ -227,6 +230,13 @@ for p in sin_pila local_enorme; do
 	if grep -q "se acabo la pila" $SC/$p.txt; then echo "---------- $p.djl se detiene con el mensaje de falta de pila: OK"
 	else echo "---------- FALLA ($p.djl no informo la falta de pila)"; fallos=$((fallos + 1)); fi
 done
+
+# ---------------------------------------------------------------- 7
+titulo "7a. Red entre dos maquinas DJ-64 (core/pruebas_red.py)"
+$PY ../core/pruebas_red.py; ok $?
+
+titulo "7b. Actores: escenarios en dos maquinas (pruebas/actores/verificar_actores.py)"
+$PY pruebas/actores/verificar_actores.py 2; ok $?
 
 echo
 echo "== Pruebas que fallaron: $fallos"

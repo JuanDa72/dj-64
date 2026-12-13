@@ -1,0 +1,3 @@
+// falla_buzon.djl - Error de ejecucion: mas mensajes de los que se atienden
+actor A { recibir doble() { enviar(yo, doble); enviar(yo, doble); } }
+int main() { enviar(crear A(), doble); return 0; }

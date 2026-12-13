@@ -1,6 +1,8 @@
 """Ventana principal del emulador DJ-64 y su orquestacion."""
 
+import argparse
 import os
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter import font as tkfont
@@ -10,6 +12,7 @@ from dj64.cargador import Cargador, ErrorDeCarga
 from dj64.cpu import CPU
 from dj64.ensamblador import Ensamblador, ErrorDeEnsamblado
 from dj64.isa import MASCARA_DIR, MASCARA_PALABRA
+from dj64.red import PUERTO, ConexionTCP, ErrorDeRed
 
 from .cargador_archivos import leer_secciones_hex, leer_secciones_objeto
 from .formato import clasificar_direccion, formatear_instruccion, formatear_resumen_parada
@@ -61,6 +64,8 @@ class InterfazEmuladorDJ64:
         self._direcciones_codigo = set()
         self._direcciones_datos = set()
         self._salida_mmio = ""
+        self._red_config = None         # (nodo, host, puerto) o None: sin red
+        self._conexion = None
 
         self.estado_var = tk.StringVar(value="SIN PROGRAMA")
         self.ejemplo_var = tk.StringVar(value="")
@@ -68,6 +73,7 @@ class InterfazEmuladorDJ64:
         self.instruccion_var = tk.StringVar(value="IR: 0x0000000000000000")
         self.speed_var = tk.DoubleVar(value=120)
         self.speed_label_var = tk.StringVar(value="120 ms")
+        self.turbo_var = tk.BooleanVar(value=False)
         self.cache_var = tk.StringVar(value="Hits 0  |  Misses 0  |  Hit rate 0.0%")
         self.ram_count_var = tk.StringVar(value="0 palabras activas")
         self.mmio_status_var = tk.StringVar(value="")
@@ -302,6 +308,9 @@ class InterfazEmuladorDJ64:
                   command=self._cambio_velocidad).grid(row=0, column=1, sticky="ew")
         ttk.Label(velocidad, textvariable=self.speed_label_var, foreground=VERDE,
                   font=(self.fuente_mono, 9, "bold")).grid(row=0, column=2, sticky="e", padx=(8, 0))
+        # muchas instrucciones por cuadro, sin listarlas en el log: para programas
+        # largos, como los de actores
+        ttk.Checkbutton(velocidad, text="Turbo", variable=self.turbo_var).grid(row=0, column=3, padx=(8, 0))
 
         ttk.Separator(panel).grid(row=4, column=0, sticky="ew", pady=4)
 
@@ -414,6 +423,9 @@ class InterfazEmuladorDJ64:
                    command=self._simular_tecla).grid(row=0, column=0, sticky="ew", padx=(0, 4))
         ttk.Button(controles_mmio, text="Enviar palabra por red",
                    command=self._enviar_red).grid(row=0, column=1, sticky="ew")
+        self.boton_red = ttk.Button(controles_mmio, text="Conectar con otra maquina",
+                                    command=self._configurar_red)
+        self.boton_red.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(3, 0))
 
         ttk.Label(panel, text="LOG DE EJECUCION", foreground=TEXTO_SUAVE,
                   font=("TkDefaultFont", 8, "bold")).grid(row=4, column=0, sticky="w")
@@ -447,7 +459,8 @@ class InterfazEmuladorDJ64:
             self.pantalla_text.insert("end", texto)
             self.pantalla_text.see("end")
             self.pantalla_text.configure(state="disabled")
-        self._agregar_log(f"MMIO pantalla: {texto!r}")
+        if not self.turbo_var.get():
+            self._agregar_log(f"MMIO pantalla: {texto!r}")
 
     def _agregar_log(self, texto):
         if not hasattr(self, "log_text"):
@@ -535,7 +548,7 @@ class InterfazEmuladorDJ64:
         self.mmio_status_var.set(
             f"Teclado {len(self.perifericos.teclado.cola)}  |  "
             f"Disco ptr {disco.puntero:08X}  R/W {disco.lecturas}/{disco.escrituras}  |  "
-            f"Red RX {len(red.rx)}  TX {len(red.enviados)}"
+            f"Red RX {len(red.rx)}  TX {len(red.enviados)}{self._estado_red()}"
         )
         if self._archivo_cargado:
             if estado["mensaje"]:
@@ -639,6 +652,7 @@ class InterfazEmuladorDJ64:
         self.cpu = nuevo_cpu
         self.cargador = nuevo_cargador
         self.perifericos = nuevos_perifericos
+        self._abrir_red()
         self._archivo_cargado = os.path.abspath(ruta)
         self._pc_inicial = pc_inicial
         self._direcciones_codigo = codigo
@@ -766,15 +780,98 @@ class InterfazEmuladorDJ64:
         except ValueError as error:
             messagebox.showerror("No se pudo enviar por la red", str(error), parent=self.root)
 
+    # ---------------- red entre dos maquinas ----------------
+    def _estado_red(self):
+        if self._red_config is None:
+            return ""
+        c = self._conexion
+        estado = "cerrada" if c is None else "conectada" if c.conectada else "esperando a la otra"
+        return f"  M{self._red_config[0]} {estado}"
+
+    def _configurar_red(self):
+        actual = " ".join(map(str, self._red_config)) if self._red_config else f"1 127.0.0.1 {PUERTO}"
+        texto = simpledialog.askstring(
+            "Red entre dos DJ-64",
+            "Numero de esta maquina (1 o 2), direccion de la maquina 1 y puerto.\n"
+            "La misma direccion y el mismo puerto en las dos. Vacio: sin red.",
+            parent=self.root, initialvalue=actual,
+        )
+        if texto is None:
+            return
+        try:
+            partes = texto.split()
+            if not partes:
+                self.conectar_red(None)
+                return
+            if len(partes) > 3 or partes[0] not in ("1", "2"):
+                raise ValueError("Se espera: maquina (1 o 2), direccion y puerto")
+            self.conectar_red(int(partes[0]), *partes[1:2], **({"puerto": int(partes[2])} if len(partes) == 3 else {}))
+        except (OSError, ValueError) as error:
+            messagebox.showerror("No se pudo abrir la red", str(error), parent=self.root)
+
+    def conectar_red(self, nodo, host="127.0.0.1", puerto=PUERTO):
+        """Une este DJ-64 a otra ventana (o a otro computador). nodo None: sin red.
+        Conviene hacerlo antes de ejecutar: el programa pregunta su numero al empezar."""
+        anterior = self._red_config
+        self._red_config = (nodo, host, puerto) if nodo else None
+        try:
+            self._abrir_red()
+        except OSError:
+            self._red_config = anterior
+            raise
+        self.root.title(f"DJ-64 M{nodo} | Consola de arquitectura" if nodo else "DJ-64 | Consola de arquitectura")
+        self._agregar_log(f"Red: esta es la maquina {nodo} ({host}:{puerto})." if nodo else "Red: desconectada.")
+        self.actualizar_gui()
+
+    def _abrir_red(self):
+        """Conexion nueva segun la configuracion: al configurarla, al cargar y con RESET."""
+        self._cerrar_red()
+        red = self.perifericos.red
+        red.unir(None)
+        red.rx.clear()
+        if self._red_config is not None:
+            nodo, host, puerto = self._red_config
+            self._conexion = ConexionTCP(nodo, host, puerto, paciencia=3600)
+            red.descanso = 0.0          # la ventana no puede quedarse esperando
+            red.unir(self._conexion, self._agregar_log)
+
+    def _cerrar_red(self):
+        if self._conexion is not None:
+            self._conexion.cerrar(0.3)
+            self._conexion = None
+
     def _paso(self):
         if self._archivo_cargado is None or self._ejecutando:
             return
         self._ejecutar_un_paso()
 
+    def _paso_cpu(self):
+        """cpu.paso(), con los errores de red como mensaje de la maquina."""
+        try:
+            resultado = self.cpu.paso()
+        except ErrorDeRed as error:
+            self.cpu.detenida = True
+            self.cpu.mensaje = f"ERROR DE RED: {error}"
+            resultado = None
+        if self.cpu.detenida:
+            self._cerrar_red()          # entrega lo ultimo que se envio
+        return resultado
+
+    def _ejecutar_lote(self, segundos=0.03):
+        """Turbo: ejecuta instrucciones durante un momento y refresca una sola vez."""
+        red = self.perifericos.red
+        red.en_espera = False
+        limite = time.monotonic() + segundos
+        while not self.cpu.detenida and not red.en_espera and time.monotonic() < limite:
+            self._paso_cpu()
+        if self.cpu.detenida:
+            self._agregar_log(self.cpu.mensaje or formatear_resumen_parada(self.cpu.estado()))
+        self.actualizar_gui()
+
     def _ejecutar_un_paso(self):
         if self.cpu.detenida:
             return None
-        resultado = self.cpu.paso()
+        resultado = self._paso_cpu()
         if resultado is not None:
             direccion, mnemonico, _ = resultado
             self._agregar_log(
@@ -802,12 +899,13 @@ class InterfazEmuladorDJ64:
         self._after_id = None
         if not self._ejecutando:
             return
-        resultado = self._ejecutar_un_paso()
-        if self.cpu.detenida or resultado is None:
+        turbo = self.turbo_var.get()
+        resultado = self._ejecutar_lote() if turbo else self._ejecutar_un_paso()
+        if self.cpu.detenida or (resultado is None and not turbo):
             self._ejecutando = False
             self.actualizar_gui()
             return
-        demora = max(10, min(1000, int(self.speed_var.get())))
+        demora = 5 if turbo else max(10, min(1000, int(self.speed_var.get())))
         self._after_id = self.root.after(demora, self._tick_ejecucion)
 
     def _pausar(self, silencioso=False):
@@ -831,16 +929,30 @@ class InterfazEmuladorDJ64:
         self.memoria.cache.reiniciar_estadisticas()
         self.memoria.MAR = 0
         self.memoria.MDR = 0
+        self._abrir_red()
         self._agregar_log(f"CPU reiniciada; PC = 0x{self._pc_inicial:08X}. RAM conservada.")
         self.actualizar_gui()
 
     def _cerrar(self):
         self._pausar(silencioso=True)
+        self._cerrar_red()
         self.root.destroy()
 
 
 def main():
+    a = argparse.ArgumentParser(description="Interfaz grafica del DJ-64.")
+    a.add_argument("archivo", nargs="?", help="programa .hex, .obj, .bin o .asm que se carga al abrir")
+    a.add_argument("--nodo", type=int, choices=(1, 2), help="numero de esta maquina en la red")
+    a.add_argument("--host", default="127.0.0.1", help="direccion donde escucha la maquina 1")
+    a.add_argument("--puerto", type=int, default=PUERTO)
+    op = a.parse_args()
     aplicacion = InterfazEmuladorDJ64()
+    if op.archivo:
+        # la imagen .hex ya trae direcciones absolutas
+        aplicacion.cargar_archivo(op.archivo, 0 if op.archivo.lower().endswith(".hex") else BASE_CODIGO)
+    if op.nodo:
+        aplicacion.conectar_red(op.nodo, op.host, op.puerto)
+        aplicacion.turbo_var.set(True)
     aplicacion.root.mainloop()
 
 

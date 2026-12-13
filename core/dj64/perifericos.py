@@ -17,12 +17,20 @@ Mapa de direcciones reservadas (bus de direcciones de 32 bits):
     0xFFFF0030  RED_ENVIAR           escritura: envia una palabra por el adaptador de red
     0xFFFF0031  RED_RECIBIR          lectura: siguiente palabra recibida (0 si no hay)
     0xFFFF0032  RED_ESTADO           lectura: cuantas palabras recibidas hay esperando
+    0xFFFF0033  RED_NODO             lectura: numero de esta maquina (1 o 2); 0 si no hay red
+    0xFFFF0034  RED_ESPERA           lectura: como RED_ESTADO, pero si no hay palabras la
+                                     maquina descansa un momento por si llega alguna
+
+RED_NODO y RED_ESPERA se agregaron para el proyecto de actores: con ellas el
+mismo programa sabe en cual de las dos maquinas esta y puede esperar un
+mensaje sin ocupar la CPU. La conexion real esta en red.py.
 """
 
 import sys
 from collections import deque
 
 from .isa import MASCARA_PALABRA, MASCARA_DIR, a_signed64
+from .red import ErrorDeRed, Monitor
 
 TECLADO_DATO = 0xFFFF0000
 TECLADO_ESTADO = 0xFFFF0001
@@ -33,12 +41,17 @@ DISCO_DATO = 0xFFFF0021
 RED_ENVIAR = 0xFFFF0030
 RED_RECIBIR = 0xFFFF0031
 RED_ESTADO = 0xFFFF0032
+RED_NODO = 0xFFFF0033
+RED_ESPERA = 0xFFFF0034
+
+DESCANSO = 0.005         # segundos que espera RED_ESPERA si no hay nada
 
 CONSTANTES = {
     'TECLADO_DATO': TECLADO_DATO, 'TECLADO_ESTADO': TECLADO_ESTADO,
     'PANTALLA_CARACTER': PANTALLA_CARACTER, 'PANTALLA_NUMERO': PANTALLA_NUMERO,
     'DISCO_DIRECCION': DISCO_DIRECCION, 'DISCO_DATO': DISCO_DATO,
     'RED_ENVIAR': RED_ENVIAR, 'RED_RECIBIR': RED_RECIBIR, 'RED_ESTADO': RED_ESTADO,
+    'RED_NODO': RED_NODO, 'RED_ESPERA': RED_ESPERA,
 }
 
 
@@ -125,31 +138,67 @@ class Disco:
 class AdaptadorRed:
     """Adaptador de red (NIC) simplificado. `enviados` guarda lo que el
     programa transmite; `inyectar` simula la llegada de datos desde la red.
-    Con bucle_local=True lo enviado vuelve a la cola de recepcion (loopback)."""
+    Con bucle_local=True lo enviado vuelve a la cola de recepcion (loopback).
+    Con `conexion` (red.ConexionTCP) las palabras van y vienen de otra maquina."""
 
     def __init__(self, bucle_local=False):
         self.rx = deque()
         self.enviados = []
         self.bucle_local = bucle_local
+        self.conexion = None
+        self.descanso = DESCANSO            # la GUI lo pone en 0 para no congelarse
+        self.en_espera = False              # el ultimo acceso fue RED_ESPERA sin datos
+        self.monitores = (Monitor('envia'), Monitor('recibe'))
+
+    def unir(self, conexion, avisar=None):
+        """Conecta el adaptador a otra maquina (None: queda sin red)."""
+        self.conexion = conexion
+        self.monitores = (Monitor('envia', avisar), Monitor('recibe', avisar))
 
     def inyectar(self, valores):
         self.rx.extend(int(v) & MASCARA_PALABRA for v in valores)
+
+    def _sincronizar(self, descanso=0.0):
+        if self.conexion is None:
+            return
+        for palabra in self.conexion.sincronizar(0.0 if self.rx else descanso):
+            self.rx.append(palabra)
+            self.monitores[1].ver(palabra)
+        if self.conexion.terminada and not self.rx:
+            raise ErrorDeRed(f"la maquina {3 - self.conexion.nodo} se desconecto")
 
     def _enviar(self, valor):
         self.enviados.append(valor)
         if self.bucle_local:
             self.rx.append(valor)
+        if self.conexion is not None:
+            self.monitores[0].ver(valor)
+            self.conexion.enviar(valor)
 
     def _recibir(self):
+        if not self.rx:
+            self._sincronizar()
         return self.rx.popleft() if self.rx else 0
 
     def _estado(self):
+        self.en_espera = False
+        self._sincronizar()
+        return len(self.rx)
+
+    def _nodo(self):
+        return self.conexion.nodo if self.conexion is not None else 0
+
+    def _esperar(self):
+        self._sincronizar(self.descanso)
+        self.en_espera = not self.rx
         return len(self.rx)
 
     def conectar(self, memoria):
         memoria.mapear(RED_ENVIAR, escritura=self._enviar)
         memoria.mapear(RED_RECIBIR, lectura=self._recibir)
         memoria.mapear(RED_ESTADO, lectura=self._estado)
+        memoria.mapear(RED_NODO, lectura=self._nodo)
+        memoria.mapear(RED_ESPERA, lectura=self._esperar)
 
 
 class Perifericos:

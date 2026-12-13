@@ -1,0 +1,396 @@
+% =====================================================================
+%  ENTREGABLE 03 - Manual de usuario.
+%  Proyecto, tema 2 - Modelos de actores y ambientes moviles: actores en
+%  DJL sobre dos DJ-64 - Lenguajes de programacion (2025966) - Grupo 2
+%  2026-2. Compilar en Overleaf con pdfLaTeX.
+% =====================================================================
+\documentclass[10pt,letterpaper,twoside]{article}
+
+% ---------------------------- Paquetes ------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+\usepackage[letterpaper,top=2.5cm,bottom=2.5cm,inner=2.54cm,outer=2.54cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,babel}
+\usepackage{hyperref}
+
+\raggedbottom
+
+% ---------------------------- Colores -------------------------------
+\definecolor{unalrojo}{RGB}{163,35,58}
+\definecolor{unalverde}{RGB}{79,124,58}
+\definecolor{enlace}{RGB}{0,170,230}
+
+\hypersetup{colorlinks=true, linkcolor=unalrojo, citecolor=blue,
+  urlcolor=enlace, pdftitle={Proyecto - Actores distribuidos y moviles en DJL: manual de usuario}}
+
+% ------------------------ Datos del documento -----------------------
+\newcommand{\tituloCorto}{Actores distribuidos y móviles en DJL}
+\newcommand{\fecha}{diciembre de 2026}  % <-- poner el dia de la entrega
+
+% ----------------------------- Escudo -------------------------------
+% ===================================================================
+%  AQUI SE DEBE CARGAR LA IMAGEN DEL ESCUDO DE LA UNIVERSIDAD.
+%  1. Suba la imagen al proyecto de Overleaf (p. ej. escudo_unal.png).
+%  2. Descomente la linea \includegraphics y borre la linea \rule.
+% ===================================================================
+\newcommand{\escudo}[1]{%
+  % \includegraphics[height=#1]{escudo_unal.png}%
+  \rule{0pt}{#1}% espacio reservado mientras no se carga la imagen
+}
+
+% ------------------------- Titulos (estilo) -------------------------
+\titleformat{\section}{\centering\Large\bfseries}{\thesection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\paragraph}[block]{\normalsize\bfseries\color{unalrojo}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex}{1.5ex}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex}{1ex}
+
+% ---------------------- Encabezados y pies --------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\escudo{1.1em}\ Universidad Nacional de Colombia}
+\fancyhead[RE]{\textit{Lenguajes de programación}}
+\fancyhead[CO]{\textit{\tituloCorto}}
+\fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unalrojo}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}%
+  \fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+
+% ----------------------------- Listas -------------------------------
+\setlist[itemize,1]{label=\textcolor{unalrojo}{\small\textbullet}}
+\setlist[itemize,2]{label=\textcolor{gray}{--}}
+\setlist[enumerate,1]{label=\textcolor{unalrojo}{\bfseries\arabic*.}}
+
+% ----------------------------- Codigo -------------------------------
+\lstset{basicstyle=\ttfamily\small, columns=fixed, basewidth=0.5em, keepspaces=true,
+  tabsize=8, showstringspaces=false, breaklines=true, upquote=true,
+  xleftmargin=1.5em, escapeinside={(*@}{@*)},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\lstdefinestyle{fuente}{basicstyle=\ttfamily\footnotesize, numbers=left,
+  numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2.5em}
+\lstdefinestyle{traza}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{unalverde}, xleftmargin=0pt}
+% Resalta en amarillo lo que escribe el usuario dentro de un listado
+\newcommand{\entrada}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\strut #1}}}
+% Barra invertida en el texto
+\newcommand{\bs}{\textbackslash}
+
+% ----------------------- Pseudocodigo en espanol --------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicprocedure{\textbf{procedimiento}}
+\algrenewcommand\algorithmicreturn{\textbf{retornar}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+
+% ---------------------- Diagramas UML (TikZ) ------------------------
+\tikzset{
+  uml/.style={node distance=0.42cm and 0.9cm, every node/.style={font=\scriptsize}},
+  ini/.style={circle, fill=black, minimum size=7pt, inner sep=0pt},
+  fin/.style={circle, draw=black, line width=0.6pt, minimum size=10pt, inner sep=0pt,
+    path picture={\fill[black] (path picture bounding box.center) circle (2.7pt);}},
+  act/.style={draw=unalrojo, rounded corners=5pt, fill=unalrojo!6, align=center,
+    text width=5.6cm, minimum height=0.6cm, inner sep=3pt},
+  dec/.style={draw=unalrojo, diamond, fill=white, minimum size=0.45cm, inner sep=0pt},
+  err/.style={draw=red!70!black, rounded corners=5pt, fill=red!5, align=center,
+    text width=4.3cm, inner sep=3pt},
+  alt/.style={draw=unalverde, rounded corners=5pt, fill=unalverde!8, align=center,
+    text width=4.3cm, inner sep=3pt},
+  fl/.style={-{Stealth[length=1.8mm]}, thin},
+  gd/.style={font=\scriptsize\itshape, text=black!75, align=center}
+}
+
+% ------------------------------ Autores -----------------------------
+\newcommand{\autor}[2]{\begin{tabular}[t]{c}#1\\[-1pt]
+  {\scriptsize\texttt{\textcolor{unalverde}{#2}}}\end{tabular}}
+
+
+% =====================================================================
+\begin{document}
+\thispagestyle{primera}
+
+% ----------------------------- Portada ------------------------------
+\begin{center}
+\begin{minipage}[c]{0.20\textwidth}
+  \centering\escudo{3.3cm}% <-- AQUI VA EL ESCUDO (ver definicion de \escudo)
+\end{minipage}%
+\begin{minipage}[c]{0.70\textwidth}
+  \centering
+  {\large\bfseries\color{unalrojo} Proyecto, tema 2: Modelos de actores\\ y ambientes móviles}\\[4pt]
+  {\LARGE\bfseries Actores distribuidos y móviles en DJL\\ sobre dos computadores DJ-64\par}\vspace{3pt}
+  {\large Manual de usuario\par}
+\end{minipage}
+
+\vspace{1.4em}
+\autor{Julian David Albarracin Galindo}{jalbarracing@unal.edu.co}\hspace{2em}
+\autor{David Eduardo Calderon Parra}{dcalderonpa@unal.edu.co}\\[10pt]
+\autor{Juan David Cruz Giraldo}{jcruzgi@unal.edu.co}\hspace{1.5em}
+\autor{Daniel Mauricio Marquez Cruz}{damarquezc@unal.edu.co}\hspace{1.5em}
+\autor{Julian Andres Melo Bustos}{jumelob@unal.edu.co}\\[10pt]
+\autor{Gabriel Jeronimo Puentes Umbarila}{gpuentesu@unal.edu.co}\hspace{2em}
+\autor{Jorley Snehider Salas Rocha}{jsalasr@unal.edu.co}
+
+\vspace{1.2em}
+[2025966] Lenguajes de programación\\
+Grupo 2 2026-2\\
+Universidad Nacional de Colombia - Sede Bogotá\\[6pt]
+\textit{Fecha de entrega: \fecha}
+\end{center}
+\vspace{1em}
+
+\begin{center}
+\fcolorbox{unalrojo}{white}{\begin{minipage}{0.9\textwidth}\small
+\textbf{Este manual} explica cómo escribir programas con actores en DJL y cómo ejecutarlos en dos máquinas DJ-64. La construcción interna está en el manual técnico (Entregable 04).
+\end{minipage}}
+\end{center}
+% =====================================================================
+\section{Qué es y para qué sirve}
+DJL, el lenguaje de alto nivel del DJ-64, ahora permite escribir programas con \textbf{actores}: piezas con su propio estado que se comunican por mensajes y que pueden estar en dos máquinas DJ-64 unidas por una red. Un actor puede incluso mudarse de una máquina a la otra mientras el programa corre. Los programas en DJL de los talleres anteriores siguen funcionando igual.
+
+Este manual explica lo nuevo. El resto del lenguaje (tipos, expresiones, funciones, \texttt{print} y \texttt{read}) está en el manual de usuario del Taller 02.
+
+% =====================================================================
+\section{Requisitos}
+Los mismos del Taller 02: un sistema tipo Unix (Linux, macOS o Windows con WSL), \textbf{Bison} 3.6 o posterior, \textbf{Flex}, \textbf{gcc} y \textbf{Python 3}. Para la interfaz gráfica, además, \texttt{tkinter}. En Ubuntu o Debian:
+\begin{lstlisting}
+$ (*@\entrada{sudo apt install bison flex gcc python3 python3-tk}@*)
+\end{lstlisting}
+No hace falta compilar nada a mano: \texttt{spl.sh} lo hace la primera vez. En los ejemplos, lo que escribe el usuario está \entrada{resaltado}. Las órdenes se dan desde la carpeta \texttt{spl/}.
+
+% =====================================================================
+\section{Primer programa}
+Guarde este programa como \texttt{saludo.djl}:
+\begin{lstlisting}[style=fuente]
+// saludo.djl - Primer programa con actores
+actor Portero {
+    int visitas;
+    recibir llamar(actor Visitante quien) {
+        visitas = visitas + 1;
+        print("portero: visita ", visitas, " en la maquina ", aqui, '\n');
+        enviar(quien, pase, visitas);
+    }
+}
+
+actor Visitante(actor Portero p) {
+    actor Portero portero = p;
+    recibir llegar() { enviar(portero, llamar, yo); }
+    recibir pase(int turno) {
+        print("visitante: entro con el turno ", turno, '\n');
+    }
+}
+
+int main() {
+    actor Portero p = crear Portero() en 2;
+    actor Visitante v = crear Visitante(p);
+    enviar(v, llegar);
+    return 0;
+}
+\end{lstlisting}
+
+Para ejecutarlo en dos máquinas a la vez:
+\begin{lstlisting}
+$ (*@\entrada{./spl.sh -r saludo.djl}@*)
+\end{lstlisting}
+Después de los mensajes de cada etapa aparece la pantalla de las dos máquinas. \texttt{M1} y \texttt{M2} dicen cuál escribió cada línea:
+\begin{lstlisting}[style=salida]
+M2 | portero: visita 1 en la maquina 2
+M1 | visitante: entro con el turno 1
+\end{lstlisting}
+
+Lo que pasó:
+\begin{enumerate}
+  \item \texttt{main} corre siempre en la máquina 1. Creó un \texttt{Portero} en la máquina 2 y un \texttt{Visitante} en la 1.
+  \item \texttt{enviar} deja el mensaje y sigue: no espera la respuesta.
+  \item El visitante llamó al portero, que está en la otra máquina, con la misma sentencia que usaría si estuviera en la suya.
+  \item Cuando nadie tuvo más mensajes que atender, el programa terminó solo.
+\end{enumerate}
+
+% =====================================================================
+\section{El lenguaje}
+
+\subsection{Definir un actor}
+\begin{lstlisting}[style=fuente]
+actor Cuenta(int inicial) {        // parametros de creacion: opcionales
+    int saldo = inicial;           // estado: solo lo ve este actor
+    int movimientos;               // sin valor inicial empieza en 0
+
+    recibir consignar(int v) {     // que hacer cuando llega "consignar"
+        saldo = saldo + v;
+        movimientos = movimientos + 1;
+    }
+    recibir consultar(actor Cajero quien) {
+        enviar(quien, informe, saldo);
+    }
+}                                  // sin ; al final
+\end{lstlisting}
+\begin{itemize}
+  \item El \textbf{estado} puede tener variables simples, arreglos, registros y referencias a otros actores. A diferencia de las variables locales de una función, siempre empieza en 0 si no se le da un valor.
+  \item Cada \texttt{recibir} define un \textbf{mensaje} que el actor entiende y lo que hace con él. No devuelve nada: para responder, se envía otro mensaje.
+  \item Los \textbf{parámetros de creación} solo se pueden usar en los valores iniciales del estado.
+  \item Un actor atiende un mensaje a la vez y lo termina antes de empezar el siguiente.
+\end{itemize}
+
+\subsection{Crear actores}
+\begin{lstlisting}[style=fuente]
+actor Cuenta a = crear Cuenta(100);         // en esta maquina
+actor Cuenta b = crear Cuenta(0) en 2;      // en la maquina 2
+actor Cuenta c[4];                          // arreglo de referencias
+c[i] = crear Cuenta(i) en i % 2 + 1;        // la maquina puede ser una expresion
+\end{lstlisting}
+\texttt{actor Cuenta} es un tipo: una \textbf{referencia} a un actor de esa clase. Se puede asignar, comparar con \texttt{==} y \texttt{!=}, guardar en el estado, pasar a una función y enviar en un mensaje. \texttt{print} muestra su identificador, un número único. Una referencia sin asignar vale 0 y no se le puede enviar nada.
+
+\subsection{Enviar mensajes}
+\begin{lstlisting}[style=fuente]
+enviar(a, consignar, 50);          // destino, mensaje, argumentos
+enviar(yo, seguir);                // a si mismo
+\end{lstlisting}
+El compilador revisa que el actor reciba ese mensaje y que los argumentos correspondan. Un argumento puede ser un valor simple, un registro o una referencia a un actor, pero no un arreglo.
+
+\textbf{Orden.} Los mensajes de un actor a otro llegan en el orden en que se enviaron, salvo que el destinatario se esté mudando. Los de actores distintos pueden llegar en cualquier orden.
+
+\subsection{Mudarse}
+\begin{lstlisting}[style=fuente]
+recibir mover(int maquina) {
+    migrar(maquina);               // se va cuando termine este manejador
+    print("sigo en la ", aqui, '\n');      // todavia en la maquina de antes
+}
+\end{lstlisting}
+El actor se muda con su estado y con los mensajes que lo esperaban. Las referencias que otros tengan siguen sirviendo. Solo un actor puede pedir su propia mudanza: para mover a otro hay que enviarle un mensaje que lo haga. Migrar a la máquina donde ya está no tiene efecto.
+
+\subsection{\texttt{yo} y \texttt{aqui}}
+\texttt{yo} es la referencia al propio actor y solo existe dentro de un actor. \texttt{aqui} es el número de la máquina donde se está ejecutando, 1 o 2, y se puede usar en cualquier parte.
+
+\subsection{Lo que un actor no puede hacer}
+\begin{itemize}
+  \item Usar variables globales, ni por medio de una función que las use. Las constantes (\texttt{const} y \texttt{\#define}) sí.
+  \item Leer o cambiar el estado de otro actor.
+  \item Recibir arreglos en un mensaje. Se puede enviar un registro que tenga un arreglo adentro.
+\end{itemize}
+
+% =====================================================================
+\section{Recetas}
+\subsection{Pedir un dato y usar la respuesta}
+Como \texttt{enviar} no espera, la respuesta llega en otro mensaje. Quien pregunta envía \texttt{yo} para que sepan a quién contestar:
+\begin{lstlisting}[style=fuente]
+recibir empezar()        { enviar(cuenta, consultar, yo); }
+recibir informe(int s)   { print("saldo: ", s, '\n'); }
+\end{lstlisting}
+\subsection{Repetir sin acaparar la máquina}
+Mientras un manejador se ejecuta, nadie más avanza en su máquina. Un ciclo largo se reparte en mensajes a sí mismo:
+\begin{lstlisting}[style=fuente]
+recibir contar(int faltan) {
+    if (faltan == 0) { return; }
+    enviar(yo, contar, faltan - 1);
+}
+\end{lstlisting}
+\subsection{Que dos actores no usen algo a la vez}
+Vea \texttt{pruebas/actores/semaforo.djl}: un actor da permisos de a uno y guarda a los demás en una cola.
+
+% =====================================================================
+\section{Ejecutar un programa}
+\begin{center}\small
+\begin{tabular}{|l|p{9.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Orden} & \textbf{Qué hace} \\ \hline
+\texttt{./spl.sh -r prog.djl} & compila y ejecuta en dos máquinas \\ \hline
+\texttt{./spl.sh -r -t prog.djl} & además muestra cada paquete que pasa por la red \\ \hline
+\texttt{./spl.sh -e prog.djl} & en una sola máquina; \texttt{crear \ldots{} en 2} da un error al ejecutar \\ \hline
+\end{tabular}
+\end{center}
+Con \texttt{-o carpeta} se elige dónde quedan los resultados; si no, en \texttt{salidas/}. La pantalla de cada máquina queda en \texttt{prog.m1.txt} y \texttt{prog.m2.txt}. Lo que el programa lee con \texttt{read} en la máquina 1 sale de la entrada estándar; la máquina 2 no tiene teclado:
+\begin{lstlisting}
+$ (*@\entrada{echo 1 | ./spl.sh -r pruebas/actores/semaforo.djl}@*)
+\end{lstlisting}
+
+\subsection{Con la interfaz gráfica}
+Compile primero el programa con \texttt{spl.sh -r} (queda en \texttt{salidas/}) y abra dos terminales en la carpeta \texttt{core/}:
+\begin{lstlisting}
+$ (*@\entrada{python3 run\_gui.py ../spl/salidas/saludo.hex --nodo 1}@*)
+$ (*@\entrada{python3 run\_gui.py ../spl/salidas/saludo.hex --nodo 2}@*)
+\end{lstlisting}
+Pulse \textbf{RUN} en las dos ventanas, en cualquier orden: la primera espera a la otra. También se puede abrir la interfaz sin opciones, cargar el mismo \texttt{.hex} en las dos y usar el botón \textbf{Conectar con otra maquina}, que pide el número de la máquina, la dirección y el puerto. Marque \textbf{Turbo} para que el programa avance rápido; sin él se ejecuta una instrucción a la vez, útil para mirar los registros. Para repetir, pulse \textbf{RESET} en las dos ventanas.
+
+\subsection{En dos computadores}
+Copie el \texttt{.hex} a los dos y use en ambos la dirección del que hará de máquina 1:
+\begin{lstlisting}
+$ (*@\entrada{python3 correr\_dj64.py --nodo 1 --host 192.168.0.10 prog.hex}@*)
+$ (*@\entrada{python3 correr\_dj64.py --nodo 2 --host 192.168.0.10 prog.hex}@*)
+\end{lstlisting}
+El cortafuegos del primero debe permitir el puerto 6464 (se cambia con \texttt{--puerto}). La conexión no tiene clave ni cifrado: úsela solo en una red de confianza. Esta forma de uso no se ha probado entre computadores distintos, solo con las dos máquinas en uno.
+
+% =====================================================================
+\section{Mensajes de error}
+\subsection{Al compilar}
+\begin{longtable}{|p{6.6cm}|p{8.3cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Mensaje} & \textbf{Causa y solución} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Mensaje} & \textbf{Causa y solución} \\ \hline\endhead
+\texttt{un actor no puede usar la variable global 'x'} & Guarde el dato en el estado del actor o envíelo en un mensaje. \\ \hline
+\texttt{un actor no puede llamar a 'f': esa funcion usa la variable global 'x'} & La función \texttt{f}, u otra que ella llama, usa \texttt{x}. Pase el dato como argumento. \\ \hline
+\texttt{el actor 'A' no recibe el mensaje 'm'} & Falta el \texttt{recibir m} en \texttt{A}, o el nombre está mal escrito. \\ \hline
+\texttt{'m' espera n argumento(s) y recibe k} & Los argumentos de \texttt{enviar} o \texttt{crear} no corresponden con la definición. \\ \hline
+\texttt{'m' no puede recibir el arreglo 'v'} & Ponga el arreglo dentro de un \texttt{struct} o envíe los elementos uno por uno. \\ \hline
+\texttt{'p' es un parametro de creacion de 'A': guardelo en una variable de estado} & Los manejadores no ven los parámetros de creación. \\ \hline
+\texttt{'yo' solo puede usarse dentro de un actor} & En \texttt{main} o en una función no hay un actor que sea \texttt{yo}. \\ \hline
+\texttt{'migrar' solo puede usarse dentro de un manejador (recibir)} & Envíele al actor un mensaje que lo haga migrar. \\ \hline
+\texttt{el actor 'A' se usa pero no se define} & Falta la definición, o el nombre está mal escrito. \\ \hline
+\end{longtable}
+
+\subsection{Al ejecutar}
+Aparecen en la pantalla después de \texttt{*** ACTORES:} y detienen las dos máquinas.
+\begin{longtable}{|p{6.6cm}|p{8.3cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Mensaje} & \textbf{Causa y solución} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Mensaje} & \textbf{Causa y solución} \\ \hline\endhead
+\texttt{no existe esa maquina (o no hay red con la otra)} & Se usó un número distinto de 1 y 2, o el programa se ejecutó en una sola máquina (\texttt{-e} en lugar de \texttt{-r}). \\ \hline
+\texttt{mensaje a un actor que no existe (referencia sin crear)} & La referencia nunca se asignó. \\ \hline
+\texttt{buzon lleno (1024 mensajes sin atender)} & Se envían mensajes más rápido de lo que se atienden. \\ \hline
+\texttt{demasiados actores (a lo mas 256)} & Cada máquina guarda hasta 256, contando los que se fueron. \\ \hline
+\texttt{se acabo la pila} & Recursión sin fin o variables locales muy grandes en un manejador. \\ \hline
+\texttt{las dos maquinas no tienen el mismo programa} & Cargue el mismo \texttt{.hex} en las dos. \\ \hline
+\texttt{la otra maquina se detuvo por un error} & La causa está en la pantalla de la otra. \\ \hline
+\end{longtable}
+Si el emulador dice que la otra máquina \texttt{no se conecto} o \texttt{se desconecto}, revise que la otra esté abierta y que las dos usen la misma dirección y el mismo puerto.
+
+% =====================================================================
+\section{Programas de ejemplo}
+Están en \texttt{pruebas/actores/}.
+\begin{center}\small
+\begin{tabular}{|l|p{8.4cm}|l|}\hline
+\rowcolor{unalrojo!15}\textbf{Programa} & \textbf{Qué muestra} & \textbf{Entrada} \\ \hline
+\texttt{anillo.djl} & un testigo que da vueltas; sirve con \texttt{-e} y con \texttt{-r} & --- \\ \hline
+\texttt{celda.djl} & una celda usada desde las dos máquinas & --- \\ \hline
+\texttt{semaforo.djl} & exclusión mutua & \texttt{1} con semáforo, \texttt{0} sin él \\ \hline
+\texttt{celda\_movil.djl} & un actor que va y vuelve & --- \\ \hline
+\texttt{cercania.djl} & cuánta red ahorra migrar & consultas, y \texttt{1} para migrar \\ \hline
+\texttt{estres.djl} & muchos actores que se mudan mientras les escriben & --- \\ \hline
+\texttt{errores\_actores.djl} & los errores de compilación & --- \\ \hline
+\texttt{falla\_*.djl} & los errores de ejecución & --- \\ \hline
+\end{tabular}
+\end{center}
+
+\section{Límites}
+Dos máquinas; 256 actores y 1024 mensajes en espera por máquina; 13 palabras de argumentos por mensaje y 4093 palabras de estado por actor. Los actores no se pueden borrar.
+
+\end{document}
