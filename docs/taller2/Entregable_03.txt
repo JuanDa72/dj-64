@@ -1,0 +1,510 @@
+% =====================================================================
+%  ENTREGABLE 03 - Manual de usuario.
+%  Taller 02 - Analisis sintactico, semantico y generacion de codigo en
+%  YACC: compilador de DJL para el DJ-64 - Lenguajes de programacion
+%  (2025966) - Grupo 2 2026-2. Compilar en Overleaf con pdfLaTeX.
+% =====================================================================
+\documentclass[10pt,letterpaper,twoside]{article}
+
+% ---------------------------- Paquetes ------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+\usepackage[letterpaper,top=2.5cm,bottom=2.5cm,inner=2.54cm,outer=2.54cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,babel}
+\usepackage{hyperref}
+
+\raggedbottom
+
+% ---------------------------- Colores -------------------------------
+\definecolor{unalrojo}{RGB}{163,35,58}
+\definecolor{unalverde}{RGB}{79,124,58}
+\definecolor{enlace}{RGB}{0,170,230}
+
+\hypersetup{colorlinks=true, linkcolor=unalrojo, citecolor=blue,
+  urlcolor=enlace, pdftitle={Taller 02 - Compilador de DJL: manual de usuario}}
+
+% ------------------------ Datos del documento -----------------------
+\newcommand{\tituloCorto}{Compilador de DJL para el DJ-64}
+\newcommand{\fecha}{4 de diciembre de 2026}
+
+% ----------------------------- Escudo -------------------------------
+% ===================================================================
+%  AQUI SE DEBE CARGAR LA IMAGEN DEL ESCUDO DE LA UNIVERSIDAD.
+%  1. Suba la imagen al proyecto de Overleaf (p. ej. escudo_unal.png).
+%  2. Descomente la linea \includegraphics y borre la linea \rule.
+% ===================================================================
+\newcommand{\escudo}[1]{%
+  % \includegraphics[height=#1]{escudo_unal.png}%
+  \rule{0pt}{#1}% espacio reservado mientras no se carga la imagen
+}
+
+% ------------------------- Titulos (estilo) -------------------------
+\titleformat{\section}{\centering\Large\bfseries}{\thesection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\paragraph}[block]{\normalsize\bfseries\color{unalrojo}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex}{1.5ex}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex}{1ex}
+
+% ---------------------- Encabezados y pies --------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\escudo{1.1em}\ Universidad Nacional de Colombia}
+\fancyhead[RE]{\textit{Lenguajes de programación}}
+\fancyhead[CO]{\textit{\tituloCorto}}
+\fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unalrojo}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}%
+  \fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+
+% ----------------------------- Listas -------------------------------
+\setlist[itemize,1]{label=\textcolor{unalrojo}{\small\textbullet}}
+\setlist[itemize,2]{label=\textcolor{gray}{--}}
+\setlist[enumerate,1]{label=\textcolor{unalrojo}{\bfseries\arabic*.}}
+
+% ----------------------------- Codigo -------------------------------
+\lstset{basicstyle=\ttfamily\small, columns=fixed, basewidth=0.5em, keepspaces=true,
+  tabsize=8, showstringspaces=false, breaklines=true, upquote=true,
+  xleftmargin=1.5em, escapeinside={(*@}{@*)},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\lstdefinestyle{fuente}{basicstyle=\ttfamily\footnotesize, numbers=left,
+  numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2.5em}
+\lstdefinestyle{traza}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{unalverde}, xleftmargin=0pt}
+% Resalta en amarillo lo que escribe el usuario dentro de un listado
+\newcommand{\entrada}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\strut #1}}}
+% Barra invertida en el texto
+\newcommand{\bs}{\textbackslash}
+
+% ----------------------- Pseudocodigo en espanol --------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicprocedure{\textbf{procedimiento}}
+\algrenewcommand\algorithmicreturn{\textbf{retornar}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+
+% ---------------------- Diagramas UML (TikZ) ------------------------
+\tikzset{
+  uml/.style={node distance=0.42cm and 0.9cm, every node/.style={font=\scriptsize}},
+  ini/.style={circle, fill=black, minimum size=7pt, inner sep=0pt},
+  fin/.style={circle, draw=black, line width=0.6pt, minimum size=10pt, inner sep=0pt,
+    path picture={\fill[black] (path picture bounding box.center) circle (2.7pt);}},
+  act/.style={draw=unalrojo, rounded corners=5pt, fill=unalrojo!6, align=center,
+    text width=5.6cm, minimum height=0.6cm, inner sep=3pt},
+  dec/.style={draw=unalrojo, diamond, fill=white, minimum size=0.45cm, inner sep=0pt},
+  err/.style={draw=red!70!black, rounded corners=5pt, fill=red!5, align=center,
+    text width=4.3cm, inner sep=3pt},
+  alt/.style={draw=unalverde, rounded corners=5pt, fill=unalverde!8, align=center,
+    text width=4.3cm, inner sep=3pt},
+  fl/.style={-{Stealth[length=1.8mm]}, thin},
+  gd/.style={font=\scriptsize\itshape, text=black!75, align=center}
+}
+
+% ------------------------------ Autores -----------------------------
+\newcommand{\autor}[2]{\begin{tabular}[t]{c}#1\\[-1pt]
+  {\scriptsize\texttt{\textcolor{unalverde}{#2}}}\end{tabular}}
+
+
+% =====================================================================
+\begin{document}
+\thispagestyle{primera}
+
+% ----------------------------- Portada ------------------------------
+\begin{center}
+\begin{minipage}[c]{0.20\textwidth}
+  \centering\escudo{3.3cm}% <-- AQUI VA EL ESCUDO (ver definicion de \escudo)
+\end{minipage}%
+\begin{minipage}[c]{0.70\textwidth}
+  \centering
+  {\large\bfseries\color{unalrojo} Taller 02: Análisis sintáctico, semántico\\ y generación de código en YACC}\\[4pt]
+  {\LARGE\bfseries Compilador de DJL\\ para el DJ-64\par}\vspace{3pt}
+  {\large Manual de usuario\par}
+\end{minipage}
+
+\vspace{1.4em}
+\autor{Julian David Albarracin Galindo}{jalbarracing@unal.edu.co}\hspace{2em}
+\autor{David Eduardo Calderon Parra}{dcalderonpa@unal.edu.co}\\[10pt]
+\autor{Juan David Cruz Giraldo}{jcruzgi@unal.edu.co}\hspace{1.5em}
+\autor{Daniel Mauricio Marquez Cruz}{damarquezc@unal.edu.co}\hspace{1.5em}
+\autor{Julian Andres Melo Bustos}{jumelob@unal.edu.co}\\[10pt]
+\autor{Gabriel Jeronimo Puentes Umbarila}{gpuentesu@unal.edu.co}\hspace{2em}
+\autor{Jorley Snehider Salas Rocha}{jsalasr@unal.edu.co}
+
+\vspace{1.2em}
+[2025966] Lenguajes de programación\\
+Grupo 2 2026-2\\
+Universidad Nacional de Colombia - Sede Bogotá\\[6pt]
+\textit{Fecha de entrega: \fecha}
+\end{center}
+\vspace{1em}
+
+\begin{center}
+\fcolorbox{unalrojo}{white}{\begin{minipage}{0.9\textwidth}\small
+\textbf{Este manual} explica cómo instalar y usar el compilador de DJL y el orquestador \texttt{spl.sh}, describe el lenguaje DJL tal como lo acepta el compilador, y lista los mensajes de error más frecuentes con su solución. El funcionamiento interno está en el manual técnico (Entregable 04).
+\end{minipage}}
+\end{center}
+% =====================================================================
+\section{Qué es y para qué sirve}
+El \textbf{compilador de DJL} traduce un programa escrito en DJL, el lenguaje de alto nivel del DJ-64, a ensamblador del DJ-64. Con el resto del SPL del Taller 01, ese ensamblador se convierte en una imagen de memoria que corre en el emulador. Para el usuario, todo se hace con una sola orden:
+\begin{lstlisting}
+$ (*@\entrada{./spl.sh -e programa.djl}@*)
+\end{lstlisting}
+
+\begin{center}\small
+\begin{tabular}{|l|p{0.66\textwidth}|}
+\hline
+\textbf{Programa} & \textbf{Qué hace} \\ \hline
+\texttt{spl.sh} & Orquestador: preprocesa, compila, ensambla, carga y (con \texttt{-e}) ejecuta un programa \texttt{.djl} o \texttt{.asm}. Si falta un programa del SPL o cambió su fuente, lo compila antes. \\ \hline
+\texttt{compilador} & El compilador de DJL: análisis léxico, sintáctico y semántico, y generación de código. También escribe la prueba de escritorio, la tabla de símbolos y el listado léxico. \\ \hline
+\texttt{correr\_dj64.py} & Ejecuta una imagen de memoria en el emulador del DJ-64. Lo que el programa lee con \texttt{read} sale del teclado o de la entrada estándar. \\ \hline
+\texttt{preprocesador}, \texttt{ensamblador}, \texttt{enlazador}, \texttt{lexico} & Los programas del Taller 01, que siguen funcionando igual (ver su manual de usuario). \\ \hline
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Requisitos e instalación}
+\begin{itemize}
+  \item Un sistema tipo Unix: Linux, macOS o Windows con WSL o MSYS2.
+  \item \textbf{Bison} 3.6 o posterior (usamos la 3.8.2), \textbf{Flex} 2.6 y un compilador de C (\textbf{gcc} o \textbf{clang}).
+  \item \textbf{Python 3}, para ejecutar los programas en el emulador.
+\end{itemize}
+En Ubuntu o Debian se instalan con:
+\begin{lstlisting}
+$ (*@\entrada{sudo apt install bison flex gcc python3}@*)
+\end{lstlisting}
+No hace falta compilar nada a mano: \texttt{spl.sh} compila el compilador la primera vez que se usa y cada vez que cambia una de sus fuentes. Para compilarlo y correr todas las pruebas de los dos talleres:
+\begin{lstlisting}
+$ (*@\entrada{cd Entrega\_Taller02/codigo}@*)
+$ (*@\entrada{./compilar\_y\_probar.sh}@*)
+== Compilando los modulos con flex y gcc
+   ...
+== Compilando el compilador de DJL con bison, flex y gcc
+   compilador.y + lexico.l + semantico.c + generador.c -> ./compilador
+   ...
+== Pruebas que fallaron: 0
+\end{lstlisting}
+O a mano:
+\begin{lstlisting}
+$ (*@\entrada{bison -d -o compilador.tab.c compilador.y}@*)
+$ (*@\entrada{flex -o lexico.yy.c lexico.l}@*)
+$ (*@\entrada{gcc -O2 -DCOMPILADOR -o compilador compilador.tab.c lexico.yy.c semantico.c generador.c}@*)
+\end{lstlisting}
+En los ejemplos de este manual, lo que escribe el usuario está \entrada{resaltado}.
+
+% =====================================================================
+\section{Primer ejemplo completo}
+El programa \texttt{pruebas/compilador/euclides.djl} calcula máximos comunes divisores con el algoritmo de Euclides y lee un par de números del teclado. Aquí la entrada sale del archivo \texttt{euclides.entrada}, que contiene \texttt{1071 462}:
+\begin{lstlisting}
+$ (*@\entrada{./spl.sh -o salidas -e pruebas/compilador/euclides.djl < pruebas/compilador/euclides.entrada}@*)
+== 0a. Preprocesador: pruebas/compilador/euclides.djl -> salidas/euclides.pp.djl
+== 0b. Compilador DJL: salidas/euclides.pp.djl -> salidas/euclides.asm (listado en salidas/euclides.lst)
+compilador: salidas/euclides.pp.djl -> salidas/euclides.asm: 5 funcion(es), 3 variable(s) global(es), 0 errores
+== 1. Preprocesador: salidas/euclides.asm -> salidas/euclides.pp.asm
+== 2. Union: el programa y sus librerias quedaron en salidas/euclides.pp.asm; se quitan .global y .externo
+== 3. Ensamblador: salidas/euclides.pp.asm -> salidas/euclides.obj
+euclides: 1375 palabras de codigo, 282 de datos, 435 reubicables, 0 exportados, 0 referencias externas
+== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/euclides.hex
+Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/euclides.hex
+== 5. DJ-64: se ejecuta salidas/euclides.hex
+Algoritmo de Euclides
+mcd(48, 18) = 6   mcm = 144   -1 * 48 + 3 * 18 = 6
+mcd(1071, 462) = 21   mcm = 23562   -3 * 1071 + 7 * 462 = 21
+...
+mcd(1071, 462) paso a paso:
+  1071 = 2 * 462 + 147
+  462 = 3 * 147 + 21
+  147 = 7 * 21 + 0
+mcd = 21 en 3 divisiones
+[DJ-64] 1657 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 13125
+\end{lstlisting}
+(Se omitieron algunas líneas de las etapas.) Los mensajes de las etapas salen por la salida de errores y la pantalla del DJ-64 por la salida estándar; para ver solo la pantalla, agregue \texttt{2>/dev/null}. Las etapas 0a y 0b son las nuevas del Taller 02; de la 1 a la 5 son las del Taller 01.
+
+% =====================================================================
+\section{El lenguaje DJL}
+
+\subsection{Estructura de un programa}
+Un programa DJL es una secuencia de definiciones de registros, declaraciones de variables globales y funciones, en cualquier orden, con una condición: todo nombre se declara antes de usarse. Debe haber una función \texttt{int main()} o \texttt{void main()}, sin parámetros, que es donde empieza la ejecución.
+\begin{lstlisting}[style=fuente]
+// comentario de una linea
+/* comentario de
+   varias lineas */
+#include "matematicas.djl"         // copia el archivo (una sola vez)
+#define N 10                       // N se reemplaza por 10 en todo el programa
+
+int cuadrado(int x);               // prototipo: permite llamarla antes de definirla
+
+int main() {
+    print("10 al cuadrado es ", cuadrado(N), '\n');
+    return 0;
+}
+
+int cuadrado(int x) {
+    return x * x;
+}
+\end{lstlisting}
+Las directivas \texttt{\#include} y \texttt{\#define} las procesa el preprocesador antes de compilar, y deben ocupar una línea completa.
+
+\subsection{Tipos y valores}
+\begin{center}\small
+\begin{tabular}{|l|p{5.6cm}|p{5.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Tipo} & \textbf{Valores} & \textbf{Literales} \\ \hline
+\texttt{int} & enteros de 64 bits con signo & \texttt{0}, \texttt{42}, \texttt{9000000000} \\ \hline
+\texttt{float} & reales dobles IEEE 754 (unas 16 cifras) & \texttt{3.75}, \texttt{1e10}, \texttt{2.5E-3} (no: \texttt{3.} ni \texttt{.5}) \\ \hline
+\texttt{bool} & \texttt{true} y \texttt{false} & \texttt{true}, \texttt{false} \\ \hline
+\texttt{char} & un carácter & \texttt{'a'}, \texttt{'\bs n'}, \texttt{'\bs t'}, \texttt{'\bs r'}, \texttt{'\bs 0'}, \texttt{'\bs\bs'}, \texttt{'\bs''} \\ \hline
+\texttt{void} & sin valor: solo para funciones que no devuelven nada & --- \\ \hline
+cadenas & solo como argumento de \texttt{print} & \texttt{"hola\bs n"} \\ \hline
+\end{tabular}
+\end{center}
+Un identificador empieza con una letra o \texttt{\_}, sigue con letras, dígitos o \texttt{\_}, tiene a lo más 31 caracteres y no puede ser una palabra reservada.
+
+\subsection{Variables y constantes}
+\begin{lstlisting}[style=fuente]
+int a, b = 2, c = a + b;           // varias variables, con o sin valor inicial
+const float PI = 3.14159265358979; // constante: necesita valor y no se puede cambiar
+\end{lstlisting}
+Las variables declaradas fuera de las funciones son \textbf{globales}; las declaradas dentro de un bloque \texttt{\{\ldots\}} son \textbf{locales} a ese bloque y ocultan a las de afuera con el mismo nombre. Una declaración puede ir en cualquier punto de un bloque. Una variable local sin valor inicial empieza con lo que haya en la memoria; una global empieza en 0.
+
+\subsection{Arreglos}
+\begin{lstlisting}[style=fuente]
+#define N 3
+const int M = 4;
+float m[N][M];                     // N filas de M columnas; el tamano es una constante
+int v[2 * N + 1];                  // o una expresion con constantes
+m[0][3] = 1.5;                     // los indices empiezan en 0
+\end{lstlisting}
+Los tamaños deben ser expresiones enteras que se conozcan al compilar: literales, constantes \texttt{const} y macros \texttt{\#define}, con \texttt{+ - * / \%}. Los índices son enteros y \textbf{no se verifican} al ejecutar: un índice fuera del arreglo lee o escribe otra parte de la memoria. Un arreglo no se asigna completo; se copia elemento por elemento.
+
+\subsection{Registros (\texttt{struct})}
+\begin{lstlisting}[style=fuente]
+struct Punto { float x; float y; };
+struct Triangulo { struct Punto v[3]; char nombre; };
+
+struct Triangulo t;
+struct Punto p, q;
+t.v[0].x = 1.0;                    // campos de campos y arreglos de registros
+p = q;                             // se copia el registro completo
+\end{lstlisting}
+Un registro se puede asignar completo y pasar por valor a una función (la función recibe una copia), pero una función no puede devolver un registro.
+
+\subsection{Expresiones}
+De mayor a menor precedencia:
+\begin{center}\small
+\begin{tabular}{|l|l|p{7.4cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Operadores} & \textbf{Asociatividad} & \textbf{Notas} \\ \hline
+\texttt{-x} \ \texttt{!x} & derecha & cambio de signo y negación lógica \\ \hline
+\texttt{*} \ \texttt{/} \ \texttt{\%} & izquierda & entre enteros, \texttt{/} trunca hacia 0 (\texttt{-7 / 2} es \texttt{-3}) y \texttt{\%} tiene el signo del dividendo; \texttt{\%} solo con enteros \\ \hline
+\texttt{+} \ \texttt{-} & izquierda & si un operando es \texttt{float}, el otro se convierte y el resultado es \texttt{float} \\ \hline
+\texttt{<} \ \texttt{<=} \ \texttt{>} \ \texttt{>=} & --- & dan \texttt{bool}; no se encadenan (\texttt{a < b < c} es un error) \\ \hline
+\texttt{==} \ \texttt{!=} & --- & dan \texttt{bool} \\ \hline
+\texttt{\&\&} & izquierda & y lógico; si el izquierdo es falso, el derecho no se evalúa \\ \hline
+\texttt{||} & izquierda & o lógico; si el izquierdo es verdadero, el derecho no se evalúa \\ \hline
+\end{tabular}
+\end{center}
+En una condición, cualquier valor simple distinto de 0 es verdadero. \texttt{char} y \texttt{bool} se operan como enteros. Al asignar un \texttt{float} a un \texttt{int} el valor se trunca y el compilador da un aviso. Una división entera por 0 detiene el DJ-64.
+
+\subsection{Sentencias}
+\begin{lstlisting}[style=fuente]
+x = expresion;
+f(argumentos);                     // llamada; el valor que devuelva se descarta
+if (condicion) sentencia
+if (condicion) sentencia else sentencia      // el else va con el if mas cercano
+while (condicion) sentencia
+do sentencia while (condicion);
+for (inicio; condicion; paso) sentencia      // las tres partes son opcionales
+break;                             // sale del ciclo mas interno
+continue;                          // pasa a la siguiente vuelta (en for: al paso)
+return;   return expresion;
+{ declaraciones y sentencias }
+;                                  // sentencia vacia
+\end{lstlisting}
+DJL no tiene \texttt{++}, \texttt{+=} ni \texttt{switch}: se escribe \texttt{i = i + 1}.
+
+\subsection{Funciones}
+\begin{lstlisting}[style=fuente]
+float promedio(float v[], int n) { ... }      // arreglo: se recibe por referencia
+void escalar(float m[][4], float k) { ... }   // matriz: todas las dimensiones menos la primera
+int distancia(struct Punto a, struct Punto b) { ... }   // registros: por valor
+\end{lstlisting}
+Los parámetros simples y los registros se pasan por valor: la función trabaja con una copia. Los arreglos se pasan por referencia: la función trabaja sobre el arreglo de quien la llama. Una función devuelve un valor simple o nada (\texttt{void}). La recursión, también la mutua (con un prototipo), funciona: cada llamada tiene su propio marco en la pila, que tiene unas 50\,000 palabras. Si se acaba, el programa se detiene con el mensaje \texttt{error de ejecucion: se acabo la pila}.
+
+\subsection{Entrada y salida}
+\texttt{print(a, b, \ldots)} muestra cada argumento, en orden y \textbf{sin separadores ni salto de línea}: el salto se escribe con \texttt{'\bs n'} o dentro de una cadena. Los \texttt{int} se muestran en decimal, los \texttt{float} con 6 decimales (o los que diga \texttt{-p}), los \texttt{bool} como \texttt{true} o \texttt{false}, y los \texttt{char} como el carácter.
+
+\texttt{read(x, y, \ldots)} lee un valor para cada variable, según su tipo, saltando los espacios y saltos de línea que haya antes:
+\begin{itemize}
+  \item \texttt{int}: \texttt{[+-]dígitos}, como \texttt{-42};
+  \item \texttt{float}: \texttt{[+-]dígitos[.dígitos][e[+-]dígitos]}, como \texttt{3.75}, \texttt{8} o \texttt{1e-3};
+  \item \texttt{char}: el siguiente carácter que no sea un espacio;
+  \item \texttt{bool}: un entero; distinto de 0 es \texttt{true}.
+\end{itemize}
+Por ejemplo, \texttt{promedio.djl} lee cuántas notas hay y luego cada nota:
+\begin{lstlisting}[style=fuente]
+int main() {
+    int n, i;
+    float suma = 0.0;
+    print("cuantas notas? ");
+    read(n);
+    for (i = 0; i < n; i = i + 1) {
+        print("nota ", i + 1, ": ");
+        read(notas[i]);
+        suma = suma + notas[i];
+    }
+    print("promedio = ", suma / n, '\n');
+    return 0;
+}
+\end{lstlisting}
+En la terminal, el emulador espera cada línea que se escribe (aquí con dos decimales, \texttt{-p 2}):
+\begin{lstlisting}
+$ (*@\entrada{./spl.sh -p 2 -e promedio.djl 2>/dev/null}@*)
+cuantas notas? (*@\entrada{3}@*)
+nota 1: (*@\entrada{4.5}@*)
+nota 2: (*@\entrada{3.2}@*)
+nota 3: (*@\entrada{2.8}@*)
+promedio = 3.50
+\end{lstlisting}
+Los datos también pueden venir de un archivo (\texttt{./spl.sh -e promedio.djl < notas.txt}) o de una tubería. Si se acaban, cada lectura da 0.
+
+% =====================================================================
+\section{Uso de \texttt{spl.sh} y del compilador}
+
+\subsection{\texttt{spl.sh}}
+\texttt{./spl.sh [-l LAD] [-o carpeta] [-p decimales] [-e] programa.djl|programa.asm}
+\begin{center}\small
+\begin{tabular}{|l|p{0.7\textwidth}|}\hline
+\rowcolor{unalrojo!15}\textbf{Opción} & \textbf{Efecto} \\ \hline
+\texttt{-l LAD} & dirección de carga en hexadecimal (por omisión \texttt{1000}) \\ \hline
+\texttt{-o carpeta} & carpeta de los resultados (por omisión \texttt{salidas/}) \\ \hline
+\texttt{-p N} & decimales con que \texttt{print} muestra los \texttt{float} (por omisión 6) \\ \hline
+\texttt{-e} & ejecutar el programa en el DJ-64 al final \\ \hline
+\end{tabular}
+\end{center}
+Para un programa \texttt{prog.djl} deja en la carpeta de resultados: \texttt{prog.pp.djl} (preprocesado), \texttt{prog.lst} (listado léxico y tablas de símbolos), \texttt{prog.asm} (el ensamblador generado), \texttt{prog.pp.asm} (con la biblioteca \texttt{djl.asm} y la FPU), \texttt{prog.obj} (el módulo objeto) y \texttt{prog.hex} (la imagen de memoria). Si una etapa falla, \texttt{spl.sh} se detiene con un mensaje y código de salida 1.
+
+\subsection{El compilador}
+\texttt{./compilador programa.djl [-o programa.asm] [-l listado.txt] [-d] [-t] [-p decimales]}
+\begin{center}\small
+\begin{tabular}{|l|p{0.7\textwidth}|}\hline
+\rowcolor{unalrojo!15}\textbf{Opción} & \textbf{Efecto} \\ \hline
+\texttt{-o archivo} & dónde escribir el ensamblador (sin \texttt{-o}, sale por la salida estándar) \\ \hline
+\texttt{-l archivo} & listado: los tokens y las tablas del análisis léxico (como \texttt{./lexico}) y la tabla de símbolos del compilador \\ \hline
+\texttt{-d} & prueba de escritorio del análisis sintáctico, por la salida estándar \\ \hline
+\texttt{-t} & tabla de símbolos del compilador, por la salida estándar \\ \hline
+\texttt{-p N} & decimales de los \texttt{float} en \texttt{print} \\ \hline
+\end{tabular}
+\end{center}
+El compilador lee el programa ya preprocesado; si el programa no usa \texttt{\#include} ni \texttt{\#define}, se le puede dar directamente. Si hay errores, los informa todos, no genera código y termina con código de salida 1.
+
+\paragraph{Tabla de símbolos (\texttt{-t}).} Una fila por cada variable, constante, parámetro y función, con su tipo, su ámbito, el nivel de anidamiento, su dirección (\texttt{g\_nombre} para las globales, \texttt{R6+d} o \texttt{R6-d} para parámetros y locales, \texttt{f\_nombre} y el tamaño del marco para las funciones), la línea de su declaración, cuántas veces se usa y su entrada en la tabla del analizador léxico (\texttt{S1}, \texttt{S2}, \ldots):
+\begin{lstlisting}[style=traza]
+$ (*@\entrada{./compilador -t salidas/compilador/estudiantes.pp.djl -o estudiantes.asm}@*)
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  APROBAR              constante  float                  global           0 g_APROBAR                    7    3 S1
+  2  grupo                variable   struct Estudiante[6]   global           0 g_grupo                     15   16 S6
+  3  ordenar              funcion    void                   global           0 f_ordenar (marco 5)         17    1 S7
+  4  i                    variable   int                    ordenar          1 R6-1                        18   10 S8
+  5  cambio               variable   bool                   ordenar          1 R6-2                        19    3 S9
+  6  tmp                  variable   struct Estudiante      ordenar          1 R6-5                        20    2 S10
+  7  mostrar              funcion    void                   global           0 f_mostrar (marco 0)         35    1 S11
+  ...
+\end{lstlisting}
+
+\paragraph{Prueba de escritorio (\texttt{-d}).} Muestra cada paso del analizador sintáctico LALR(1): el número de paso, la pila de símbolos (con la cima a la derecha; de una pila larga, solo la parte de arriba), el siguiente token (preanálisis; \texttt{-} si no hizo falta leerlo) y la acción: \texttt{desplazar} el token, \texttt{reducir} con una regla, o recuperarse de un error. El último paso es \texttt{aceptar} si el programa es sintácticamente correcto:
+\begin{lstlisting}[style=traza]
+$ (*@\entrada{./compilador -d pruebas/compilador/mcd.djl -o mcd.asm}@*)
+  paso  pila                                      preanalisis     accion
+     1  $                                         -               reducir   elementos -> (vacio)
+     2  $ elementos                               int             desplazar int
+     3  $ elementos int                           -               reducir   tipo -> int
+     4  $ elementos tipo                          mcd             desplazar identificador
+  ...
+   228  $ programa fin del archivo                -               aceptar
+\end{lstlisting}
+
+% =====================================================================
+\section{Mensajes de error}
+Cada error se informa con la línea y la clase (léxico, sintáctico o semántico), y el compilador sigue para encontrar los demás. Al final dice cuántos hubo de cada clase y no genera código. \textbf{Las líneas son las del archivo preprocesado} (\texttt{salidas/prog.pp.djl}): si el programa usa \texttt{\#include}, las líneas del archivo incluido van antes.
+\begin{lstlisting}[style=traza]
+linea 6: error sintactico: se encontro identificador b y se esperaba ";" o un operador
+linea 18: error semantico: no se puede asignar a la constante 'MAXIMO'
+linea 40: aviso: en la inicializacion el valor float se trunca a int
+compilador: prog.pp.djl: 0 error(es) lexico(s), 1 sintactico(s) y 1 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\begin{longtable}{|p{6.3cm}|p{8.6cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Mensaje} & \textbf{Causa y solución} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Mensaje} & \textbf{Causa y solución} \\ \hline\endhead
+\texttt{se encontro X y se esperaba ";" o un operador} & Falta el \texttt{;} al final de la línea \textbf{anterior}: el error se descubre en el primer token de la línea siguiente. \\ \hline
+\texttt{se encontro "+" y se esperaba "=", "[" o "."} & Se escribió \texttt{i++} o \texttt{i += 1}; en DJL es \texttt{i = i + 1}. \\ \hline
+\texttt{se encontro identificador a y se esperaba "("} & Faltan los paréntesis de la condición: \texttt{if (a > b)}. \\ \hline
+\texttt{se encontro "else" y se esperaba una sentencia o una declaracion} & Un \texttt{else} sin su \texttt{if} (por ejemplo, un \texttt{;} de más antes del \texttt{else} cuando el \texttt{if} no tiene llaves). \\ \hline
+\texttt{'x' no esta declarado} & Falta la declaración, está después del uso, o está en otro bloque. \\ \hline
+\texttt{'x' ya esta declarado en este ambito (linea N)} & Dos declaraciones con el mismo nombre en el mismo bloque. \\ \hline
+\texttt{no se puede asignar a la constante 'X'} & \texttt{X} se declaró con \texttt{const}. \\ \hline
+\texttt{'f' espera n argumento(s) y recibe m} & La llamada no tiene el número de argumentos de la declaración. \\ \hline
+\texttt{el indice de un arreglo debe ser entero, no float} & Use una variable \texttt{int} como índice. \\ \hline
+\texttt{'\%' solo se aplica a enteros} & El residuo no está definido para \texttt{float}. \\ \hline
+\texttt{una cadena solo puede usarse dentro de print} & DJL no tiene variables de tipo cadena. \\ \hline
+\texttt{la dimension de un arreglo debe ser una constante entera} & El tamaño usa una variable; use \texttt{\#define} o \texttt{const}. \\ \hline
+\texttt{'break' solo puede usarse dentro de un ciclo} & Un \texttt{break} o \texttt{continue} fuera de \texttt{while}, \texttt{do} o \texttt{for}. \\ \hline
+\texttt{la funcion 'f' debe devolver un valor} & Un \texttt{return;} en una función que no es \texttt{void}. \\ \hline
+\texttt{la funcion 'f' se usa pero no se define} & Hay un prototipo y una llamada, pero falta el cuerpo de la función. \\ \hline
+\texttt{el programa no tiene funcion main()} & Se compiló una biblioteca (como \texttt{matematicas.djl}) en lugar de un programa. \\ \hline
+\texttt{aviso: ... el valor float se trunca a int} & No es un error: se pierde la parte fraccionaria. \\ \hline
+\end{longtable}
+Los errores léxicos tienen los mismos mensajes que en el Taller 01 (ver su manual de usuario). Los programas \texttt{pruebas/compilador/errores\_sintacticos.djl} y \texttt{errores\_semanticos.djl} muestran muchos de estos errores.
+
+% =====================================================================
+\section{Programas de ejemplo}
+\begin{center}\small
+\begin{tabular}{|l|p{0.62\textwidth}|l|}\hline
+\rowcolor{unalrojo!15}\textbf{Programa} & \textbf{Qué hace} & \textbf{Entrada} \\ \hline
+\texttt{euclides.djl} & mcd (iterativo y recursivo), mcm, coeficientes de Bézout y traza de las divisiones & dos enteros \\ \hline
+\texttt{estadistica.djl} & media, varianza, desviación estándar, mediana de 10 reales & 10 reales \\ \hline
+\texttt{matrices.djl} & producto, transpuesta y determinante de matrices de reales & --- \\ \hline
+\texttt{estudiantes.djl} & registros de estudiantes ordenados por nota, promedio y aprobados & 6 líneas \texttt{letra código nota} \\ \hline
+\texttt{primos.djl} & criba de Eratóstenes, primos gemelos, suma de Brun, Goldbach & --- \\ \hline
+\texttt{recursion.djl} & factorial, Fibonacci, Hanói, Ackermann, potencia, quicksort, búsqueda binaria & --- \\ \hline
+\texttt{mcd.djl} & el algoritmo de Euclides mínimo & --- \\ \hline
+\texttt{errores\_*.djl} & programas con errores sintácticos y semánticos & --- \\ \hline
+\end{tabular}
+\end{center}
+Están en \texttt{pruebas/compilador/}, con sus entradas en los archivos \texttt{.entrada}. Por ejemplo: \texttt{./spl.sh -e pruebas/compilador/estadistica.djl < pruebas/compilador/estadistica.entrada}. Los programas DJL del Taller 01 (\texttt{pruebas/djl/heron.djl}, \texttt{matrices.djl} y \texttt{estudiantes.djl}) también se compilan y ejecutan.
+
+% =====================================================================
+\section{Límites}
+\begin{itemize}
+  \item Los enteros tienen 64 bits: un desbordamiento no se detecta (da la vuelta).
+  \item Los índices de los arreglos no se verifican al ejecutar.
+  \item No hay variables de tipo cadena, punteros, memoria dinámica ni \texttt{switch}.
+  \item Una función no puede devolver un arreglo ni un registro.
+  \item Hasta 100 bloques anidados, arreglos de hasta un millón de elementos por dimensión e identificadores de hasta 31 caracteres.
+  \item La pila empieza en la dirección \texttt{0xF000} y crece hacia abajo; una recursión extremadamente profunda (decenas de miles de llamadas anidadas) alcanzaría el programa.
+\end{itemize}
+
+\end{document}

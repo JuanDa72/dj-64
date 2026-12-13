@@ -1,0 +1,1994 @@
+% =====================================================================
+%  ENTREGABLE 04 - Manual tecnico.
+%  Taller 02 - Analisis sintactico, semantico y generacion de codigo en
+%  YACC: compilador de DJL para el DJ-64 - Lenguajes de programacion
+%  (2025966) - Grupo 2 2026-2. Compilar en Overleaf con pdfLaTeX.
+% =====================================================================
+\documentclass[10pt,letterpaper,twoside]{article}
+
+% ---------------------------- Paquetes ------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+\usepackage[letterpaper,top=2.5cm,bottom=2.5cm,inner=2.54cm,outer=2.54cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}   % max width en \includegraphics
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,babel}
+\usepackage{hyperref}
+
+\raggedbottom
+
+% ---------------------------- Colores -------------------------------
+\definecolor{unalrojo}{RGB}{163,35,58}
+\definecolor{unalverde}{RGB}{79,124,58}
+\definecolor{enlace}{RGB}{0,170,230}
+
+\hypersetup{colorlinks=true, linkcolor=unalrojo, citecolor=blue,
+  urlcolor=enlace, pdftitle={Taller 02 - Compilador de DJL: manual tecnico}}
+
+% ------------------------ Datos del documento -----------------------
+\newcommand{\tituloCorto}{Compilador de DJL para el DJ-64}
+\newcommand{\fecha}{4 de diciembre de 2026}
+
+% ----------------------------- Escudo -------------------------------
+% ===================================================================
+%  AQUI SE DEBE CARGAR LA IMAGEN DEL ESCUDO DE LA UNIVERSIDAD.
+%  1. Suba la imagen al proyecto de Overleaf (p. ej. escudo_unal.png).
+%  2. Descomente la linea \includegraphics y borre la linea \rule.
+% ===================================================================
+\newcommand{\escudo}[1]{%
+  % \includegraphics[height=#1]{escudo_unal.png}%
+  \rule{0pt}{#1}% espacio reservado mientras no se carga la imagen
+}
+
+% ------------------------- Titulos (estilo) -------------------------
+\titleformat{\section}{\centering\Large\bfseries}{\thesection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\paragraph}[block]{\normalsize\bfseries\color{unalrojo}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex}{1.5ex}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex}{1ex}
+
+% ---------------------- Encabezados y pies --------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\escudo{1.1em}\ Universidad Nacional de Colombia}
+\fancyhead[RE]{\textit{Lenguajes de programación}}
+\fancyhead[CO]{\textit{\tituloCorto}}
+\fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unalrojo}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}%
+  \fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+
+% ----------------------------- Listas -------------------------------
+\setlist[itemize,1]{label=\textcolor{unalrojo}{\small\textbullet}}
+\setlist[itemize,2]{label=\textcolor{gray}{--}}
+\setlist[enumerate,1]{label=\textcolor{unalrojo}{\bfseries\arabic*.}}
+
+% ----------------------------- Codigo -------------------------------
+\lstset{basicstyle=\ttfamily\small, columns=fixed, basewidth=0.5em, keepspaces=true,
+  tabsize=8, showstringspaces=false, breaklines=true, upquote=true,
+  xleftmargin=1.5em, escapeinside={(*@}{@*)},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\lstdefinestyle{fuente}{basicstyle=\ttfamily\footnotesize, numbers=left,
+  numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2.5em}
+\lstdefinestyle{traza}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{unalverde}, xleftmargin=0pt}
+% Resalta en amarillo lo que escribe el usuario dentro de un listado
+\newcommand{\entrada}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\strut #1}}}
+% Barra invertida en el texto
+\newcommand{\bs}{\textbackslash}
+
+% ----------------------- Pseudocodigo en espanol --------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicprocedure{\textbf{procedimiento}}
+\algrenewcommand\algorithmicreturn{\textbf{retornar}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+
+% ---------------------- Diagramas UML (TikZ) ------------------------
+\tikzset{
+  uml/.style={node distance=0.42cm and 0.9cm, every node/.style={font=\scriptsize}},
+  ini/.style={circle, fill=black, minimum size=7pt, inner sep=0pt},
+  fin/.style={circle, draw=black, line width=0.6pt, minimum size=10pt, inner sep=0pt,
+    path picture={\fill[black] (path picture bounding box.center) circle (2.7pt);}},
+  act/.style={draw=unalrojo, rounded corners=5pt, fill=unalrojo!6, align=center,
+    text width=5.6cm, minimum height=0.6cm, inner sep=3pt},
+  dec/.style={draw=unalrojo, diamond, fill=white, minimum size=0.45cm, inner sep=0pt},
+  err/.style={draw=red!70!black, rounded corners=5pt, fill=red!5, align=center,
+    text width=4.3cm, inner sep=3pt},
+  alt/.style={draw=unalverde, rounded corners=5pt, fill=unalverde!8, align=center,
+    text width=4.3cm, inner sep=3pt},
+  fl/.style={-{Stealth[length=1.8mm]}, thin},
+  gd/.style={font=\scriptsize\itshape, text=black!75, align=center}
+}
+
+% ------------------------------ Autores -----------------------------
+\newcommand{\autor}[2]{\begin{tabular}[t]{c}#1\\[-1pt]
+  {\scriptsize\texttt{\textcolor{unalverde}{#2}}}\end{tabular}}
+
+% ------------------- Diagramas de sintaxis (RR) ---------------------
+% Cada figura toma diagram/<NoTerminal>.png (la carpeta diagram/ del .zip
+% que descarga el Railroad Diagram Generator); si falta, deja un recuadro.
+\newcommand{\figrr}[1]{\includegraphics[scale=0.55, max width=\linewidth, max height=0.42\textheight]{#1}}
+\newcommand{\imagenrr}[1]{%
+  \IfFileExists{diagram/#1.png}{\figrr{diagram/#1.png}}{%
+  \IfFileExists{#1.png}{\figrr{#1.png}}{%
+  \fcolorbox{gray}{gray!5}{\parbox{0.85\linewidth}{\centering\footnotesize\color{gray}%
+    \rule{0pt}{1.6em}Falta la imagen \texttt{diagram/#1.png}: genere los diagramas como dice la sección~\ref{sec:rr}.\rule[-0.9em]{0pt}{0.9em}}}}}}
+\lstdefinestyle{regla}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false, aboveskip=2pt, belowskip=4pt}
+
+
+% =====================================================================
+\begin{document}
+\thispagestyle{primera}
+
+% ----------------------------- Portada ------------------------------
+\begin{center}
+\begin{minipage}[c]{0.20\textwidth}
+  \centering\escudo{3.3cm}% <-- AQUI VA EL ESCUDO (ver definicion de \escudo)
+\end{minipage}%
+\begin{minipage}[c]{0.70\textwidth}
+  \centering
+  {\large\bfseries\color{unalrojo} Taller 02: Análisis sintáctico, semántico\\ y generación de código en YACC}\\[4pt]
+  {\LARGE\bfseries Compilador de DJL\\ para el DJ-64\par}\vspace{3pt}
+  {\large Manual técnico\par}
+\end{minipage}
+
+\vspace{1.4em}
+\autor{Julian David Albarracin Galindo}{jalbarracing@unal.edu.co}\hspace{2em}
+\autor{David Eduardo Calderon Parra}{dcalderonpa@unal.edu.co}\\[10pt]
+\autor{Juan David Cruz Giraldo}{jcruzgi@unal.edu.co}\hspace{1.5em}
+\autor{Daniel Mauricio Marquez Cruz}{damarquezc@unal.edu.co}\hspace{1.5em}
+\autor{Julian Andres Melo Bustos}{jumelob@unal.edu.co}\\[10pt]
+\autor{Gabriel Jeronimo Puentes Umbarila}{gpuentesu@unal.edu.co}\hspace{2em}
+\autor{Jorley Snehider Salas Rocha}{jsalasr@unal.edu.co}
+
+\vspace{1.2em}
+[2025966] Lenguajes de programación\\
+Grupo 2 2026-2\\
+Universidad Nacional de Colombia - Sede Bogotá\\[6pt]
+\textit{Fecha de entrega: \fecha}
+\end{center}
+\vspace{1em}
+
+\begin{center}
+\fcolorbox{unalrojo}{white}{\begin{minipage}{0.9\textwidth}\small
+\textbf{Este manual} documenta cómo está construido el compilador de DJL: la arquitectura y los archivos, la gramática completa en E-BNF con sus 53 diagramas de sintaxis, la especificación en Bison, el analizador léxico, las estructuras de datos, la tabla de símbolos, las acciones semánticas, la generación de código, la biblioteca de tiempo de ejecución, la prueba de escritorio y la verificación. El uso del compilador está en el manual de usuario (Entregable 03); el diseño y la experimentación, en el informe (Entregable 02).
+\end{minipage}}
+\end{center}
+% =====================================================================
+\section{Arquitectura}
+El compilador es un programa de C de cuatro módulos, generado en parte por Bison y Flex, que se agrega al SPL del Taller 01 como una etapa más (Figura~\ref{fig:tuberia}). Lee un programa DJL ya preprocesado y escribe un programa en ensamblador del DJ-64; el resto del SPL lo une con la biblioteca de tiempo de ejecución, lo ensambla, lo carga y lo ejecuta.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.45cm, every node/.style={font=\scriptsize}]
+\tikzset{m/.style={draw=unalrojo, rounded corners=3pt, fill=unalrojo!6, align=center, minimum height=0.9cm, text width=1.9cm},
+         a/.style={draw=gray, fill=gray!8, align=center, text width=1.75cm, minimum height=0.6cm},
+         n/.style={draw=unalverde, fill=unalverde!10, rounded corners=3pt, align=center, text width=2.1cm, minimum height=0.9cm}}
+\node[a] (djl) {prog.djl};
+\node[m, right=of djl] (pre) {preprocesador\\\#include \#define};
+\node[a, right=of pre] (ppdjl) {prog.pp.djl};
+\node[n, right=of ppdjl] (comp) {\textbf{compilador}\\léxico, sintáctico, semántico, generación};
+\node[a, right=of comp] (asm) {prog.asm};
+\node[m, below=0.9cm of asm] (pre2) {preprocesador\\\texttt{-I programas}};
+\node[a, left=of pre2] (ppasm) {prog.pp.asm\\(con djl.asm y fpu.asm)};
+\node[m, left=of ppasm] (ens) {ensamblador};
+\node[a, left=of ens] (obj) {prog.obj};
+\node[m, below=0.9cm of obj] (car) {enlazador \texttt{-x}\\(cargador)};
+\node[a, right=of car] (hex) {prog.hex};
+\node[m, right=of hex] (dj) {DJ-64\\\texttt{correr\_dj64.py}};
+\node[a, right=of dj, text width=1.6cm] (pant) {pantalla y teclado};
+\draw[fl] (djl) -- (pre); \draw[fl] (pre) -- (ppdjl); \draw[fl] (ppdjl) -- (comp); \draw[fl] (comp) -- (asm);
+\draw[fl] (asm) -- (pre2); \draw[fl] (pre2) -- (ppasm); \draw[fl] (ppasm) -- (ens); \draw[fl] (ens) -- (obj);
+\draw[fl] (obj) -- (car); \draw[fl] (car) -- (hex); \draw[fl] (hex) -- (dj); \draw[fl, <->] (dj) -- (pant);
+\end{tikzpicture}
+\caption{El camino de un programa DJL en el SPL. \texttt{spl.sh} ejecuta toda la cadena; en verde, la etapa nueva del Taller 02.}\label{fig:tuberia}
+\end{figure}
+
+Dentro del compilador, el analizador sintáctico de Bison dirige todo (Figura~\ref{fig:modulos}): pide tokens al analizador léxico, y en cada reducción ejecuta la acción semántica de la producción, que es una llamada a \texttt{semantico.c}. Esa función consulta la tabla de símbolos, verifica los tipos y devuelve un nodo del árbol sintáctico. Si al final del programa no hubo errores, \texttt{generador.c} recorre el árbol y escribe el ensamblador. Es un compilador de \textbf{una pasada de análisis y una de generación}: el árbol se construye mientras se analiza y se recorre una sola vez.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=0.55cm and 1.1cm, every node/.style={font=\scriptsize}]
+\tikzset{m/.style={draw=unalrojo, rounded corners=3pt, fill=unalrojo!6, align=center, minimum height=1.0cm, text width=2.6cm},
+         d/.style={draw=unalverde, fill=unalverde!10, align=center, text width=2.4cm, minimum height=0.8cm}}
+\node[m] (lex) {\textbf{lexico.l}\\(modo \texttt{-DCOMPILADOR})\\\texttt{yylex()}};
+\node[m, right=of lex] (sin) {\textbf{compilador.y}\\analizador LALR(1)\\\texttt{yyparse()}};
+\node[m, right=of sin] (sem) {\textbf{semantico.c}\\acciones semánticas};
+\node[d, below=of sem] (ts) {tabla de símbolos\\(pila de ámbitos)};
+\node[d, below=of sin] (arb) {árbol sintáctico\\(\texttt{Nodo})};
+\node[m, below=of arb] (gen) {\textbf{generador.c}\\\texttt{generar()}};
+\node[d, right=of gen] (asm) {prog.asm};
+\node[d, below=of lex] (lst) {listado \texttt{-l},\\traza \texttt{-d}, tabla \texttt{-t}};
+\draw[fl] (lex) -- node[above]{token, \texttt{yylval}} (sin);
+\draw[fl] (sin) -- node[above]{reducción} (sem);
+\draw[fl, <->] (sem) -- (ts);
+\draw[fl] (sem) -- node[above, sloped]{nodos} (arb);
+\draw[fl] (arb) -- node[right]{sin errores} (gen);
+\draw[fl] (gen) -- (asm);
+\draw[fl] (sin) -- (lst);
+\end{tikzpicture}
+\caption{Módulos del compilador y cómo se comunican.}\label{fig:modulos}
+\end{figure}
+
+\subsection{Archivos}
+\begin{center}\footnotesize
+\begin{tabular}{|l|r|p{10.2cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Archivo} & \textbf{Líneas} & \textbf{Contenido} \\ \hline
+\texttt{compilador.y} & 593 & Analizador sintáctico LALR(1) en Bison: tokens, gramática, acciones semánticas, recuperación y mensajes de error, prueba de escritorio y programa principal \\ \hline
+\texttt{lexico.l} & 431 & Analizador léxico del Taller 01; con \texttt{-DCOMPILADOR} entrega los tokens a Bison \\ \hline
+\texttt{semantico.c} & 947 & Tabla de símbolos con ámbitos, tipos, verificaciones semánticas y construcción del árbol \\ \hline
+\texttt{generador.c} & 750 & Generación de código: recorre el árbol y escribe el ensamblador del DJ-64 \\ \hline
+\texttt{djl.h} & 197 & Estructuras compartidas (tipos, símbolos, nodos) y funciones de cada módulo \\ \hline
+\texttt{programas/djl.asm} & 225 & Biblioteca de tiempo de ejecución: entrada y salida de DJL; incluye la FPU \\ \hline
+\texttt{programas/fpu.asm} & 752 & FPU por software de la Tarea 17 (IEEE 754) \\ \hline
+\texttt{gramatica/djl.ebnf} & 190 & Gramática de DJL en E-BNF (W3C), para los diagramas de sintaxis \\ \hline
+\texttt{gramatica/verificar\_ebnf.py} & 31 & Verifica que la E-BNF esté completa \\ \hline
+\texttt{spl.sh} & 136 & Orquestador del SPL; etapas 0a (preprocesador) y 0b (compilador) para \texttt{.djl} \\ \hline
+\texttt{correr\_dj64.py} & 74 & Ejecuta una imagen en el emulador; el teclado lee de la entrada estándar \\ \hline
+\texttt{compilar\_y\_probar.sh} & 233 & Compila todo y ejecuta las pruebas de los dos talleres (sección 6: compilador) \\ \hline
+\texttt{pruebas/compilador/referencia.py} & 234 & Los programas de prueba en Python, para comparar las salidas \\ \hline
+\texttt{pruebas/compilador/*.djl} & 655 & 12 programas de prueba (\texttt{errores\_semanticos}, \texttt{errores\_sintacticos}, \texttt{estadistica}, \texttt{estudiantes}, \texttt{euclides}, \texttt{limites}, \texttt{local\_enorme}, \texttt{matrices}, \texttt{mcd}, \texttt{primos}, \texttt{recursion}, \texttt{sin\_pila}) y sus entradas (\texttt{.entrada}) \\ \hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Compilación}
+\begin{lstlisting}
+bison -d -o compilador.tab.c compilador.y      # compilador.tab.c y compilador.tab.h
+flex -o lexico.yy.c lexico.l                   # el mismo lexico.l del Taller 01
+gcc -Wall -Wextra -O2 -DCOMPILADOR -o compilador \
+    compilador.tab.c lexico.yy.c semantico.c generador.c
+\end{lstlisting}
+\texttt{-DCOMPILADOR} cambia el modo del analizador léxico (sección~\ref{sec:lexico}). El mismo \texttt{lexico.l}, compilado sin esa opción, sigue siendo el programa \texttt{./lexico} del Taller 01. \texttt{spl.sh} compila el compilador cuando no existe o cuando alguna de sus cinco fuentes es más reciente que el ejecutable; \texttt{compilar\_y\_probar.sh} lo compila siempre, con \texttt{bison -Wall} (todos los avisos de Bison). Con Bison 3.8.2, Flex 2.6.4 y gcc 13.3, ni \texttt{bison -Wall} ni \texttt{gcc -Wall -Wextra} dan avisos.
+
+\paragraph{Programa principal.} \texttt{main} (al final de \texttt{compilador.y}) lee las opciones, abre el programa, llama a \texttt{yyparse()} y, si no hubo errores léxicos, sintácticos ni semánticos, llama a \texttt{generar()}. Si hubo errores, informa cuántos de cada clase, no escribe el \texttt{.asm} y termina con código 1 (así \texttt{spl.sh} se detiene). El listado \texttt{-l} se escribe en todo caso, para que se vean los tokens aunque el programa tenga errores.
+
+% =====================================================================
+\section{La gramática}\label{sec:gramatica}
+\subsection{La gramática en E-BNF}
+\texttt{gramatica/djl.ebnf} tiene la gramática de DJL en la notación E-BNF del W3C, que es la que lee el \textit{Railroad Diagram Generator}. Tiene tres niveles, cada uno con su símbolo inicial: el sintáctico (\textit{Programa}, 30 no terminales), el léxico (\textit{TextoFuente}, 18) y el del preprocesador (\textit{Directiva}, 5). La notación: \texttt{A ::= x} define \textit{A}; \texttt{x y} es secuencia, \texttt{x | y} alternativa, \texttt{x?} opcional, \texttt{x*} cero o más veces, \texttt{x+} una o más; los paréntesis agrupan; \texttt{'texto'} y \texttt{"texto"} son terminales literales; \texttt{[a-z]} y \texttt{[\^{}abc]} son clases de caracteres; \texttt{\#xN} es el carácter de código hexadecimal \texttt{N}.
+\begin{lstlisting}[style=fuente]
+/* =====================================================================
+   djl.ebnf - Gramatica independiente del contexto de DJL en E-BNF
+   (notacion W3C, la que lee el Railroad Diagram Generator).
+   Taller 02 - Lenguajes de programacion (2025966) - Grupo 2 2026-2
+   Universidad Nacional de Colombia - Hunza DJ Systems
+
+   Diagramas de sintaxis: abrir https://www.bottlecaps.de/rr/ui, pegar
+   este archivo en la pestana "Edit Grammar" y pulsar "View Diagram".
+
+   Notacion: A ::= x  define A;  x y  secuencia;  x | y  alternativa;
+   x?  opcional;  x*  cero o mas veces;  x+  una o mas veces;  ( )
+   agrupa;  'texto' o "texto"  terminal literal;  [abc] [a-z] [^abc]
+   clase de caracteres;  #xN  caracter de codigo N (hexadecimal).
+
+   Tres niveles, cada uno con su simbolo inicial:
+     1. Programa      sintaxis (analizador sintactico, compilador.y)
+     2. TextoFuente   lexico (analizador lexico, lexico.l)
+     3. Directiva     preprocesador (preprocesador.l), que corre antes
+   La version que se implementa en Bison (compilador.y) es la misma
+   gramatica con las repeticiones escritas como recursion por la
+   izquierda; las dos generan el mismo lenguaje.
+   ===================================================================== */
+
+/* ========================= 1. NIVEL SINTACTICO ========================= */
+
+Programa          ::= Elemento*
+
+Elemento          ::= DefinicionStruct
+                    | Declaracion
+                    | Funcion
+
+/* registros (tipo abstracto de datos) */
+DefinicionStruct  ::= 'struct' Identificador '{' Campo+ '}' ';'
+
+Campo             ::= Tipo Identificador Dimension* ';'
+
+/* variables y constantes, globales o locales */
+Declaracion       ::= 'const'? Tipo Declarador ( ',' Declarador )* ';'
+
+Declarador        ::= Identificador Dimension* ( '=' Expresion )?
+
+/* el tamano es una expresion entera constante: literal, const o #define */
+Dimension         ::= '[' Expresion ']'
+
+Tipo              ::= 'int'
+                    | 'float'
+                    | 'bool'
+                    | 'char'
+                    | 'void'
+                    | 'struct' Identificador
+
+/* con ';' es un prototipo; con un bloque, la definicion */
+Funcion           ::= Tipo Identificador '(' Parametros? ')' ( Bloque | ';' )
+
+Parametros        ::= Parametro ( ',' Parametro )*
+
+/* un arreglo se recibe por referencia: v[] o m[][N] */
+Parametro         ::= Tipo Identificador ( '[' ']' Dimension* )?
+
+Bloque            ::= '{' ( Declaracion | Sentencia )* '}'
+
+Sentencia         ::= Bloque
+                    | Asignacion ';'
+                    | Llamada ';'
+                    | SentenciaIf
+                    | SentenciaWhile
+                    | SentenciaDo
+                    | SentenciaFor
+                    | 'break' ';'
+                    | 'continue' ';'
+                    | 'return' Expresion? ';'
+                    | SentenciaPrint
+                    | SentenciaRead
+                    | ';'
+
+/* el else se asocia con el if mas cercano que no tenga else */
+SentenciaIf       ::= 'if' '(' Expresion ')' Sentencia ( 'else' Sentencia )?
+
+SentenciaWhile    ::= 'while' '(' Expresion ')' Sentencia
+
+SentenciaDo       ::= 'do' Sentencia 'while' '(' Expresion ')' ';'
+
+SentenciaFor      ::= 'for' '(' Asignacion? ';' Expresion? ';' Asignacion? ')' Sentencia
+
+SentenciaPrint    ::= 'print' '(' ( Expresion ( ',' Expresion )* )? ')' ';'
+
+SentenciaRead     ::= 'read' '(' Variable ( ',' Variable )* ')' ';'
+
+Asignacion        ::= Variable '=' Expresion
+
+/* expresiones: un nivel por precedencia, de menor a mayor */
+Expresion         ::= Conjuncion ( '||' Conjuncion )*
+
+Conjuncion        ::= Igualdad ( '&&' Igualdad )*
+
+Igualdad          ::= Relacion ( ( '==' | '!=' ) Relacion )?
+
+Relacion          ::= Suma ( ( '<' | '<=' | '>' | '>=' ) Suma )?
+
+Suma              ::= Termino ( ( '+' | '-' ) Termino )*
+
+Termino           ::= Factor ( ( '*' | '/' | '%' ) Factor )*
+
+Factor            ::= ( '-' | '!' )* Primario
+
+Primario          ::= ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | 'true'
+                    | 'false'
+                    | Variable
+                    | Llamada
+                    | '(' Expresion ')'
+
+Variable          ::= Identificador ( '[' Expresion ']' | '.' Identificador )*
+
+Llamada           ::= Identificador '(' ( Expresion ( ',' Expresion )* )? ')'
+
+/* =========================== 2. NIVEL LEXICO =========================== */
+
+/* el texto que lee el analizador lexico: tokens separados por blancos */
+TextoFuente       ::= ( Blanco | Comentario | Token )*
+
+Token             ::= PalabraReservada
+                    | Identificador
+                    | ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | OperadorAritmetico
+                    | OperadorRelacional
+                    | OperadorLogico
+                    | '='
+                    | Delimitador
+
+PalabraReservada  ::= 'int' | 'float' | 'bool' | 'char' | 'void' | 'struct' | 'const'
+                    | 'if' | 'else' | 'while' | 'do' | 'for' | 'break' | 'continue'
+                    | 'return' | 'read' | 'print' | 'true' | 'false'
+
+/* hasta 31 caracteres; no puede ser una palabra reservada */
+Identificador     ::= Letra ( Letra | Digito )*
+
+Letra             ::= [A-Za-z_]
+
+Digito            ::= [0-9]
+
+/* debe caber en 64 bits con signo */
+ConstanteEntera   ::= Digito+
+
+/* doble IEEE 754: 3.75   1e10   2.5E-3   (no: 3.  .5  1.5e) */
+ConstanteReal     ::= Digito+ ( '.' Digito+ Exponente? | Exponente )
+
+Exponente         ::= [eE] ( '+' | '-' )? Digito+
+
+ConstanteCaracter ::= "'" ( [^#x27#x5C#xA] | Escape ) "'"
+
+ConstanteCadena   ::= '"' ( [^#x22#x5C#xA] | Escape )* '"'
+
+/* \n \t \r \0 \\ \' \" */
+Escape            ::= #x5C [ntr0#x5C#x27#x22]
+
+OperadorAritmetico ::= '+' | '-' | '*' | '/' | '%'
+
+OperadorRelacional ::= '==' | '!=' | '<' | '<=' | '>' | '>='
+
+OperadorLogico    ::= '&&' | '||' | '!'
+
+Delimitador       ::= '(' | ')' | '[' | ']' | '{' | '}' | ';' | ',' | '.'
+
+Blanco            ::= ( #x20 | #x9 | #xD | #xA )+
+
+Comentario        ::= '//' [^#xA]*
+                    | '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'
+
+/* ======================== 3. NIVEL PREPROCESADOR ======================= */
+
+/* una directiva ocupa una linea completa y se procesa antes de compilar */
+Directiva         ::= Espacio* '#' Espacio* ( Inclusion | Definicion )
+
+/* el archivo se busca junto al que lo incluye; cada uno se copia una vez */
+Inclusion         ::= 'include' Espacio* '"' [^#x22#xA]+ '"'
+
+/* cada aparicion de Identificador fuera de cadenas y comentarios se
+   reemplaza por el texto de reemplazo */
+Definicion        ::= 'define' Espacio+ Identificador TextoDeReemplazo
+
+TextoDeReemplazo  ::= [^#xA]*
+
+Espacio           ::= #x20 | #x9
+\end{lstlisting}
+
+
+\subsection{De la E-BNF a Bison}
+Bison solo acepta BNF, así que \texttt{compilador.y} tiene la misma gramática con cuatro transformaciones que no cambian el lenguaje:
+\begin{enumerate}
+  \item cada repetición \texttt{x*} es un no terminal con recursión por la izquierda (\texttt{elementos : \%empty | elementos elemento}); la recursión por la izquierda mantiene la pila de Bison de tamaño constante, por largo que sea el programa;
+  \item cada parte opcional \texttt{x?} es un no terminal \texttt{\_opc} con una alternativa vacía (\texttt{expresion\_opc}, \texttt{argumentos\_opc}, \ldots) o se escribe como dos alternativas;
+  \item los niveles de precedencia de \textit{Expresion} a \textit{Factor} quedan como en la E-BNF, un no terminal por nivel, con recursión por la izquierda para la asociatividad izquierda; las relaciones e igualdades no son asociativas (\texttt{a < b < c} es un error de sintaxis, como en la E-BNF);
+  \item el \textit{else} colgante se resuelve con la precedencia \texttt{SIN\_ELSE} < \texttt{"else"} (sección~\ref{sec:bison}).
+\end{enumerate}
+El nivel léxico de la E-BNF es el que implementan las expresiones regulares de \texttt{lexico.l}, y el del preprocesador, \texttt{preprocesador.l}.
+
+\paragraph{Verificación de la gramática.} \texttt{gramatica/verificar\_ebnf.py} comprueba que la E-BNF esté completa: que cada no terminal usado esté definido, que ninguno esté definido dos veces y que todos se alcancen desde alguno de los tres símbolos iniciales:
+\begin{lstlisting}
+$ (*@\entrada{python3 gramatica/verificar\_ebnf.py}@*)
+djl.ebnf: 53 no terminales, 0 problema(s)
+\end{lstlisting}
+Bison hace la misma verificación sobre \texttt{compilador.y} y además comprueba que la gramática sea LALR(1): 0 conflictos.
+
+% =====================================================================
+\section{Diagramas de sintaxis}\label{sec:diagramas}
+\subsection{Cómo se generan}\label{sec:rr}
+Los 53 diagramas son los que dibuja el \textit{Railroad Diagram Generator} de G. Rademacher a partir de \texttt{djl.ebnf}. Con la versión web:
+\begin{enumerate}
+  \item abrir \url{https://www.bottlecaps.de/rr/ui};
+  \item en la pestaña \textbf{Edit Grammar}, pegar el contenido de \texttt{djl.ebnf} (o cargarlo con el botón para abrir un archivo);
+  \item pulsar \textbf{View Diagram} para verlos;
+  \item en la pestaña \textbf{Options}, escoger \textbf{PNG} como formato de los gráficos;
+  \item volver a \textbf{View Diagram} y pulsar \textbf{Download}: se descarga un \texttt{.zip} con una página HTML y una imagen por no terminal, en la carpeta \texttt{diagram/}.
+\end{enumerate}
+La misma herramienta se puede usar sin conexión con Java 11 o posterior; se descarga de Maven Central (\texttt{de.bottlecaps.rr:rr-webapp}):
+\begin{lstlisting}
+java -jar rr-webapp-2.7.war -noinline -png -noembedded -out:diagramas.zip gramatica/djl.ebnf
+\end{lstlisting}
+Para que aparezcan en este documento, la carpeta \texttt{diagram/} del \texttt{.zip} se sube al proyecto de Overleaf junto al \texttt{.tex}: cada figura de esta sección toma la imagen \texttt{diagram/<NoTerminal>.png}. Mientras falte una imagen, su figura muestra un recuadro en su lugar. Debajo de cada diagrama está la regla E-BNF de la que sale, los no terminales que usa y los que lo usan (con enlaces a sus diagramas).
+
+\paragraph{Cómo se leen.} Cada diagrama se recorre de izquierda a derecha, desde la flecha de entrada hasta la de salida, siguiendo cualquier camino. Un rectángulo con las esquinas redondeadas es un terminal, que debe aparecer tal cual; un rectángulo con las esquinas rectas es un no terminal, que se reemplaza por su propio diagrama. Una bifurcación es una alternativa, un camino que pasa por encima de un elemento lo hace opcional y un camino que vuelve hacia atrás es una repetición.
+
+\subsection{Nivel sintáctico (30 diagramas)}
+
+El símbolo inicial de este nivel es \textit{Programa}.
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Programa          ::= Elemento*
+\end{lstlisting}
+\imagenrr{Programa}
+\caption[Programa]{Diagrama de sintaxis de \textit{Programa}. Usa: \hyperref[rr:Elemento]{\textit{Elemento}}. Lo usan: símbolo inicial.}\label{rr:Programa}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Elemento          ::= DefinicionStruct
+                    | Declaracion
+                    | Funcion
+\end{lstlisting}
+\imagenrr{Elemento}
+\caption[Elemento]{Diagrama de sintaxis de \textit{Elemento}. Usa: \hyperref[rr:DefinicionStruct]{\textit{DefinicionStruct}}, \hyperref[rr:Declaracion]{\textit{Declaracion}}, \hyperref[rr:Funcion]{\textit{Funcion}}. Lo usan: \hyperref[rr:Programa]{\textit{Programa}}.}\label{rr:Elemento}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+DefinicionStruct  ::= 'struct' Identificador '{' Campo+ '}' ';'
+\end{lstlisting}
+\imagenrr{DefinicionStruct}
+\caption[DefinicionStruct]{Diagrama de sintaxis de \textit{DefinicionStruct}. Usa: \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Campo]{\textit{Campo}}. Lo usan: \hyperref[rr:Elemento]{\textit{Elemento}}.}\label{rr:DefinicionStruct}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Campo             ::= Tipo Identificador Dimension* ';'
+\end{lstlisting}
+\imagenrr{Campo}
+\caption[Campo]{Diagrama de sintaxis de \textit{Campo}. Usa: \hyperref[rr:Tipo]{\textit{Tipo}}, \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Dimension]{\textit{Dimension}}. Lo usan: \hyperref[rr:DefinicionStruct]{\textit{DefinicionStruct}}.}\label{rr:Campo}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Declaracion       ::= 'const'? Tipo Declarador ( ',' Declarador )* ';'
+\end{lstlisting}
+\imagenrr{Declaracion}
+\caption[Declaracion]{Diagrama de sintaxis de \textit{Declaracion}. Usa: \hyperref[rr:Tipo]{\textit{Tipo}}, \hyperref[rr:Declarador]{\textit{Declarador}}. Lo usan: \hyperref[rr:Elemento]{\textit{Elemento}}, \hyperref[rr:Bloque]{\textit{Bloque}}.}\label{rr:Declaracion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Declarador        ::= Identificador Dimension* ( '=' Expresion )?
+\end{lstlisting}
+\imagenrr{Declarador}
+\caption[Declarador]{Diagrama de sintaxis de \textit{Declarador}. Usa: \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Dimension]{\textit{Dimension}}, \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Declaracion]{\textit{Declaracion}}.}\label{rr:Declarador}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Dimension         ::= '[' Expresion ']'
+\end{lstlisting}
+\imagenrr{Dimension}
+\caption[Dimension]{Diagrama de sintaxis de \textit{Dimension}. Usa: \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Campo]{\textit{Campo}}, \hyperref[rr:Declarador]{\textit{Declarador}}, \hyperref[rr:Parametro]{\textit{Parametro}}.}\label{rr:Dimension}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Tipo              ::= 'int'
+                    | 'float'
+                    | 'bool'
+                    | 'char'
+                    | 'void'
+                    | 'struct' Identificador
+\end{lstlisting}
+\imagenrr{Tipo}
+\caption[Tipo]{Diagrama de sintaxis de \textit{Tipo}. Usa: \hyperref[rr:Identificador]{\textit{Identificador}}. Lo usan: \hyperref[rr:Campo]{\textit{Campo}}, \hyperref[rr:Declaracion]{\textit{Declaracion}}, \hyperref[rr:Funcion]{\textit{Funcion}}, \hyperref[rr:Parametro]{\textit{Parametro}}.}\label{rr:Tipo}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Funcion           ::= Tipo Identificador '(' Parametros? ')' ( Bloque | ';' )
+\end{lstlisting}
+\imagenrr{Funcion}
+\caption[Funcion]{Diagrama de sintaxis de \textit{Funcion}. Usa: \hyperref[rr:Tipo]{\textit{Tipo}}, \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Parametros]{\textit{Parametros}}, \hyperref[rr:Bloque]{\textit{Bloque}}. Lo usan: \hyperref[rr:Elemento]{\textit{Elemento}}.}\label{rr:Funcion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Parametros        ::= Parametro ( ',' Parametro )*
+\end{lstlisting}
+\imagenrr{Parametros}
+\caption[Parametros]{Diagrama de sintaxis de \textit{Parametros}. Usa: \hyperref[rr:Parametro]{\textit{Parametro}}. Lo usan: \hyperref[rr:Funcion]{\textit{Funcion}}.}\label{rr:Parametros}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Parametro         ::= Tipo Identificador ( '[' ']' Dimension* )?
+\end{lstlisting}
+\imagenrr{Parametro}
+\caption[Parametro]{Diagrama de sintaxis de \textit{Parametro}. Usa: \hyperref[rr:Tipo]{\textit{Tipo}}, \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Dimension]{\textit{Dimension}}. Lo usan: \hyperref[rr:Parametros]{\textit{Parametros}}.}\label{rr:Parametro}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Bloque            ::= '{' ( Declaracion | Sentencia )* '}'
+\end{lstlisting}
+\imagenrr{Bloque}
+\caption[Bloque]{Diagrama de sintaxis de \textit{Bloque}. Usa: \hyperref[rr:Declaracion]{\textit{Declaracion}}, \hyperref[rr:Sentencia]{\textit{Sentencia}}. Lo usan: \hyperref[rr:Funcion]{\textit{Funcion}}, \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:Bloque}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Sentencia         ::= Bloque
+                    | Asignacion ';'
+                    | Llamada ';'
+                    | SentenciaIf
+                    | SentenciaWhile
+                    | SentenciaDo
+                    | SentenciaFor
+                    | 'break' ';'
+                    | 'continue' ';'
+                    | 'return' Expresion? ';'
+                    | SentenciaPrint
+                    | SentenciaRead
+                    | ';'
+\end{lstlisting}
+\imagenrr{Sentencia}
+\caption[Sentencia]{Diagrama de sintaxis de \textit{Sentencia}. Usa: \hyperref[rr:Bloque]{\textit{Bloque}}, \hyperref[rr:Asignacion]{\textit{Asignacion}}, \hyperref[rr:Llamada]{\textit{Llamada}}, \hyperref[rr:SentenciaIf]{\textit{SentenciaIf}}, \hyperref[rr:SentenciaWhile]{\textit{SentenciaWhile}}, \hyperref[rr:SentenciaDo]{\textit{SentenciaDo}}, \hyperref[rr:SentenciaFor]{\textit{SentenciaFor}}, \hyperref[rr:Expresion]{\textit{Expresion}}, \hyperref[rr:SentenciaPrint]{\textit{SentenciaPrint}}, \hyperref[rr:SentenciaRead]{\textit{SentenciaRead}}. Lo usan: \hyperref[rr:Bloque]{\textit{Bloque}}, \hyperref[rr:SentenciaIf]{\textit{SentenciaIf}}, \hyperref[rr:SentenciaWhile]{\textit{SentenciaWhile}}, \hyperref[rr:SentenciaDo]{\textit{SentenciaDo}}, \hyperref[rr:SentenciaFor]{\textit{SentenciaFor}}.}\label{rr:Sentencia}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+SentenciaIf       ::= 'if' '(' Expresion ')' Sentencia ( 'else' Sentencia )?
+\end{lstlisting}
+\imagenrr{SentenciaIf}
+\caption[SentenciaIf]{Diagrama de sintaxis de \textit{SentenciaIf}. Usa: \hyperref[rr:Expresion]{\textit{Expresion}}, \hyperref[rr:Sentencia]{\textit{Sentencia}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:SentenciaIf}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+SentenciaWhile    ::= 'while' '(' Expresion ')' Sentencia
+\end{lstlisting}
+\imagenrr{SentenciaWhile}
+\caption[SentenciaWhile]{Diagrama de sintaxis de \textit{SentenciaWhile}. Usa: \hyperref[rr:Expresion]{\textit{Expresion}}, \hyperref[rr:Sentencia]{\textit{Sentencia}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:SentenciaWhile}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+SentenciaDo       ::= 'do' Sentencia 'while' '(' Expresion ')' ';'
+\end{lstlisting}
+\imagenrr{SentenciaDo}
+\caption[SentenciaDo]{Diagrama de sintaxis de \textit{SentenciaDo}. Usa: \hyperref[rr:Sentencia]{\textit{Sentencia}}, \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:SentenciaDo}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+SentenciaFor      ::= 'for' '(' Asignacion? ';' Expresion? ';' Asignacion? ')' Sentencia
+\end{lstlisting}
+\imagenrr{SentenciaFor}
+\caption[SentenciaFor]{Diagrama de sintaxis de \textit{SentenciaFor}. Usa: \hyperref[rr:Asignacion]{\textit{Asignacion}}, \hyperref[rr:Expresion]{\textit{Expresion}}, \hyperref[rr:Sentencia]{\textit{Sentencia}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:SentenciaFor}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+SentenciaPrint    ::= 'print' '(' ( Expresion ( ',' Expresion )* )? ')' ';'
+\end{lstlisting}
+\imagenrr{SentenciaPrint}
+\caption[SentenciaPrint]{Diagrama de sintaxis de \textit{SentenciaPrint}. Usa: \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:SentenciaPrint}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+SentenciaRead     ::= 'read' '(' Variable ( ',' Variable )* ')' ';'
+\end{lstlisting}
+\imagenrr{SentenciaRead}
+\caption[SentenciaRead]{Diagrama de sintaxis de \textit{SentenciaRead}. Usa: \hyperref[rr:Variable]{\textit{Variable}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}.}\label{rr:SentenciaRead}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Asignacion        ::= Variable '=' Expresion
+\end{lstlisting}
+\imagenrr{Asignacion}
+\caption[Asignacion]{Diagrama de sintaxis de \textit{Asignacion}. Usa: \hyperref[rr:Variable]{\textit{Variable}}, \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}, \hyperref[rr:SentenciaFor]{\textit{SentenciaFor}}.}\label{rr:Asignacion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Expresion         ::= Conjuncion ( '||' Conjuncion )*
+\end{lstlisting}
+\imagenrr{Expresion}
+\caption[Expresion]{Diagrama de sintaxis de \textit{Expresion}. Usa: \hyperref[rr:Conjuncion]{\textit{Conjuncion}}. Lo usan: \hyperref[rr:Declarador]{\textit{Declarador}}, \hyperref[rr:Dimension]{\textit{Dimension}}, \hyperref[rr:Sentencia]{\textit{Sentencia}}, \hyperref[rr:SentenciaIf]{\textit{SentenciaIf}}, \hyperref[rr:SentenciaWhile]{\textit{SentenciaWhile}}, \hyperref[rr:SentenciaDo]{\textit{SentenciaDo}}, \hyperref[rr:SentenciaFor]{\textit{SentenciaFor}}, \hyperref[rr:SentenciaPrint]{\textit{SentenciaPrint}}, \hyperref[rr:Asignacion]{\textit{Asignacion}}, \hyperref[rr:Primario]{\textit{Primario}}, \hyperref[rr:Variable]{\textit{Variable}}, \hyperref[rr:Llamada]{\textit{Llamada}}.}\label{rr:Expresion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Conjuncion        ::= Igualdad ( '&&' Igualdad )*
+\end{lstlisting}
+\imagenrr{Conjuncion}
+\caption[Conjuncion]{Diagrama de sintaxis de \textit{Conjuncion}. Usa: \hyperref[rr:Igualdad]{\textit{Igualdad}}. Lo usan: \hyperref[rr:Expresion]{\textit{Expresion}}.}\label{rr:Conjuncion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Igualdad          ::= Relacion ( ( '==' | '!=' ) Relacion )?
+\end{lstlisting}
+\imagenrr{Igualdad}
+\caption[Igualdad]{Diagrama de sintaxis de \textit{Igualdad}. Usa: \hyperref[rr:Relacion]{\textit{Relacion}}. Lo usan: \hyperref[rr:Conjuncion]{\textit{Conjuncion}}.}\label{rr:Igualdad}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Relacion          ::= Suma ( ( '<' | '<=' | '>' | '>=' ) Suma )?
+\end{lstlisting}
+\imagenrr{Relacion}
+\caption[Relacion]{Diagrama de sintaxis de \textit{Relacion}. Usa: \hyperref[rr:Suma]{\textit{Suma}}. Lo usan: \hyperref[rr:Igualdad]{\textit{Igualdad}}.}\label{rr:Relacion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Suma              ::= Termino ( ( '+' | '-' ) Termino )*
+\end{lstlisting}
+\imagenrr{Suma}
+\caption[Suma]{Diagrama de sintaxis de \textit{Suma}. Usa: \hyperref[rr:Termino]{\textit{Termino}}. Lo usan: \hyperref[rr:Relacion]{\textit{Relacion}}.}\label{rr:Suma}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Termino           ::= Factor ( ( '*' | '/' | '%' ) Factor )*
+\end{lstlisting}
+\imagenrr{Termino}
+\caption[Termino]{Diagrama de sintaxis de \textit{Termino}. Usa: \hyperref[rr:Factor]{\textit{Factor}}. Lo usan: \hyperref[rr:Suma]{\textit{Suma}}.}\label{rr:Termino}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Factor            ::= ( '-' | '!' )* Primario
+\end{lstlisting}
+\imagenrr{Factor}
+\caption[Factor]{Diagrama de sintaxis de \textit{Factor}. Usa: \hyperref[rr:Primario]{\textit{Primario}}. Lo usan: \hyperref[rr:Termino]{\textit{Termino}}.}\label{rr:Factor}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Primario          ::= ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | 'true'
+                    | 'false'
+                    | Variable
+                    | Llamada
+                    | '(' Expresion ')'
+\end{lstlisting}
+\imagenrr{Primario}
+\caption[Primario]{Diagrama de sintaxis de \textit{Primario}. Usa: \hyperref[rr:ConstanteEntera]{\textit{ConstanteEntera}}, \hyperref[rr:ConstanteReal]{\textit{ConstanteReal}}, \hyperref[rr:ConstanteCaracter]{\textit{ConstanteCaracter}}, \hyperref[rr:ConstanteCadena]{\textit{ConstanteCadena}}, \hyperref[rr:Variable]{\textit{Variable}}, \hyperref[rr:Llamada]{\textit{Llamada}}, \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Factor]{\textit{Factor}}.}\label{rr:Primario}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Variable          ::= Identificador ( '[' Expresion ']' | '.' Identificador )*
+\end{lstlisting}
+\imagenrr{Variable}
+\caption[Variable]{Diagrama de sintaxis de \textit{Variable}. Usa: \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:SentenciaRead]{\textit{SentenciaRead}}, \hyperref[rr:Asignacion]{\textit{Asignacion}}, \hyperref[rr:Primario]{\textit{Primario}}.}\label{rr:Variable}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Llamada           ::= Identificador '(' ( Expresion ( ',' Expresion )* )? ')'
+\end{lstlisting}
+\imagenrr{Llamada}
+\caption[Llamada]{Diagrama de sintaxis de \textit{Llamada}. Usa: \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:Expresion]{\textit{Expresion}}. Lo usan: \hyperref[rr:Sentencia]{\textit{Sentencia}}, \hyperref[rr:Primario]{\textit{Primario}}.}\label{rr:Llamada}
+\end{figure}
+
+\subsection{Nivel léxico (18 diagramas)}
+
+El símbolo inicial de este nivel es \textit{TextoFuente}.
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+TextoFuente       ::= ( Blanco | Comentario | Token )*
+\end{lstlisting}
+\imagenrr{TextoFuente}
+\caption[TextoFuente]{Diagrama de sintaxis de \textit{TextoFuente}. Usa: \hyperref[rr:Blanco]{\textit{Blanco}}, \hyperref[rr:Comentario]{\textit{Comentario}}, \hyperref[rr:Token]{\textit{Token}}. Lo usan: símbolo inicial.}\label{rr:TextoFuente}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Token             ::= PalabraReservada
+                    | Identificador
+                    | ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | OperadorAritmetico
+                    | OperadorRelacional
+                    | OperadorLogico
+                    | '='
+                    | Delimitador
+\end{lstlisting}
+\imagenrr{Token}
+\caption[Token]{Diagrama de sintaxis de \textit{Token}. Usa: \hyperref[rr:PalabraReservada]{\textit{PalabraReservada}}, \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:ConstanteEntera]{\textit{ConstanteEntera}}, \hyperref[rr:ConstanteReal]{\textit{ConstanteReal}}, \hyperref[rr:ConstanteCaracter]{\textit{ConstanteCaracter}}, \hyperref[rr:ConstanteCadena]{\textit{ConstanteCadena}}, \hyperref[rr:OperadorAritmetico]{\textit{OperadorAritmetico}}, \hyperref[rr:OperadorRelacional]{\textit{OperadorRelacional}}, \hyperref[rr:OperadorLogico]{\textit{OperadorLogico}}, \hyperref[rr:Delimitador]{\textit{Delimitador}}. Lo usan: \hyperref[rr:TextoFuente]{\textit{TextoFuente}}.}\label{rr:Token}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+PalabraReservada  ::= 'int' | 'float' | 'bool' | 'char' | 'void' | 'struct' | 'const'
+                    | 'if' | 'else' | 'while' | 'do' | 'for' | 'break' | 'continue'
+                    | 'return' | 'read' | 'print' | 'true' | 'false'
+\end{lstlisting}
+\imagenrr{PalabraReservada}
+\caption[PalabraReservada]{Diagrama de sintaxis de \textit{PalabraReservada}. Usa: ---. Lo usan: \hyperref[rr:Token]{\textit{Token}}.}\label{rr:PalabraReservada}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Identificador     ::= Letra ( Letra | Digito )*
+\end{lstlisting}
+\imagenrr{Identificador}
+\caption[Identificador]{Diagrama de sintaxis de \textit{Identificador}. Usa: \hyperref[rr:Letra]{\textit{Letra}}, \hyperref[rr:Digito]{\textit{Digito}}. Lo usan: \hyperref[rr:DefinicionStruct]{\textit{DefinicionStruct}}, \hyperref[rr:Campo]{\textit{Campo}}, \hyperref[rr:Declarador]{\textit{Declarador}}, \hyperref[rr:Tipo]{\textit{Tipo}}, \hyperref[rr:Funcion]{\textit{Funcion}}, \hyperref[rr:Parametro]{\textit{Parametro}}, \hyperref[rr:Variable]{\textit{Variable}}, \hyperref[rr:Llamada]{\textit{Llamada}}, \hyperref[rr:Token]{\textit{Token}}, \hyperref[rr:Definicion]{\textit{Definicion}}.}\label{rr:Identificador}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Letra             ::= [A-Za-z_]
+\end{lstlisting}
+\imagenrr{Letra}
+\caption[Letra]{Diagrama de sintaxis de \textit{Letra}. Usa: ---. Lo usan: \hyperref[rr:Identificador]{\textit{Identificador}}.}\label{rr:Letra}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Digito            ::= [0-9]
+\end{lstlisting}
+\imagenrr{Digito}
+\caption[Digito]{Diagrama de sintaxis de \textit{Digito}. Usa: ---. Lo usan: \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:ConstanteEntera]{\textit{ConstanteEntera}}, \hyperref[rr:ConstanteReal]{\textit{ConstanteReal}}, \hyperref[rr:Exponente]{\textit{Exponente}}.}\label{rr:Digito}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+ConstanteEntera   ::= Digito+
+\end{lstlisting}
+\imagenrr{ConstanteEntera}
+\caption[ConstanteEntera]{Diagrama de sintaxis de \textit{ConstanteEntera}. Usa: \hyperref[rr:Digito]{\textit{Digito}}. Lo usan: \hyperref[rr:Primario]{\textit{Primario}}, \hyperref[rr:Token]{\textit{Token}}.}\label{rr:ConstanteEntera}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+ConstanteReal     ::= Digito+ ( '.' Digito+ Exponente? | Exponente )
+\end{lstlisting}
+\imagenrr{ConstanteReal}
+\caption[ConstanteReal]{Diagrama de sintaxis de \textit{ConstanteReal}. Usa: \hyperref[rr:Digito]{\textit{Digito}}, \hyperref[rr:Exponente]{\textit{Exponente}}. Lo usan: \hyperref[rr:Primario]{\textit{Primario}}, \hyperref[rr:Token]{\textit{Token}}.}\label{rr:ConstanteReal}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Exponente         ::= [eE] ( '+' | '-' )? Digito+
+\end{lstlisting}
+\imagenrr{Exponente}
+\caption[Exponente]{Diagrama de sintaxis de \textit{Exponente}. Usa: \hyperref[rr:Digito]{\textit{Digito}}. Lo usan: \hyperref[rr:ConstanteReal]{\textit{ConstanteReal}}.}\label{rr:Exponente}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+ConstanteCaracter ::= "'" ( [^#x27#x5C#xA] | Escape ) "'"
+\end{lstlisting}
+\imagenrr{ConstanteCaracter}
+\caption[ConstanteCaracter]{Diagrama de sintaxis de \textit{ConstanteCaracter}. Usa: \hyperref[rr:Escape]{\textit{Escape}}. Lo usan: \hyperref[rr:Primario]{\textit{Primario}}, \hyperref[rr:Token]{\textit{Token}}.}\label{rr:ConstanteCaracter}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+ConstanteCadena   ::= '"' ( [^#x22#x5C#xA] | Escape )* '"'
+\end{lstlisting}
+\imagenrr{ConstanteCadena}
+\caption[ConstanteCadena]{Diagrama de sintaxis de \textit{ConstanteCadena}. Usa: \hyperref[rr:Escape]{\textit{Escape}}. Lo usan: \hyperref[rr:Primario]{\textit{Primario}}, \hyperref[rr:Token]{\textit{Token}}.}\label{rr:ConstanteCadena}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Escape            ::= #x5C [ntr0#x5C#x27#x22]
+\end{lstlisting}
+\imagenrr{Escape}
+\caption[Escape]{Diagrama de sintaxis de \textit{Escape}. Usa: ---. Lo usan: \hyperref[rr:ConstanteCaracter]{\textit{ConstanteCaracter}}, \hyperref[rr:ConstanteCadena]{\textit{ConstanteCadena}}.}\label{rr:Escape}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+OperadorAritmetico ::= '+' | '-' | '*' | '/' | '%'
+\end{lstlisting}
+\imagenrr{OperadorAritmetico}
+\caption[OperadorAritmetico]{Diagrama de sintaxis de \textit{OperadorAritmetico}. Usa: ---. Lo usan: \hyperref[rr:Token]{\textit{Token}}.}\label{rr:OperadorAritmetico}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+OperadorRelacional ::= '==' | '!=' | '<' | '<=' | '>' | '>='
+\end{lstlisting}
+\imagenrr{OperadorRelacional}
+\caption[OperadorRelacional]{Diagrama de sintaxis de \textit{OperadorRelacional}. Usa: ---. Lo usan: \hyperref[rr:Token]{\textit{Token}}.}\label{rr:OperadorRelacional}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+OperadorLogico    ::= '&&' | '||' | '!'
+\end{lstlisting}
+\imagenrr{OperadorLogico}
+\caption[OperadorLogico]{Diagrama de sintaxis de \textit{OperadorLogico}. Usa: ---. Lo usan: \hyperref[rr:Token]{\textit{Token}}.}\label{rr:OperadorLogico}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Delimitador       ::= '(' | ')' | '[' | ']' | '{' | '}' | ';' | ',' | '.'
+\end{lstlisting}
+\imagenrr{Delimitador}
+\caption[Delimitador]{Diagrama de sintaxis de \textit{Delimitador}. Usa: ---. Lo usan: \hyperref[rr:Token]{\textit{Token}}.}\label{rr:Delimitador}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Blanco            ::= ( #x20 | #x9 | #xD | #xA )+
+\end{lstlisting}
+\imagenrr{Blanco}
+\caption[Blanco]{Diagrama de sintaxis de \textit{Blanco}. Usa: ---. Lo usan: \hyperref[rr:TextoFuente]{\textit{TextoFuente}}.}\label{rr:Blanco}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Comentario        ::= '//' [^#xA]*
+                    | '/*' ( [^*] | '*'+ [^*/] )* '*'+ '/'
+\end{lstlisting}
+\imagenrr{Comentario}
+\caption[Comentario]{Diagrama de sintaxis de \textit{Comentario}. Usa: ---. Lo usan: \hyperref[rr:TextoFuente]{\textit{TextoFuente}}.}\label{rr:Comentario}
+\end{figure}
+
+\subsection{Nivel del preprocesador (5 diagramas)}
+
+El símbolo inicial de este nivel es \textit{Directiva}.
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Directiva         ::= Espacio* '#' Espacio* ( Inclusion | Definicion )
+\end{lstlisting}
+\imagenrr{Directiva}
+\caption[Directiva]{Diagrama de sintaxis de \textit{Directiva}. Usa: \hyperref[rr:Espacio]{\textit{Espacio}}, \hyperref[rr:Inclusion]{\textit{Inclusion}}, \hyperref[rr:Definicion]{\textit{Definicion}}. Lo usan: símbolo inicial.}\label{rr:Directiva}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Inclusion         ::= 'include' Espacio* '"' [^#x22#xA]+ '"'
+\end{lstlisting}
+\imagenrr{Inclusion}
+\caption[Inclusion]{Diagrama de sintaxis de \textit{Inclusion}. Usa: \hyperref[rr:Espacio]{\textit{Espacio}}. Lo usan: \hyperref[rr:Directiva]{\textit{Directiva}}.}\label{rr:Inclusion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Definicion        ::= 'define' Espacio+ Identificador TextoDeReemplazo
+\end{lstlisting}
+\imagenrr{Definicion}
+\caption[Definicion]{Diagrama de sintaxis de \textit{Definicion}. Usa: \hyperref[rr:Espacio]{\textit{Espacio}}, \hyperref[rr:Identificador]{\textit{Identificador}}, \hyperref[rr:TextoDeReemplazo]{\textit{TextoDeReemplazo}}. Lo usan: \hyperref[rr:Directiva]{\textit{Directiva}}.}\label{rr:Definicion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+TextoDeReemplazo  ::= [^#xA]*
+\end{lstlisting}
+\imagenrr{TextoDeReemplazo}
+\caption[TextoDeReemplazo]{Diagrama de sintaxis de \textit{TextoDeReemplazo}. Usa: ---. Lo usan: \hyperref[rr:Definicion]{\textit{Definicion}}.}\label{rr:TextoDeReemplazo}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{lstlisting}[style=regla]
+Espacio           ::= #x20 | #x9
+\end{lstlisting}
+\imagenrr{Espacio}
+\caption[Espacio]{Diagrama de sintaxis de \textit{Espacio}. Usa: ---. Lo usan: \hyperref[rr:Directiva]{\textit{Directiva}}, \hyperref[rr:Inclusion]{\textit{Inclusion}}, \hyperref[rr:Definicion]{\textit{Definicion}}.}\label{rr:Espacio}
+\end{figure}
+
+% =====================================================================
+\section{El analizador sintáctico en Bison}\label{sec:bison}
+\subsection{Declaraciones}
+\begin{itemize}
+  \item \texttt{\%define parse.error custom}: los mensajes de error los escribe \texttt{yyreport\_syntax\_error} (sección~\ref{sec:mensajes}) y no el mensaje genérico de Bison.
+  \item \texttt{\%define parse.lac full}: \textit{lookahead correction}. Antes de informar un error, Bison simula las reducciones pendientes para calcular los tokens que de verdad se aceptarían; sin LAC, una reducción por omisión hecha antes de detectar el error deja una lista de esperados incompleta.
+  \item \texttt{\%define parse.trace}: incluye la traza que usa la prueba de escritorio (\texttt{-d}); solo se activa con \texttt{yydebug = 1}.
+  \item \texttt{\%code requires \{ \#include "djl.h" \}}: los tipos de la \texttt{\%union} quedan visibles también en \texttt{compilador.tab.h}, que incluye el analizador léxico.
+\end{itemize}
+
+\paragraph{Tokens.} Cada token tiene el \textbf{mismo código} que le da el analizador léxico del Taller 01 y, como alias, su forma escrita entre comillas, que es la que usan las reglas y los mensajes. El token 0 es el fin del archivo.
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|r|l|l|l||r|l|l|l|}\hline
+\rowcolor{unalrojo!15}\textbf{Cód.} & \textbf{Token} & \textbf{Alias} & \textbf{Categoría} & \textbf{Cód.} & \textbf{Token} & \textbf{Alias} & \textbf{Categoría} \\ \hline
+101 & \texttt{TK\_INT} & \texttt{int} & reservada & 701 & \texttt{TK\_MAS} & \texttt{+} & aritmético \\ \hline
+102 & \texttt{TK\_FLOAT} & \texttt{float} & reservada & 702 & \texttt{TK\_MENOS} & \texttt{-} & aritmético \\ \hline
+103 & \texttt{TK\_BOOL} & \texttt{bool} & reservada & 703 & \texttt{TK\_POR} & \texttt{*} & aritmético \\ \hline
+104 & \texttt{TK\_CHAR} & \texttt{char} & reservada & 704 & \texttt{TK\_ENTRE} & \texttt{/} & aritmético \\ \hline
+105 & \texttt{TK\_VOID} & \texttt{void} & reservada & 705 & \texttt{TK\_MODULO} & \texttt{\%} & aritmético \\ \hline
+106 & \texttt{TK\_STRUCT} & \texttt{struct} & reservada & 801 & \texttt{TK\_IGUAL} & \texttt{==} & relacional \\ \hline
+107 & \texttt{TK\_CONST} & \texttt{const} & reservada & 802 & \texttt{TK\_DISTINTO} & \texttt{!=} & relacional \\ \hline
+108 & \texttt{TK\_IF} & \texttt{if} & reservada & 803 & \texttt{TK\_MENOR} & \texttt{<} & relacional \\ \hline
+109 & \texttt{TK\_ELSE} & \texttt{else} & reservada & 804 & \texttt{TK\_MENOR\_IGUAL} & \texttt{<=} & relacional \\ \hline
+110 & \texttt{TK\_WHILE} & \texttt{while} & reservada & 805 & \texttt{TK\_MAYOR} & \texttt{>} & relacional \\ \hline
+111 & \texttt{TK\_DO} & \texttt{do} & reservada & 806 & \texttt{TK\_MAYOR\_IGUAL} & \texttt{>=} & relacional \\ \hline
+112 & \texttt{TK\_FOR} & \texttt{for} & reservada & 901 & \texttt{TK\_Y} & \texttt{\&\&} & lógico \\ \hline
+113 & \texttt{TK\_BREAK} & \texttt{break} & reservada & 902 & \texttt{TK\_O} & \texttt{||} & lógico \\ \hline
+114 & \texttt{TK\_CONTINUE} & \texttt{continue} & reservada & 903 & \texttt{TK\_NO} & \texttt{!} & lógico \\ \hline
+115 & \texttt{TK\_RETURN} & \texttt{return} & reservada & 1001 & \texttt{TK\_ASIGNAR} & \texttt{=} & asignación \\ \hline
+116 & \texttt{TK\_READ} & \texttt{read} & reservada & 1101 & \texttt{TK\_PAR\_IZQ} & \texttt{(} & delimitador \\ \hline
+117 & \texttt{TK\_PRINT} & \texttt{print} & reservada & 1102 & \texttt{TK\_PAR\_DER} & \texttt{)} & delimitador \\ \hline
+118 & \texttt{TK\_TRUE} & \texttt{true} & reservada & 1103 & \texttt{TK\_COR\_IZQ} & \texttt{[} & delimitador \\ \hline
+119 & \texttt{TK\_FALSE} & \texttt{false} & reservada & 1104 & \texttt{TK\_COR\_DER} & \texttt{]} & delimitador \\ \hline
+200 & \texttt{TK\_ID} & \texttt{identificador} & identificador & 1105 & \texttt{TK\_LLAVE\_IZQ} & \texttt{\{} & delimitador \\ \hline
+300 & \texttt{TK\_CTE\_ENTERA} & \texttt{constante entera} & constante & 1106 & \texttt{TK\_LLAVE\_DER} & \texttt{\}} & delimitador \\ \hline
+400 & \texttt{TK\_CTE\_REAL} & \texttt{constante real} & constante & 1107 & \texttt{TK\_PUNTO\_Y\_COMA} & \texttt{;} & delimitador \\ \hline
+500 & \texttt{TK\_CTE\_CARACTER} & \texttt{constante caracter} & constante & 1108 & \texttt{TK\_COMA} & \texttt{,} & delimitador \\ \hline
+600 & \texttt{TK\_CTE\_CADENA} & \texttt{constante cadena} & constante & 1109 & \texttt{TK\_PUNTO} & \texttt{.} & delimitador \\ \hline
+\end{tabular}
+\end{center}
+
+
+\paragraph{Atributos.} La \texttt{\%union} reúne los tipos de los atributos sintetizados; \texttt{\%type} asigna uno a cada no terminal:
+\begin{lstlisting}[style=fuente, firstnumber=47]
+%union {
+    Lexema lex;
+    Nodo *nodo;
+    Tipo *tipo;
+    Simbolo *simbolo;
+    Firma *firma;
+    Declarador declarador;
+    Declaraciones declaraciones;
+    ListaParametros parametros;
+}
+\end{lstlisting}
+\begin{lstlisting}[style=fuente, firstnumber=76]
+%type <tipo> tipo
+%type <nodo> dimensiones declaracion items item sentencia bloque cuerpo
+%type <nodo> asignacion asignacion_opc expresion_opc expresion conjuncion igualdad
+%type <nodo> relacion suma termino factor primario variable llamada
+%type <nodo> argumentos argumentos_opc variables
+%type <declarador> declarador
+%type <declaraciones> declaradores
+%type <parametros> parametros parametros_opc
+%type <simbolo> parametro
+%type <firma> encabezado
+
+/* el else se asocia con el if mas cercano */
+%precedence SIN_ELSE
+%precedence "else"
+\end{lstlisting}
+
+
+\subsection{Reglas}
+Las 105 producciones de \texttt{compilador.y}, cada una con su acción semántica (la interpretación de cada producción y el diagrama UML de su acción están en el informe, Entregable 02):
+\begin{lstlisting}[style=fuente, firstnumber=94]
+
+/* ============================ programa ============================ */
+programa
+    : elementos                                     { verificar_programa(); }
+    ;
+
+elementos
+    : %empty
+    | elementos elemento
+    ;
+
+elemento
+    : definicion_struct
+    | declaracion                                   { /* variable global: ya esta en la tabla */ }
+    | funcion
+    | error ";"                                     { yyerrok; recuperar_nivel_global(); }
+    | error bloque                                  { yyerrok; recuperar_nivel_global(); }
+    ;
+
+/* ======================= registros (TDA struct) ======================= */
+definicion_struct
+    : "struct" "identificador" "{"                  { empezar_struct($2); }
+      campos "}" ";"                                { terminar_struct(); }
+    ;
+
+campos
+    : campo
+    | campos campo
+    ;
+
+campo
+    : tipo "identificador" dimensiones ";"          { agregar_campo($1, $2, $3); }
+    ;
+
+/* ============================ declaraciones ============================ */
+declaracion
+    : declaradores ";"                              { $$ = $1.nodos; }
+    ;
+
+declaradores
+    : tipo declarador                               { $$.tipo = $1; $$.constante = 0;
+                                                      $$.nodos = declarar_variable(0, $1, $2.id, $2.dims, $2.inicial); }
+    | "const" tipo declarador                       { $$.tipo = $2; $$.constante = 1;
+                                                      $$.nodos = declarar_variable(1, $2, $3.id, $3.dims, $3.inicial); }
+    | declaradores "," declarador                   { $$ = $1;
+                                                      $$.nodos = encadenar($1.nodos,
+                                                          declarar_variable($1.constante, $1.tipo, $3.id, $3.dims, $3.inicial)); }
+    ;
+
+declarador
+    : "identificador" dimensiones                   { $$.id = $1; $$.dims = $2; $$.inicial = NULL; }
+    | "identificador" dimensiones "=" expresion     { $$.id = $1; $$.dims = $2; $$.inicial = $4; }
+    ;
+
+dimensiones
+    : %empty                                        { $$ = NULL; }
+    | dimensiones "[" expresion "]"                 { $$ = dimension($1, $3, $2.linea); }
+    ;
+
+tipo
+    : "int"                                         { $$ = tipo_basico(T_INT); }
+    | "float"                                       { $$ = tipo_basico(T_FLOAT); }
+    | "bool"                                        { $$ = tipo_basico(T_BOOL); }
+    | "char"                                        { $$ = tipo_basico(T_CHAR); }
+    | "void"                                        { $$ = tipo_basico(T_VOID); }
+    | "struct" "identificador"                      { $$ = tipo_struct($2.texto, $2.linea); }
+    ;
+
+/* ============================== funciones ============================== */
+funcion
+    : encabezado ";"                                { declarar_funcion($1, 0); }   /* prototipo */
+    | encabezado                                    { declarar_funcion($1, 1); }
+      cuerpo                                        { terminar_funcion($3); }
+    ;
+
+encabezado
+    : tipo "identificador" "(" parametros_opc ")"   { $$ = firma($1, $2, $4.v, $4.n); }
+    ;
+
+parametros_opc
+    : %empty                                        { $$.v = NULL; $$.n = 0; }
+    | parametros
+    ;
+
+parametros
+    : parametro                                     { $$.v = NULL; $$.n = 0; $$.v = agregar_parametro($$.v, &$$.n, $1); }
+    | parametros "," parametro                      { $$ = $1; $$.v = agregar_parametro($$.v, &$$.n, $3); }
+    ;
+
+parametro
+    : tipo "identificador"                          { $$ = nuevo_parametro($1, $2, 0, NULL); }
+    | tipo "identificador" "[" "]" dimensiones      { $$ = nuevo_parametro($1, $2, 1, $5); }
+    ;
+
+cuerpo
+    : "{" items "}"                                 { $$ = bloque($2, $1.linea); }
+    ;
+
+/* ============================== sentencias ============================== */
+bloque
+    : "{"                                           { abrir_ambito(); }
+      items "}"                                     { cerrar_ambito(); $$ = bloque($3, $1.linea); }
+    ;
+
+items
+    : %empty                                        { $$ = NULL; }
+    | items item                                    { $$ = encadenar($1, $2); }
+    ;
+
+item
+    : declaracion
+    | sentencia
+    | error ";"                                     { yyerrok; $$ = NULL; }
+    | error bloque                                  { yyerrok; $$ = NULL; }
+    ;
+
+sentencia
+    : bloque
+    | asignacion ";"
+    | llamada ";"                                   { $$ = sentencia_llamada($1); }
+    | "if" "(" expresion ")" sentencia %prec SIN_ELSE
+                                                    { $$ = si($3, $5, NULL, $1.linea); }
+    | "if" "(" expresion ")" sentencia "else" sentencia
+                                                    { $$ = si($3, $5, $7, $1.linea); }
+    | "while" "(" expresion ")" ciclo sentencia     { ciclos_abiertos--; $$ = mientras($3, $6, $1.linea); }
+    | "do" ciclo sentencia "while" "(" expresion ")" ";"
+                                                    { ciclos_abiertos--; $$ = hacer($3, $6, $1.linea); }
+    | "for" "(" asignacion_opc ";" expresion_opc ";" asignacion_opc ")" ciclo sentencia
+                                                    { ciclos_abiertos--; $$ = para($3, $5, $7, $10, $1.linea); }
+    | "break" ";"                                   { $$ = romper($1.linea, 0); }
+    | "continue" ";"                                { $$ = romper($1.linea, 1); }
+    | "return" ";"                                  { $$ = retornar(NULL, $1.linea); }
+    | "return" expresion ";"                        { $$ = retornar($2, $1.linea); }
+    | "print" "(" argumentos_opc ")" ";"            { $$ = imprimir($3, $1.linea); }
+    | "read" "(" variables ")" ";"                  { $$ = leer($3, $1.linea); }
+    | ";"                                           { $$ = nodo(N_VACIA, $1.linea); }
+    ;
+
+ciclo                                               /* marca: se entra al cuerpo de un ciclo */
+    : %empty                                        { if (++ciclos_abiertos > 256)   /* pila de etiquetas del generador */
+                                                          error_semantico(lex_linea(), "demasiados ciclos anidados (a lo mas 256)"); }
+    ;
+
+asignacion
+    : variable "=" expresion                        { $$ = asignar($1, $3, $2.linea); }
+    ;
+
+asignacion_opc
+    : %empty                                        { $$ = NULL; }
+    | asignacion
+    ;
+
+expresion_opc
+    : %empty                                        { $$ = NULL; }
+    | expresion
+    ;
+
+/* ============================== expresiones ==============================
+   Un nivel por precedencia, de menor a mayor: || && (== !=) (< <= > >=)
+   (+ -) (* / %) (- ! unarios). Todos los binarios asocian a la izquierda;
+   los relacionales y de igualdad no se encadenan (a < b < c es un error). */
+expresion
+    : expresion "||" conjuncion                     { $$ = logico(902, $1, $3, $2.linea); }
+    | conjuncion
+    ;
+
+conjuncion
+    : conjuncion "&&" igualdad                      { $$ = logico(901, $1, $3, $2.linea); }
+    | igualdad
+    ;
+
+igualdad
+    : relacion
+    | relacion "==" relacion                        { $$ = relacional(801, $1, $3, $2.linea); }
+    | relacion "!=" relacion                        { $$ = relacional(802, $1, $3, $2.linea); }
+    ;
+
+relacion
+    : suma
+    | suma "<" suma                                 { $$ = relacional(803, $1, $3, $2.linea); }
+    | suma "<=" suma                                { $$ = relacional(804, $1, $3, $2.linea); }
+    | suma ">" suma                                 { $$ = relacional(805, $1, $3, $2.linea); }
+    | suma ">=" suma                                { $$ = relacional(806, $1, $3, $2.linea); }
+    ;
+
+suma
+    : suma "+" termino                              { $$ = binario(701, $1, $3, $2.linea); }
+    | suma "-" termino                              { $$ = binario(702, $1, $3, $2.linea); }
+    | termino
+    ;
+
+termino
+    : termino "*" factor                            { $$ = binario(703, $1, $3, $2.linea); }
+    | termino "/" factor                            { $$ = binario(704, $1, $3, $2.linea); }
+    | termino "%" factor                            { $$ = binario(705, $1, $3, $2.linea); }
+    | factor
+    ;
+
+factor
+    : "-" factor                                    { $$ = negativo($2, $1.linea); }
+    | "!" factor                                    { $$ = logico(903, $2, NULL, $1.linea); }
+    | primario
+    ;
+
+primario
+    : "constante entera"                            { $$ = constante_entera($1); }
+    | "constante real"                              { $$ = constante_real($1); }
+    | "constante caracter"                          { $$ = constante_caracter($1); }
+    | "constante cadena"                            { $$ = constante_cadena($1); }
+    | "true"                                        { $$ = constante_logica(1, $1.linea); }
+    | "false"                                       { $$ = constante_logica(0, $1.linea); }
+    | variable
+    | llamada
+    | "(" expresion ")"                             { $$ = $2; }
+    ;
+
+variable
+    : "identificador"                               { $$ = usar_variable($1); }
+    | variable "[" expresion "]"                    { $$ = indexar($1, $3, $2.linea); }
+    | variable "." "identificador"                  { $$ = acceder_campo($1, $3); }
+    ;
+
+llamada
+    : "identificador" "(" argumentos_opc ")"        { $$ = llamar($1, $3); }
+    ;
+
+argumentos_opc
+    : %empty                                        { $$ = NULL; }
+    | argumentos
+    ;
+
+argumentos
+    : expresion
+    | argumentos "," expresion                      { $$ = encadenar($1, $3); }
+    ;
+
+variables
+    : variable
+    | variables "," variable                        { $$ = encadenar($1, $3); }
+    ;
+
+\end{lstlisting}
+
+
+\paragraph{Acciones a mitad de regla.} Tres acciones se ejecutan antes de terminar el lado derecho, porque deben ocurrir antes de analizar lo que sigue: \texttt{empezar\_struct} (los campos se agregan al registro que se está definiendo), \texttt{declarar\_funcion(\ldots, 1)} (los parámetros deben estar en la tabla antes del cuerpo) y \texttt{abrir\_ambito} al leer la \texttt{\{} de un bloque. Bison las convierte en no terminales vacíos \texttt{\$@1}, \texttt{\$@2} y \texttt{\$@3}. El no terminal vacío \texttt{ciclo} cumple el mismo papel para los ciclos: aumenta \texttt{ciclos\_abiertos} antes del cuerpo, para que \texttt{break} y \texttt{continue} sepan si están dentro de un ciclo.
+
+\paragraph{El \textit{else} colgante.} En \texttt{if (a) if (b) x = 1; else x = 2;}, con el preanálisis \texttt{else} y \texttt{if (b) x = 1;} en la pila, el autómata puede reducir el \texttt{if} interno sin \texttt{else} o desplazar el \texttt{else}: un conflicto de desplazamiento-reducción. Las declaraciones
+\begin{lstlisting}
+%precedence SIN_ELSE
+%precedence "else"
+\end{lstlisting}
+dan a la regla \texttt{sentencia : "if" "(" expresion ")" sentencia \%prec SIN\_ELSE} menos precedencia que al token \texttt{"else"}, así que Bison desplaza: el \texttt{else} se asocia con el \texttt{if} más cercano, como en C. Es la única precedencia declarada; la de los operadores está en la gramática misma (un no terminal por nivel).
+
+\paragraph{El autómata.} \texttt{bison -v} escribe el autómata en \texttt{compilador.output}: 109 reglas (las 105 producciones, las 3 acciones a mitad de regla y \texttt{\$accept}), 203 estados y \textbf{ningún conflicto}:
+\begin{lstlisting}
+$ (*@\entrada{LANG=C bison -v -o /tmp/c.tab.c compilador.y \&\& grep -c '\^{}State ' /tmp/c.output}@*)
+203
+\end{lstlisting}
+
+\subsection{Recuperación de errores}
+El analizador se recupera en dos niveles con el token especial \texttt{error}:
+\begin{lstlisting}
+elemento : ... | error ";"    { yyerrok; recuperar_nivel_global(); }
+               | error bloque { yyerrok; recuperar_nivel_global(); }
+item     : ... | error ";"    { yyerrok; $$ = NULL; }
+               | error bloque { yyerrok; $$ = NULL; }
+\end{lstlisting}
+Ante un error, Bison desapila estados hasta uno que pueda desplazar \texttt{error} (el comienzo del \texttt{item} o del \texttt{elemento} en curso), y luego descarta tokens hasta encontrar un \texttt{;} o un bloque completo. \texttt{yyerrok} sale del modo de recuperación de inmediato, para que el siguiente error se informe aunque esté cerca. Fuera de una función, \texttt{recuperar\_nivel\_global} cierra los ámbitos que quedaron abiertos. La alternativa con \texttt{bloque} evita una cascada: si la recuperación descartara la \texttt{\{} de un bloque, la \texttt{\}} que lo cierra terminaría la función que lo contiene.
+
+\subsection{Mensajes de error}\label{sec:mensajes}
+\texttt{yyreport\_syntax\_error} recibe el contexto del error, pide a Bison la lista de tokens esperados (exacta, gracias a LAC) y escribe \texttt{linea N: error sintactico: se encontro X y se esperaba Y}. Para que el mensaje sea útil, resume las listas largas:
+\begin{itemize}
+  \item hasta 7 esperados: se listan todos (\texttt{"(", ")", "[", ",", "." o un operador});
+  \item si se espera un operador y quedan a lo más 6 tokens más: esos tokens y \textit{o un operador} (\texttt{";" o un operador});
+  \item si se espera el comienzo de una sentencia (está \texttt{if}): \textit{una sentencia o una declaración};
+  \item si se espera una constante entera: \textit{una expresión};
+  \item si se espera \texttt{struct}: \textit{una definición (struct, declaración o función)};
+  \item si no, los 6 primeros y \texttt{...}.
+\end{itemize}
+Un identificador se nombra con su lexema (\texttt{se encontro identificador b}), que se toma de \texttt{yylval}.
+\begin{lstlisting}[style=fuente, firstnumber=345]
+static void simbolo_en_mensaje(yysymbol_kind_t s)
+{
+    const char *n = yysymbol_name(s);
+    if (strchr(n, ' ') || !strcmp(n, "identificador")) fprintf(stderr, "%s", n);
+    else fprintf(stderr, "\"%s\"", n);
+}
+
+static FILE *salida_traza;                     /* prueba de escritorio (-d), mas abajo */
+static void paso(const char *accion);
+
+/* " y se esperaba A, B o C" (con mas_operador: " y se esperaba A, B, C o un operador") */
+static void listar_esperados(const yysymbol_kind_t *v, int n, int mas_operador)
+{
+    for (int i = 0; i < n; i++) {
+        fprintf(stderr, "%s", i == 0 ? " y se esperaba " : (i == n - 1 && !mas_operador) ? " o " : ", ");
+        simbolo_en_mensaje(v[i]);
+    }
+    if (mas_operador) fprintf(stderr, "%s", n ? " o un operador" : " y se esperaba un operador");
+}
+
+/* mensaje en espanol: que se encontro y que se esperaba */
+static int yyreport_syntax_error(const yypcontext_t *ctx)
+{
+    yysymbol_kind_t encontrado = yypcontext_token(ctx);
+    yysymbol_kind_t esperados[YYNTOKENS], otros[YYNTOKENS];
+    int n = yypcontext_expected_tokens(ctx, esperados, YYNTOKENS);
+    int linea = (encontrado == YYSYMBOL_YYEOF) ? lex_linea() : yylval.lex.linea;
+    int expresion = 0, sentencia = 0, definicion = 0, operador = 0, n_otros = 0;
+    for (int i = 0; i < n; i++) {
+        yysymbol_kind_t e = esperados[i];
+        if (e == YYSYMBOL_TK_CTE_ENTERA) expresion = 1;
+        if (e == YYSYMBOL_TK_IF) sentencia = 1;
+        if (e == YYSYMBOL_TK_STRUCT) definicion = 1;
+        if (e >= YYSYMBOL_TK_MAS && e <= YYSYMBOL_TK_O) operador = 1;   /* + ... || */
+        else otros[n_otros++] = e;
+    }
+    fprintf(stderr, "linea %d: error sintactico: se encontro ", linea);
+    simbolo_en_mensaje(encontrado);
+    if (encontrado == YYSYMBOL_TK_ID || (encontrado >= YYSYMBOL_TK_CTE_ENTERA && encontrado <= YYSYMBOL_TK_CTE_CADENA))
+        fprintf(stderr, " %s", lex_texto());
+    if (n <= 7)                                 /* pocos: se nombran todos */
+        listar_esperados(esperados, n, 0);
+    else if (operador && n_otros <= 6)          /* despues de un operando */
+        listar_esperados(otros, n_otros, 1);
+    else if (sentencia)
+        fprintf(stderr, " y se esperaba una sentencia o una declaracion");
+    else if (expresion)
+        fprintf(stderr, " y se esperaba una expresion");
+    else if (definicion)
+        fprintf(stderr, " y se esperaba una definicion (struct, declaracion o funcion)");
+    else {
+        listar_esperados(esperados, 6, 0);
+        fprintf(stderr, " ...");
+    }
+    fputc('\n', stderr);
+    if (salida_traza) paso("ERROR: ninguna accion con este preanalisis; empieza la recuperacion");
+    errores_sintacticos++;
+    return 0;
+}
+\end{lstlisting}
+
+
+% =====================================================================
+\section{El analizador léxico en modo compilador}\label{sec:lexico}
+El compilador usa \textbf{el mismo} \texttt{lexico.l} del Taller 01 (con las correcciones de la revisión de ese taller). Compilado con \texttt{-DCOMPILADOR}:
+\begin{itemize}
+  \item incluye \texttt{compilador.tab.h}, con los códigos de los tokens y \texttt{yylval};
+  \item cada regla devuelve el código de su token con la macro \texttt{DEVOLVER}; en el modo listado (\texttt{./lexico}) la misma macro solo anota el token:
+\begin{lstlisting}[style=fuente, firstnumber=54]
+#ifdef COMPILADOR
+#include "compilador.tab.h"     /* codigos de los tokens y yylval de Bison */
+#define DEVOLVER(c) do { int c_ = (c); if (c_) return c_; } while (0)
+#else
+#define DEVOLVER(c) (void)(c)   /* modo listado: solo se anota el token */
+#endif
+\end{lstlisting}
+
+  \item un token con error léxico tiene código 0: \texttt{DEVOLVER} no lo devuelve, se informa el error y se sigue leyendo, así que el analizador sintáctico nunca ve los tokens erróneos;
+  \item \texttt{yylval.lex} lleva el lexema (identificadores y constantes), la línea y la entrada de la tabla de símbolos o de constantes del léxico (\texttt{S1}, \texttt{C3}, \ldots), que la tabla del compilador muestra en la columna \texttt{LEXICO}:
+\begin{lstlisting}[style=fuente, firstnumber=204]
+#ifdef COMPILADOR
+    yylval.lex.texto = (categoria >= ID && categoria <= CADENA) ? strdup(yytext) : NULL;
+    yylval.lex.linea = linea;
+    yylval.lex.entrada = entrada;
+#endif
+\end{lstlisting}
+
+  \item \texttt{lex\_listar} y \texttt{lex\_tablas} escriben, en el archivo de la opción \texttt{-l}, el mismo listado de tokens y las mismas tablas que \texttt{./lexico}; \texttt{lex\_linea} y \texttt{lex\_errores} dan la línea actual y el número de errores léxicos.
+\end{itemize}
+
+% =====================================================================
+\section{Estructuras de datos}\label{sec:estructuras}
+Todas están en \texttt{djl.h}; el informe (Entregable 02) tiene su diagrama de clases.
+\paragraph{Tipos.} Un \texttt{Tipo} tiene una \texttt{Clase} (\texttt{T\_INT}, \texttt{T\_FLOAT}, \texttt{T\_BOOL}, \texttt{T\_CHAR}, \texttt{T\_VOID}, \texttt{T\_CADENA}, \texttt{T\_STRUCT}, \texttt{T\_ARREGLO} o \texttt{T\_ERROR}). Un arreglo apunta al tipo de sus elementos y guarda su longitud, así que \texttt{float m[3][4]} es \textit{arreglo de 3 (arreglo de 4 float)}. Un registro apunta a su \texttt{Estructura}: el nombre, la lista de \texttt{Campo} (nombre, tipo y desplazamiento en palabras) y el tamaño. \texttt{T\_ERROR} es el tipo de una expresión con error: es compatible con todo, así que un error se informa una sola vez. Los tamaños se miden en palabras de 64 bits: 1 para los tipos simples, $n \times$ el del elemento para un arreglo y la suma de los campos para un registro.
+\begin{lstlisting}[style=fuente, firstnumber=22]
+typedef enum { T_ERROR, T_VOID, T_INT, T_FLOAT, T_BOOL, T_CHAR,
+               T_CADENA, T_STRUCT, T_ARREGLO } Clase;
+
+typedef struct Tipo Tipo;
+typedef struct Campo {
+    char *nombre;
+    Tipo *tipo;
+    int desplazamiento;          /* palabra donde empieza dentro del registro */
+    struct Campo *sig;
+} Campo;
+typedef struct Estructura {
+    char *nombre;
+    Campo *campos;
+    int tamano;                  /* palabras */
+    int linea;
+} Estructura;
+struct Tipo {
+    Clase clase;
+    Tipo *elemento;              /* T_ARREGLO: tipo de cada elemento */
+    int longitud;                /* T_ARREGLO: elementos (0 = parametro int v[]) */
+    Estructura *estructura;      /* T_STRUCT */
+};
+\end{lstlisting}
+
+
+\paragraph{Símbolos.} Un \texttt{Simbolo} es una variable, un parámetro o una función. Además del nombre, la clase y el tipo, guarda dónde está (etiqueta \texttt{g\_nombre} si es global, desplazamiento respecto a R6 si es local o parámetro), si es constante y su valor (si es una constante entera conocida al compilar), el ámbito, el nivel, la línea, el número de usos y la entrada del léxico. Una función guarda además sus parámetros, si ya tiene cuerpo, el tamaño de su marco y su árbol.
+\begin{lstlisting}[style=fuente, firstnumber=46]
+typedef enum { S_VARIABLE, S_PARAMETRO, S_FUNCION } ClaseSimbolo;
+
+typedef struct Nodo Nodo;
+typedef struct Simbolo {
+    char *nombre;
+    ClaseSimbolo clase;
+    Tipo *tipo;                  /* variable: su tipo; funcion: tipo de retorno */
+    int constante;               /* declarada con const */
+    int global;                  /* variable global: etiqueta g_nombre */
+    int desplazamiento;          /* local o parametro: direccion = R6 + desplazamiento */
+    int por_referencia;          /* parametro arreglo: la celda guarda su direccion */
+    const char *ambito;          /* "global" o nombre de la funcion */
+    int nivel;                   /* profundidad de bloque (0 = global) */
+    int linea;                   /* linea de la declaracion */
+    int entrada_lexica;          /* indice en la tabla de simbolos del lexico */
+    int usos;
+    long long valor;             /* const entera con valor conocido al compilar */
+    int con_valor;
+    /* funciones */
+    struct Simbolo **parametros;
+    int n_parametros;
+    int definida;                /* 1 si ya tiene cuerpo (0: solo prototipo) */
+    int marco;                   /* palabras de variables locales */
+    Nodo *cuerpo;
+} Simbolo;
+\end{lstlisting}
+
+
+\paragraph{Árbol sintáctico.} Cada \texttt{Nodo} tiene una clase, la línea, el tipo (si es una expresión), hasta cuatro hijos \texttt{a}, \texttt{b}, \texttt{c} y \texttt{d}, y \texttt{sig} para las listas (sentencias de un bloque, argumentos, variables de \texttt{read}). La Tabla~\ref{tab:nodos} da el significado de los hijos en cada clase.
+\begin{table}[H]\centering\footnotesize
+\caption{Clases de nodo del árbol sintáctico y uso de sus campos.}\label{tab:nodos}
+\begin{tabular}{|l|p{4.2cm}|p{7.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Clase} & \textbf{Qué es} & \textbf{Campos} \\ \hline
+\texttt{N\_ENTERO}, \texttt{N\_CARACTER}, \texttt{N\_LOGICO} & constante entera, carácter, \texttt{true}/\texttt{false} & \texttt{entero}: el valor (el código del carácter; 1 o 0); \texttt{texto}: el lexema \\ \hline
+\texttt{N\_REAL} & constante real & \texttt{bits}: el patrón IEEE 754 de 64 bits; \texttt{texto} \\ \hline
+\texttt{N\_CADENA} & cadena de \texttt{print} & \texttt{texto}: el lexema, con comillas y secuencias de escape \\ \hline
+\texttt{N\_VARIABLE} & uso de una variable & \texttt{simbolo} \\ \hline
+\texttt{N\_INDICE} & elemento de un arreglo & \texttt{a}: el arreglo; \texttt{b}: el índice \\ \hline
+\texttt{N\_CAMPO} & campo de un registro & \texttt{a}: el registro; \texttt{campo} \\ \hline
+\texttt{N\_LLAMADA} & llamada a una función & \texttt{simbolo}: la función; \texttt{a}: lista de argumentos \\ \hline
+\texttt{N\_BINARIO}, \texttt{N\_RELACIONAL} & \texttt{+ - * / \%} y \texttt{== != < <= > >=} & \texttt{op}: código del token; \texttt{a}, \texttt{b}: operandos \\ \hline
+\texttt{N\_Y}, \texttt{N\_O}, \texttt{N\_NO} & \texttt{\&\&}, \texttt{||}, \texttt{!} & \texttt{a}, \texttt{b} (\texttt{N\_NO} solo \texttt{a}) \\ \hline
+\texttt{N\_NEGATIVO} & \texttt{-} unario & \texttt{a} \\ \hline
+\texttt{N\_CONVERSION} & conversión implícita & \texttt{a}: el valor; \texttt{tipo}: el tipo destino \\ \hline
+\texttt{N\_BLOQUE} & bloque \texttt{\{\ldots\}} & \texttt{a}: lista de sentencias y declaraciones \\ \hline
+\texttt{N\_DECLARACION} & declaración local con valor inicial & \texttt{simbolo}; \texttt{a}: el valor inicial (o \texttt{NULL}) \\ \hline
+\texttt{N\_ASIGNACION} & \texttt{x = e} & \texttt{a}: el destino; \texttt{b}: el valor ya convertido \\ \hline
+\texttt{N\_SI} & \texttt{if} & \texttt{a}: condición; \texttt{b}: entonces; \texttt{c}: si no (o \texttt{NULL}) \\ \hline
+\texttt{N\_MIENTRAS}, \texttt{N\_HACER} & \texttt{while}, \texttt{do-while} & \texttt{while}: \texttt{a} condición, \texttt{b} cuerpo; \texttt{do}: \texttt{a} cuerpo, \texttt{b} condición \\ \hline
+\texttt{N\_PARA} & \texttt{for} & \texttt{a}: inicio; \texttt{b}: condición; \texttt{c}: paso (cada uno puede ser \texttt{NULL}); \texttt{d}: cuerpo \\ \hline
+\texttt{N\_ROMPER}, \texttt{N\_CONTINUAR}, \texttt{N\_VACIA} & \texttt{break}, \texttt{continue}, \texttt{;} & --- \\ \hline
+\texttt{N\_RETORNAR} & \texttt{return} & \texttt{a}: el valor convertido al tipo de la función (o \texttt{NULL}) \\ \hline
+\texttt{N\_IMPRIMIR}, \texttt{N\_LEER} & \texttt{print}, \texttt{read} & \texttt{a}: lista de argumentos o de variables \\ \hline
+\texttt{N\_EXPRESION} & llamada como sentencia & \texttt{a}: la llamada \\ \hline
+\end{tabular}
+\end{table}
+
+
+% =====================================================================
+\section{Tabla de símbolos y ámbitos}\label{sec:tabla}
+\paragraph{Organización.} La tabla es una \textbf{pila de símbolos} con un índice por nivel (\texttt{semantico.c}):
+\begin{lstlisting}[style=fuente, firstnumber=153]
+#define MAX_PILA    4000
+#define MAX_NIVELES 100
+static Simbolo *pila[MAX_PILA];                  /* simbolos visibles, del mas externo al mas interno */
+static int n_pila = 0;
+static int inicio_nivel[MAX_NIVELES];            /* donde empieza cada ambito en la pila */
+static int nivel = 0;
+static Simbolo *todos[MAX_PILA];                 /* todos los simbolos declarados (para el listado) */
+static int n_todos = 0;
+
+void abrir_ambito(void)
+{
+    if (nivel + 1 == MAX_NIVELES) { error_semantico(lex_linea(), "demasiados bloques anidados"); return; }
+    inicio_nivel[++nivel] = n_pila;
+}
+
+void cerrar_ambito(void)
+{
+    if (nivel == 0) return;
+    n_pila = inicio_nivel[nivel--];
+}
+
+Simbolo *buscar(const char *nombre)
+{
+    for (int i = n_pila - 1; i >= 0; i--)        /* del ambito mas interno hacia afuera */
+        if (strcmp(pila[i]->nombre, nombre) == 0) return pila[i];
+    return NULL;
+}
+
+static void instalar(Simbolo *s)
+{
+    for (int i = inicio_nivel[nivel]; i < n_pila; i++)
+        if (strcmp(pila[i]->nombre, s->nombre) == 0) {
+            error_semantico(s->linea, "'%s' ya esta declarado en este ambito (linea %d)",
+                            s->nombre, pila[i]->linea);
+            return;
+        }
+    if (n_pila == MAX_PILA || n_todos == MAX_PILA) {
+        error_semantico(s->linea, "demasiados simbolos");
+        return;
+    }
+    s->nivel = nivel;
+    pila[n_pila++] = s;
+    todos[n_todos++] = s;
+}
+\end{lstlisting}
+
+\begin{itemize}
+  \item \texttt{abrir\_ambito} (al entrar a un bloque o a una función) anota en \texttt{inicio\_nivel} dónde empieza el ámbito nuevo;
+  \item \texttt{instalar} agrega un símbolo en la cima, después de verificar que el nombre no esté ya en el ámbito actual (de \texttt{inicio\_nivel[nivel]} a la cima); en un ámbito exterior sí puede estar: el nuevo lo oculta;
+  \item \texttt{buscar} recorre la pila de la cima al fondo: encuentra primero la declaración más interna, que es la regla de alcance de C;
+  \item \texttt{cerrar\_ambito} baja la cima al inicio del nivel: los nombres del bloque dejan de verse, pero los símbolos no se borran, porque el árbol los sigue usando, y quedan en la lista \texttt{todos} para el listado.
+\end{itemize}
+La búsqueda es lineal: para programas del tamaño de los del taller es suficiente, y es mucho más simple que una tabla de dispersión con ámbitos. Los registros tienen su propia tabla (\texttt{estructuras}), porque en C los nombres de los \texttt{struct} viven en otro espacio de nombres.
+
+\paragraph{Direcciones.} Al declarar una variable, \texttt{declarar\_variable} decide dónde va a estar:
+\begin{itemize}
+  \item \textbf{global} (fuera de las funciones): en el segmento de datos, con la etiqueta \texttt{g\_nombre};
+  \item \textbf{local}: en el marco de la función, en \texttt{R6 - desplazamiento}; \texttt{marco\_actual} suma el tamaño de cada local de la función, de todos sus bloques, y al final es el tamaño del marco (las variables de bloques distintos no comparten celdas);
+  \item \textbf{parámetro}: en \texttt{R6 + desplazamiento}, a partir de \texttt{R6+2}; el último parámetro queda en \texttt{R6+2}, porque es el último que se apila (sección~\ref{sec:marco}); un arreglo ocupa una celda (su dirección: paso por referencia) y un registro, su tamaño completo (paso por valor).
+\end{itemize}
+
+\paragraph{Funciones y prototipos.} \texttt{declarar\_funcion} busca el nombre: si ya hay un prototipo, comprueba con \texttt{misma\_firma} que el tipo de retorno y los tipos de los parámetros coincidan, y si ya hay una definición, informa que está repetida. Con cuerpo, abre el ámbito de la función e instala los parámetros. \texttt{terminar\_funcion} cierra el ámbito, guarda el árbol y el tamaño del marco y agrega la función a la lista que recorre el generador. \texttt{verificar\_programa}, al final, comprueba que exista \texttt{main} y que no se llame ninguna función que solo tenga prototipo.
+
+\paragraph{La tabla en el listado.} La opción \texttt{-t} (o \texttt{-l}) escribe la tabla con todos los símbolos en el orden en que se declararon, y la de los registros con el desplazamiento de cada campo (por ejemplo, la de \texttt{estudiantes.djl}):
+\begin{lstlisting}[style=traza]
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  APROBAR              constante  float                  global           0 g_APROBAR                    7    3 S1
+  2  grupo                variable   struct Estudiante[6]   global           0 g_grupo                     15   16 S6
+  3  ordenar              funcion    void                   global           0 f_ordenar (marco 5)         17    1 S7
+  4  i                    variable   int                    ordenar          1 R6-1                        18   10 S8
+  5  cambio               variable   bool                   ordenar          1 R6-2                        19    3 S9
+  6  tmp                  variable   struct Estudiante      ordenar          1 R6-5                        20    2 S10
+  7  mostrar              funcion    void                   global           0 f_mostrar (marco 0)         35    1 S11
+  8  e                    parametro  struct Estudiante      mostrar          1 R6+2                        35    4 S12
+  9  promedio             funcion    float                  global           0 f_promedio (marco 2)        44    1 S13
+ 10  suma                 variable   float                  promedio         1 R6-1                        45    3 S14
+ 11  i                    variable   int                    promedio         1 R6-2                        46    5 S8
+ 12  main                 funcion    int                    global           0 f_main (marco 3)            53    0 S15
+ 13  i                    variable   int                    main             1 R6-1                        54   25 S8
+ 14  aprobados            variable   int                    main             1 R6-2                        54    3 S16
+ 15  hay_cinco            variable   bool                   main             1 R6-3                        55    2 S17
+
+REGISTROS (struct)
+  struct Estudiante: 3 palabra(s)
+      +0   inicial              char
+      +1   codigo               int
+      +2   nota                 float
+\end{lstlisting}
+
+
+% =====================================================================
+\section{Las acciones semánticas}\label{sec:acciones}
+Cada acción de \texttt{compilador.y} es una llamada a una de estas funciones de \texttt{semantico.c}. Todas siguen el mismo esquema: si un operando ya tiene tipo \texttt{T\_ERROR} no informan nada más; si encuentran un error lo informan con \texttt{error\_semantico(linea, ...)} y devuelven un nodo de tipo error; si no, construyen el nodo con su tipo, después de insertar las conversiones con \texttt{convertir}.
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|p{3.6cm}|p{2.6cm}|p{6.3cm}|p{2.5cm}|}
+\caption{Funciones de \texttt{semantico.c} que llaman las acciones de \texttt{compilador.y}.}\label{tab:api}\\ \hline
+\rowcolor{unalrojo!15}\textbf{Función} & \textbf{Producción} & \textbf{Verifica (error o aviso)} & \textbf{Devuelve} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Función} & \textbf{Producción} & \textbf{Verifica (error o aviso)} & \textbf{Devuelve} \\ \hline\endhead
+\hline\endfoot
+\multicolumn{4}{|l|}{\textit{Declaraciones}} \\ \hline
+\texttt{empezar\_struct(id)} & \textit{definicion\_struct} (a mitad) & que el registro no esté definido & --- \\ \hline
+\texttt{agregar\_campo(t, id, dims)} & \textit{campo} & campo \texttt{void}, repetido, o del mismo registro & --- (desplazamiento del campo) \\ \hline
+\texttt{dimension(lista, e, l)} & \textit{dimensiones} & \texttt{e} es entera y constante, entre 1 y 1\,000\,000 & lista de tamaños \\ \hline
+\texttt{declarar\_variable(c, t, id, dims, e)} & \textit{declaradores} & \texttt{void}; \texttt{const} sin valor; arreglo con valor inicial; registro con un valor de otro tipo; nombre repetido en el ámbito; convierte \texttt{e} & \texttt{N\_DECLARACION} (local) \\ \hline
+\texttt{nuevo\_parametro(t, id, arr, dims)} & \textit{parametro} & parámetro \texttt{void} & \texttt{Simbolo} \\ \hline
+\texttt{firma}, \texttt{agregar\_parametro} & \textit{encabezado}, \textit{parametros} & --- & \texttt{Firma}, lista \\ \hline
+\texttt{declarar\_funcion(f, cuerpo)} & \textit{funcion} (prototipo; a mitad) & retorno registro o arreglo; nombre de una variable; firma distinta de la del prototipo; función ya definida & --- (abre su ámbito) \\ \hline
+\texttt{terminar\_funcion(b)} & \textit{funcion} & --- & --- (marco, cuerpo) \\ \hline
+\texttt{verificar\_programa()} & \textit{programa} & \texttt{main} existe y es \texttt{int main()} o \texttt{void main()}; funciones usadas sin cuerpo & --- \\ \hline
+\multicolumn{4}{|l|}{\textit{Expresiones}} \\ \hline
+\texttt{constante\_entera}, \texttt{\_real}, \texttt{\_caracter}, \texttt{\_cadena}, \texttt{\_logica} & \textit{primario} & --- (el léxico ya verificó el rango) & nodo constante \\ \hline
+\texttt{usar\_variable(id)} & \textit{variable} & nombre declarado; que no sea una función & \texttt{N\_VARIABLE} \\ \hline
+\texttt{indexar(v, i, l)} & \textit{variable} & \texttt{v} es un arreglo; índice entero & \texttt{N\_INDICE} \\ \hline
+\texttt{acceder\_campo(v, id)} & \textit{variable} & \texttt{v} es un registro y tiene ese campo & \texttt{N\_CAMPO} \\ \hline
+\texttt{llamar(id, args)} & \textit{llamada} & función declarada; número de argumentos; arreglos y registros: variable del mismo tipo; convierte los demás & \texttt{N\_LLAMADA} \\ \hline
+\texttt{binario(op, a, b, l)} & \textit{suma}, \textit{termino} & operandos numéricos; \texttt{\%} solo entre enteros; convierte a \texttt{float} si hace falta & \texttt{N\_BINARIO} \\ \hline
+\texttt{relacional(op, a, b, l)} & \textit{igualdad}, \textit{relacion} & operandos numéricos & \texttt{N\_RELACIONAL} (\texttt{bool}) \\ \hline
+\texttt{logico(op, a, b, l)} & \textit{expresion}, \textit{conjuncion}, \textit{factor} & operandos simples & \texttt{N\_Y}, \texttt{N\_O}, \texttt{N\_NO} \\ \hline
+\texttt{negativo(a, l)} & \textit{factor} & operando numérico & \texttt{N\_NEGATIVO} \\ \hline
+\texttt{convertir(e, t, l, ctx)} & (la usan las demás) & cadena fuera de \texttt{print}; tipos no convertibles; aviso si \texttt{float} se trunca & \texttt{e} o \texttt{N\_CONVERSION} \\ \hline
+\texttt{condicion(e, ctx)} & \textit{sentencia}, lógicos & valor simple & \texttt{e} \\ \hline
+\multicolumn{4}{|l|}{\textit{Sentencias}} \\ \hline
+\texttt{asignar(d, e, l)} & \textit{asignacion} & destino no constante ni arreglo completo; registro: del mismo tipo; convierte \texttt{e} & \texttt{N\_ASIGNACION} \\ \hline
+\texttt{si}, \texttt{mientras}, \texttt{hacer}, \texttt{para} & \textit{sentencia} & condición simple & \texttt{N\_SI}, \ldots \\ \hline
+\texttt{romper(l, cont)} & \textit{sentencia} & dentro de un ciclo (\texttt{ciclos\_abiertos} > 0) & \texttt{N\_ROMPER}, \texttt{N\_CONTINUAR} \\ \hline
+\texttt{retornar(e, l)} & \textit{sentencia} & \texttt{void} sin valor; las demás con valor; convierte \texttt{e} & \texttt{N\_RETORNAR} \\ \hline
+\texttt{imprimir(args, l)} & \textit{sentencia} & valores simples o cadenas & \texttt{N\_IMPRIMIR} \\ \hline
+\texttt{leer(vars, l)} & \textit{sentencia} & variables simples, no constantes & \texttt{N\_LEER} \\ \hline
+\texttt{sentencia\_llamada(c)} & \textit{sentencia} & --- & \texttt{N\_EXPRESION} \\ \hline
+\texttt{abrir\_ambito}, \texttt{cerrar\_ambito}, \texttt{bloque} & \textit{bloque}, \textit{cuerpo} & --- & \texttt{N\_BLOQUE} \\ \hline
+\texttt{recuperar\_nivel\_global()} & \textit{elemento} con \texttt{error} & --- (cierra los ámbitos abiertos) & --- \\ \hline
+\end{longtable}}
+
+
+\paragraph{Reglas de tipos.} Los operadores aritméticos aceptan \texttt{int}, \texttt{char}, \texttt{bool} y \texttt{float}; el resultado es \texttt{float} si algún operando lo es, y si no, \texttt{int}. Los relacionales aceptan los mismos tipos y dan \texttt{bool}; si un operando es \texttt{float}, los dos se comparan como \texttt{float}. Los lógicos aceptan cualquier valor simple (distinto de 0 es verdadero) y dan \texttt{bool}. La asignación, la inicialización, el paso de argumentos y \texttt{return} convierten el valor al tipo del destino con las reglas de la tabla de conversiones del informe: entre \texttt{int}, \texttt{char} y \texttt{bool} no se hace nada (es la misma representación), de un entero a \texttt{float} se llama a \texttt{fpu\_desde\_entero}, y de \texttt{float} a un entero, a \texttt{fpu\_a\_entero}, que trunca (con un aviso).
+
+\paragraph{Constantes al compilar.} \texttt{evaluar\_constante} calcula el valor de una expresión entera hecha de literales, constantes \texttt{const} con valor conocido y \texttt{+ - * / \%}. La usan \texttt{dimension} (el tamaño de un arreglo) y \texttt{declarar\_variable}, que guarda el valor de cada \texttt{const int} con un valor inicial constante, para que se pueda usar en dimensiones.
+% =====================================================================
+\section{Generación de código}\label{sec:generador}
+\texttt{generar()} (\texttt{generador.c}) recorre el árbol una vez y escribe el programa en ensamblador del DJ-64 en este orden: el arranque, una rutina por función, el segmento de datos y la inclusión de la biblioteca.
+
+\subsection{Registros y marco de pila}\label{sec:marco}
+\begin{center}\small
+\begin{tabular}{|l|p{11cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Registro} & \textbf{Uso} \\ \hline
+R0 & acumulador: toda expresión deja su valor en R0; también el valor de retorno \\ \hline
+R1 & segundo operando de las operaciones binarias y de las rutinas de la FPU \\ \hline
+R2--R5 & temporales (direcciones al asignar, copias de registros, contador de \texttt{copiar\_bloque}) \\ \hline
+R6 & puntero de marco (FP) de la función en ejecución \\ \hline
+R7 & puntero de pila (SP); empieza en \texttt{0xF000} y crece hacia direcciones menores \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{minipage}[c]{0.42\textwidth}\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}]
+\tikzset{c/.style={draw, minimum width=3.2cm, minimum height=0.5cm, fill=white}}
+\node[c, fill=gray!10] (p3) {argumento 1};
+\node[c, below=0pt of p3, fill=gray!10] (p2) {\ldots};
+\node[c, below=0pt of p2, fill=gray!10] (p1) {argumento $n$};
+\node[c, below=0pt of p1, fill=unalverde!10] (ret) {dirección de retorno};
+\node[c, below=0pt of ret, fill=unalverde!10] (fp) {R6 de quien llamó};
+\node[c, below=0pt of fp, fill=unalrojo!8] (l1) {local 1};
+\node[c, below=0pt of l1, fill=unalrojo!8] (l2) {\ldots};
+\node[c, below=0pt of l2, fill=unalrojo!8] (l3) {local $m$};
+\node[left=2pt of p1, align=right] {R6+2};
+\node[left=2pt of p3, align=right] {R6+$n$+1};
+\node[left=2pt of ret] {R6+1};
+\node[left=2pt of fp] {R6};
+\node[left=2pt of l1] {R6$-$1};
+\node[left=2pt of l3] {R6$-m$ = R7};
+\draw[fl] ([xshift=0.4cm]p3.north east) -- node[right, align=left]{direcciones\\mayores} ([xshift=0.4cm]l3.south east |- p3.north east) ;
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.55\textwidth}
+\textbf{Llamada.} Quien llama evalúa y apila los argumentos en orden (el último queda junto a la dirección de retorno), llama a la función y descarta los argumentos:
+\begin{lstlisting}[style=traza]
+    Push   arg1 ... Push argN
+    Llamar f_nombre
+    SumarInm R7, N
+\end{lstlisting}
+\textbf{Prólogo y epílogo} de cada función:
+\begin{lstlisting}[style=traza]
+f_nombre:  Push      R6        ; guarda el marco anterior
+           Copiar    R6, R7    ; el marco nuevo
+           RestarInm R7, m     ; espacio para las locales
+           Cargar    R0, limite_pila
+           Comparar  R7, R0    ; queda pila?
+           SaltarSiMenor djl_sin_pila
+           ...                 ; return: R0 = valor; Saltar r_nombre
+r_nombre:  Copiar    R7, R6
+           Pop       R6
+           Ret
+\end{lstlisting}
+\end{minipage}
+
+\smallskip
+Un argumento \textbf{arreglo} se pasa por referencia: se apila su dirección, y el parámetro (\texttt{por\_referencia}) se usa cargando primero esa dirección. Un argumento \textbf{registro} se pasa por valor: se apilan sus palabras, de la última a la primera, de modo que la palabra 0 queda en la dirección menor, como en cualquier registro. Todos los registros del procesador que quien llama necesite después están guardados en la pila, así que las funciones no necesitan conservar R0 a R5. \texttt{limite\_pila} es la última palabra de los datos: al arrancar se guarda en ella su propia dirección más 64, y la pila no puede bajar de ahí.
+
+\subsection{Expresiones}
+Cada expresión se traduce con \texttt{expresion(e)}, que deja el valor en R0. En una operación binaria, \texttt{dos\_operandos(a, b)} deja \texttt{a} en R0 y \texttt{b} en R1: si \texttt{b} es \textbf{simple} (una constante o una variable escalar), se carga directamente en R1; si no, \texttt{a} se guarda en la pila mientras se evalúa \texttt{b}. Así una expresión de cualquier tamaño se evalúa con solo dos registros, y una llamada dentro de una expresión no destruye los resultados parciales.
+\begin{itemize}
+  \item \textbf{Constantes.} Un entero que cabe en 32 bits va en la instrucción (\texttt{CargarValor R0, 42}); uno más grande, un real o una cadena van en el segmento de datos con las etiquetas \texttt{k<n>} (64 bits) y \texttt{s<n>} (cadenas), y se cargan con \texttt{Cargar} o \texttt{Lea}. Las constantes repetidas se guardan una sola vez.
+  \item \textbf{Variables.} Una global se carga con \texttt{Cargar R0, g\_x}; una local o un parámetro, calculando su dirección: \texttt{Copiar R0, R6; SumarInm R0, d; CargarIndR R0, R0}.
+  \item \textbf{Elementos y campos.} \texttt{direccion(e)} calcula en R0 la dirección de un designador: la del arreglo más el índice por el tamaño del elemento (los arreglos se guardan por filas), o la del registro más el desplazamiento del campo. Si el índice es una constante, el desplazamiento se calcula al compilar.
+  \item \textbf{Aritmética.} Con enteros, \texttt{Sumar}, \texttt{Restar}, \texttt{Mult} y \texttt{Div} (que trunca hacia 0), y \texttt{a \% b} como \texttt{a - (a / b) * b}; con reales, \texttt{fpu\_sumar}, \texttt{fpu\_restar}, \texttt{fpu\_mult}, \texttt{fpu\_div} y \texttt{fpu\_neg}.
+  \item \textbf{Conversiones.} \texttt{fpu\_desde\_entero} (entero a real), \texttt{fpu\_a\_entero} (real a entero, trunca) y una comparación con 0 para convertir a \texttt{bool}.
+\end{itemize}
+
+\subsection{Condiciones: código de saltos}
+Las condiciones no se calculan como 0 o 1: \texttt{saltar\_si(e, v, L)} genera un salto a \texttt{L} si el valor de verdad de \texttt{e} es \texttt{v}, y sigue de largo si no.
+\begin{itemize}
+  \item \textbf{Relacionales enteros}: \texttt{Comparar R0, R1} (o \texttt{CmpInm R0, k} si el segundo operando es una constante) y el salto condicional que corresponde (\texttt{SaltarSiMenor}, \ldots), o el contrario si \texttt{v} es falso.
+  \item \textbf{Relacionales reales}: \texttt{fpu\_comparar} deja en R0 $-1$, 0, 1 o 2 (si alguno es NaN) y pone las banderas como \texttt{CmpInm R0, 0}; con un NaN, toda comparación es falsa salvo \texttt{!=}, como pide IEEE 754.
+  \item \textbf{\texttt{\&\&} y \texttt{||}} se evalúan en cortocircuito: para \texttt{a \&\& b} con \texttt{v} falso, \texttt{saltar\_si(a, falso, L); saltar\_si(b, falso, L)}; con \texttt{v} verdadero, \texttt{saltar\_si(a, falso, sigue); saltar\_si(b, verdadero, L); sigue:}. \texttt{!a} invierte \texttt{v}.
+  \item Cualquier otro valor se compara con 0. Cuando un valor lógico se necesita como número (en una asignación o en \texttt{print}), se genera \texttt{saltar\_si} hacia una etiqueta que pone 0 y, si no salta, se pone 1.
+\end{itemize}
+
+\subsection{Sentencias}
+\begin{longtable}{|p{3.6cm}|p{11.4cm}|}
+\caption{Esquemas de traducción del generador (\texttt{generador.c}).}\label{tab:esquemas}\\ \hline
+\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Código generado} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Código generado} \\ \hline\endhead
+variable local \texttt{x} & \texttt{Copiar R0, R6; SumarInm R0, d; CargarIndR R0, R0} (si es un arreglo por referencia, una carga más) \\ \hline
+variable global \texttt{x} & \texttt{Cargar R0, g\_x} (de un arreglo o un registro se calcula la dirección: \texttt{Lea R0, g\_x}) \\ \hline
+\texttt{v[i]}, \texttt{r.c} & dirección de \texttt{v} + \texttt{i} $\times$ tamaño del elemento (un índice constante se suma con \texttt{SumarInm}); dirección de \texttt{r} + desplazamiento del campo \\ \hline
+\texttt{a + b} (int) & R0 = \texttt{a}; R1 = \texttt{b} (si \texttt{b} no es simple: \texttt{Push R0}, se evalúa \texttt{b}, \texttt{Copiar R1, R0}, \texttt{Pop R0}); \texttt{Sumar R0, R1} (igual con \texttt{Restar}, \texttt{Mult}, \texttt{Div}) \\ \hline
+\texttt{a \% b} & \texttt{Copiar R2, R0; Div R2, R1; Mult R2, R1; Restar R0, R2} (el DJ-64 no tiene residuo) \\ \hline
+\texttt{a + b} (float) & R0 = \texttt{a}; R1 = \texttt{b}; \texttt{Llamar fpu\_sumar} (\texttt{fpu\_restar}, \texttt{fpu\_mult}, \texttt{fpu\_div}) \\ \hline
+\texttt{-a} & \texttt{Neg R0} (int) o \texttt{Llamar fpu\_neg} (float) \\ \hline
+\texttt{a < b} como condición & R0 = \texttt{a}; \texttt{CmpInm R0, k} o \texttt{Comparar R0, R1}; \texttt{SaltarSiMenor L} (o el salto contrario si \textit{V} es falso). En float: \texttt{Llamar fpu\_comparar} y saltos sobre $-1$, 0, 1 o 2 (NaN: toda comparación es falsa salvo \texttt{!=}) \\ \hline
+\texttt{a \&\& b} & salto(\texttt{a}, falso, F); salto(\texttt{b}, falso, F) --- el derecho solo se evalúa si \texttt{a} es verdadero \\ \hline
+\texttt{a || b} & salto(\texttt{a}, verdadero, V); salto(\texttt{b}, verdadero, V) \\ \hline
+condición como valor & salto(\texttt{c}, falso, L1); \texttt{CargarValor R0, 1}; \texttt{Saltar L2}; L1: \texttt{CargarValor R0, 0}; L2: \\ \hline
+\texttt{x = e} & R0 = \texttt{e}; \texttt{Almacenar R0, g\_x} si \texttt{x} es global; si no, dirección de \texttt{x} en R2 y \texttt{AlmacenarIndR R0, R2} (registros: se copian todas sus palabras) \\ \hline
+\texttt{if (c) s1 else s2} & salto(\texttt{c}, falso, L1); \texttt{s1}; \texttt{Saltar L2}; L1: \texttt{s2}; L2: \\ \hline
+\texttt{while (c) s} & \texttt{Saltar Lc}; Li: \texttt{s}; Lc: salto(\texttt{c}, verdadero, Li); Lf: \quad (\texttt{break} $\rightarrow$ Lf, \texttt{continue} $\rightarrow$ Lc) \\ \hline
+\texttt{do s while (c)} & Li: \texttt{s}; Lc: salto(\texttt{c}, verdadero, Li); Lf: \\ \hline
+\texttt{for (i; c; p) s} & \texttt{i}; \texttt{Saltar Lc}; Li: \texttt{s}; Lp: \texttt{p}; Lc: salto(\texttt{c}, verdadero, Li); Lf: \quad (\texttt{continue} $\rightarrow$ Lp) \\ \hline
+\texttt{f(a1, \ldots, an)} & por cada argumento: R0 = \texttt{ai}; \texttt{Push R0}; luego \texttt{Llamar f\_f}; \texttt{SumarInm R7, n}; el resultado queda en R0 \\ \hline
+\texttt{return e} & R0 = \texttt{e} (convertido al tipo de retorno); \texttt{Saltar r\_f} \\ \hline
+\texttt{print(e1, \ldots)} & por cada argumento según su tipo: \texttt{imprimir\_entero}, \texttt{fpu\_imprimir} (con R1 = decimales), \texttt{djl\_imprimir\_caracter}, \texttt{djl\_imprimir\_bool} o \texttt{Lea R0, s<n>} + \texttt{imprimir\_texto} \\ \hline
+\texttt{read(x, \ldots)} & por cada variable: \texttt{Llamar djl\_leer\_entero} (\texttt{\_real}, \texttt{\_caracter}, \texttt{\_bool}) y se guarda R0 como en la asignación \\ \hline
+constantes & enteros de hasta 32 bits con \texttt{CargarValor}; los mayores y los reales, como datos \texttt{k<n>} con \texttt{Cargar}; las cadenas, como datos \texttt{s<n>} (un carácter por palabra y un 0) \\ \hline
+\end{longtable}
+
+Las etiquetas de \texttt{break} y \texttt{continue} están en una pila de ciclos abiertos (\texttt{romper\_a} y \texttt{continuar\_a}): \texttt{break} salta al final del ciclo más interno y \texttt{continue}, a su condición (en \texttt{for}, al paso). La asignación de un registro completo y el paso de un registro copian palabra por palabra (\texttt{copiar\_bloque}: en línea hasta 6 palabras, con un ciclo si son más).
+
+\subsection{Datos, arranque y etiquetas}
+Las variables globales van en el segmento \texttt{.datos} con su valor inicial si es constante (enteros, reales, caracteres y lógicos, también negativos); si el valor inicial necesita cálculo, se calcula en \texttt{inicio:}, antes de llamar a \texttt{main}. El programa empieza en \texttt{inicio:}, que es la primera instrucción (la dirección de carga): \texttt{Llamar f\_main} y \texttt{Parar}. Al final, \texttt{\#include "djl.asm"} trae la biblioteca. Las etiquetas generadas no chocan entre sí ni con las de la biblioteca:
+\begin{center}\small
+\begin{tabular}{|l|l|}\hline
+\rowcolor{unalrojo!15}\textbf{Etiqueta} & \textbf{Qué marca} \\ \hline
+\texttt{f\_nombre}, \texttt{r\_nombre} & entrada y salida (epílogo) de la función \texttt{nombre} \\ \hline
+\texttt{g\_nombre} & variable global \\ \hline
+\texttt{L<n>} & destinos de los saltos (condiciones y ciclos) \\ \hline
+\texttt{k<n>}, \texttt{s<n>} & constantes de 64 bits y cadenas, en el segmento de datos \\ \hline
+\texttt{fpu\_*}, \texttt{djl\_*}, \texttt{imprimir\_*} & rutinas de \texttt{fpu.asm} y \texttt{djl.asm} \\ \hline
+\end{tabular}
+\end{center}
+Cada sentencia lleva un comentario con su línea en el programa DJL (\texttt{; linea 6: asignacion}), y cada función, una cabecera con su firma y la dirección de cada parámetro, así que el \texttt{.asm} se puede leer junto al programa (Figura~\ref{fig:mcd}).
+
+\begin{figure}[H]
+\begin{lstlisting}[style=traza]
+; =====================================================================
+;  Generado por el compilador de DJL (Taller 02) a partir de pruebas/compilador/mcd.djl
+;  R0 acumulador, R1-R5 temporales, R6 marco (FP), R7 pila (SP)
+; =====================================================================
+
+inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
+            Llamar        f_main
+            Parar
+
+; ---------------------------------------------------------------------
+; int mcd(int x [R6+3], int y [R6+2])   linea 3, 1 palabra(s) de locales
+; ---------------------------------------------------------------------
+f_mcd:
+            Push          R6
+            Copiar        R6, R7
+            RestarInm     R7, 1
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
+            ; linea 5: while
+            Saltar        L2
+L1:
+            ; linea 6: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, 3
+            CargarIndR    R0, R0
+            Copiar        R1, R6
+            SumarInm      R1, 2
+            CargarIndR    R1, R1
+            Copiar        R2, R0
+            Div           R2, R1
+            Mult          R2, R1
+            Restar        R0, R2
+            Copiar        R2, R6
+            SumarInm      R2, -1
+            AlmacenarIndR R0, R2
+            ; linea 7: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0
+            Copiar        R2, R6
+            SumarInm      R2, 3
+            AlmacenarIndR R0, R2
+            ; linea 8: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, -1
+            CargarIndR    R0, R0
+            Copiar        R2, R6
+            SumarInm      R2, 2
+            AlmacenarIndR R0, R2
+L2:
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0
+            CmpInm        R0, 0
+            SaltarSiNoCero L1
+L3:
+            ; linea 10: return
+            Copiar        R0, R6
+            SumarInm      R0, 3
+            CargarIndR    R0, R0
+            Saltar        r_mcd
+r_mcd:
+            Copiar        R7, R6
+            Pop           R6
+            Ret
+
+\end{lstlisting}
+
+\caption{Comienzo del ensamblador generado para \texttt{mcd.djl}: el arranque y la función \texttt{mcd}.}\label{fig:mcd}
+\end{figure}
+
+% =====================================================================
+\section{La biblioteca de tiempo de ejecución}\label{sec:djlasm}
+\texttt{programas/djl.asm} es la biblioteca que necesitan los programas compilados. Incluye la FPU de la Tarea 17 (\texttt{fpu.asm}, en la que solo cambió cómo se muestra el entero $-2^{63}$), que da la aritmética IEEE 754 y la impresión de enteros, reales y textos, y agrega la entrada y salida de DJL. Todas las rutinas reciben y devuelven en R0 y conservan R1 a R6:
+\begin{center}\small
+\begin{tabular}{|l|p{10.4cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Rutina} & \textbf{Qué hace} \\ \hline
+\texttt{imprimir\_entero} (fpu.asm) & muestra el entero de R0 en decimal \\ \hline
+\texttt{fpu\_imprimir} (fpu.asm) & muestra el real de R0 con R1 decimales \\ \hline
+\texttt{imprimir\_texto} (fpu.asm) & muestra la cadena que empieza en la dirección R0 (un carácter por palabra, termina en 0) \\ \hline
+\texttt{djl\_imprimir\_caracter} & muestra el carácter de código R0 \\ \hline
+\texttt{djl\_imprimir\_bool} & muestra \texttt{true} si R0 $\neq$ 0 y \texttt{false} si R0 = 0 \\ \hline
+\texttt{djl\_sin\_pila} & informa que se acabó la pila y detiene el programa \\ \hline
+\texttt{djl\_leer\_caracter} & R0 = el siguiente carácter que no sea un espacio, tabulador o fin de línea \\ \hline
+\texttt{djl\_leer\_entero} & R0 = un entero escrito como \texttt{[+-]dígitos} \\ \hline
+\texttt{djl\_leer\_bool} & R0 = 1 si el entero leído es distinto de 0, y 0 si no \\ \hline
+\texttt{djl\_leer\_real} & R0 = un real escrito como \texttt{[+-]dígitos[.dígitos][(e|E)[+-]dígitos]} \\ \hline
+\end{tabular}
+\end{center}
+\texttt{djl\_leer\_real} lee las cifras como un entero $M$ (hasta 18 cifras) y un exponente decimal $E$, y calcula $M \cdot 10^{E}$; si $E < 0$ hace una sola división $M / 10^{-E}$, así que \texttt{3.75} da exactamente $375 / 100$. Las lecturas toman los caracteres del registro \texttt{TECLADO\_DATO} (\texttt{0xFFFF0000}), que entrega un carácter por lectura y 0 cuando no hay más datos. \texttt{correr\_dj64.py} le pasa al emulador una función que lee una línea de la entrada estándar cada vez que el programa se queda sin caracteres, después de mostrar lo que el programa ya escribió; por eso los mensajes de \texttt{print} aparecen antes de que el usuario escriba.
+
+% =====================================================================
+\section{La prueba de escritorio}\label{sec:escritorio}
+Con \texttt{-d}, \texttt{main} pone \texttt{yydebug = 1}, y la traza que Bison escribe con \texttt{YYFPRINTF} va a \texttt{traza\_fprintf} en lugar de a la salida de errores. Esa función junta el texto hasta cada fin de línea y le pasa cada línea a \texttt{linea\_de\_traza}, que la interpreta:
+\begin{center}\small
+\begin{tabular}{|l|p{9.8cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Línea de la traza de Bison} & \textbf{Qué hace la prueba de escritorio} \\ \hline
+\texttt{Next token is token X} & anota X como preanálisis (con el lexema, si es un identificador o una constante) \\ \hline
+\texttt{Shifting token X} & paso \texttt{desplazar X}; apila X \\ \hline
+\texttt{Reducing stack by rule N}, \texttt{\$1 = \ldots} & cuenta los símbolos del lado derecho, $|\alpha|$ \\ \hline
+\texttt{-> \$\$ = nterm A} & paso \texttt{reducir A -> $\alpha$}; desapila $|\alpha|$ símbolos y apila A \\ \hline
+\texttt{Shifting token error} & paso \texttt{recuperar: se apila el simbolo error} \\ \hline
+\texttt{Error: popping \ldots} / \texttt{discarding \ldots} & pasos de la recuperación: desapila un símbolo o descarta el token \\ \hline
+\end{tabular}
+\end{center}
+La pila de símbolos es propia (\texttt{pila\_simbolos}), porque la de Bison guarda estados, no símbolos. El preanálisis se borra después de cada desplazamiento: si la siguiente acción es una reducción por omisión, Bison no lee el token, y la columna muestra \texttt{-}. Al terminar \texttt{yyparse}, el último paso es \texttt{aceptar} o \texttt{rechazar}. Como la tabla sale de la traza del autómata real, cada paso es exactamente lo que hace el analizador.
+\begin{lstlisting}[style=fuente, firstnumber=466]
+static void linea_de_traza(const char *l)
+{
+    char nombre[256], accion[2400];
+    if (!strncmp(l, "Next token is ", 14)) {
+        nombre_simbolo(l + 14, nombre, sizeof nombre);
+        lexema_actual(nombre, preanalisis, sizeof preanalisis);
+    } else if (!strncmp(l, "Shifting token ", 15)) {
+        nombre_simbolo(l + 9, nombre, sizeof nombre);
+        if (strcmp(nombre, "error")) {
+            snprintf(accion, sizeof accion, "desplazar %s", nombre);
+            paso(accion);
+            preanalisis[0] = 0;                     /* el preanalisis se consumio */
+        } else
+            paso("recuperar: se apila el simbolo error");
+        apilar(nombre);
+    } else if (!strncmp(l, "Reducing stack ", 15)) {
+        derecha[0] = 0;
+        largo_derecha = 0;
+    } else if (!strncmp(l, "   $", 4)) {
+        const char *igual = strstr(l, " = ");
+        if (!igual) return;
+        nombre_simbolo(igual + 3, nombre, sizeof nombre);
+        size_t usado = strlen(derecha);
+        snprintf(derecha + usado, sizeof derecha - usado, " %s", nombre);
+        largo_derecha++;
+    } else if (!strncmp(l, "-> $$ = ", 8)) {
+        nombre_simbolo(l + 8, nombre, sizeof nombre);
+        snprintf(accion, sizeof accion, "reducir   %s ->%s", nombre, derecha[0] ? derecha : " (vacio)");
+        paso(accion);
+        desapilar(largo_derecha);
+        apilar(nombre);
+    } else if (!strncmp(l, "Error: popping ", 15)) {
+        nombre_simbolo(l + 15, nombre, sizeof nombre);
+        snprintf(accion, sizeof accion, "recuperar: se desapila %s", nombre);
+        paso(accion);
+        desapilar(1);
+    } else if (!strncmp(l, "Error: discarding ", 18)) {
+        nombre_simbolo(l + 18, nombre, sizeof nombre);
+        snprintf(accion, sizeof accion, "recuperar: se descarta %s", nombre);
+        paso(accion);
+        preanalisis[0] = 0;
+    }
+}
+
+static int traza_fprintf(FILE *f, const char *formato, ...)
+{
+    (void)f;
+    if (!salida_traza) return 0;
+    va_list ap;
+    va_start(ap, formato);
+    int libre = (int)sizeof traza - largo_traza;
+    int n = vsnprintf(traza + largo_traza, libre, formato, ap);
+    va_end(ap);
+    largo_traza += (n < libre) ? n : libre - 1;
+    char *nl;
+    while ((nl = strchr(traza, '\n'))) {
+        *nl = 0;
+        linea_de_traza(traza);
+        largo_traza -= (int)(nl + 1 - traza);
+        memmove(traza, nl + 1, largo_traza + 1);
+    }
+    return n;
+}
+
+\end{lstlisting}
+
+
+% =====================================================================
+\section{Verificación}\label{sec:verificacion}
+\texttt{./compilar\_y\_probar.sh} compila todo y ejecuta las pruebas de los dos talleres; termina con \texttt{== Pruebas que fallaron: 0}. La sección 6 es la del compilador:
+\begin{center}\small
+\begin{tabular}{|l|p{12cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Prueba} & \textbf{Qué comprueba} \\ \hline
+6a & compila y ejecuta los 7 programas de \texttt{pruebas/compilador/} con \texttt{spl.sh -e}, con su entrada, y compara la pantalla con la de \texttt{referencia.py} \\ \hline
+6b & compila y ejecuta sin errores los programas DJL del Taller 01 \texttt{heron.djl} (con \texttt{\#include}) y \texttt{matrices.djl} \\ \hline
+6c & prueba de escritorio de \texttt{euclides.djl}: termina en \texttt{aceptar} \\ \hline
+6d & escribe la tabla de símbolos (\texttt{-t}) de \texttt{euclides.djl} \\ \hline
+6e & \texttt{errores\_semanticos.djl}: exactamente 20 errores semánticos (y el aviso de truncamiento), sin generar código \\ \hline
+6f & \texttt{errores\_sintacticos.djl}: exactamente 7 errores sintácticos, uno por línea \\ \hline
+6g & \texttt{errores.djl} del Taller 01 en el compilador: informa los errores léxicos, sigue, y termina con error sin generar código \\ \hline
+6h & \texttt{verificar\_ebnf.py}: la gramática E-BNF está completa \\ \hline
+6i & \texttt{limites.djl} (el entero $-2^{63}$ y las constantes en el borde de los 64 bits) y la parada por falta de pila de \texttt{sin\_pila.djl} y \texttt{local\_enorme.djl} \\ \hline
+\end{tabular}
+\end{center}
+\texttt{pruebas/compilador/referencia.py} tiene los mismos algoritmos de los programas de prueba en Python, con la misma aritmética que el DJ-64 (división entera truncada hacia 0, residuo con el signo del dividendo y reales con seis decimales). Se usa así: \texttt{python3 referencia.py euclides < euclides.entrada}. Los resultados quedan en \texttt{salidas/compilador/}: la pantalla de cada programa (\texttt{.txt}), el ensamblador, el listado, las pruebas de escritorio y los mensajes de error.
+
+% =====================================================================
+\section{Cómo extender el compilador}
+Agregar una construcción al lenguaje toca las cuatro fases en orden. Por ejemplo, para el operador \texttt{+=}:
+\begin{enumerate}
+  \item \textbf{Léxico} (\texttt{lexico.l}): una regla para \texttt{"+="} que devuelva un código nuevo (por ejemplo 1002, en la categoría de la asignación), y su entrada en las tablas del listado.
+  \item \textbf{Sintaxis} (\texttt{compilador.y}): \texttt{\%token <lex> TK\_MAS\_IGUAL 1002 "+="} y la alternativa \texttt{asignacion : variable "+=" expresion}. Después, \texttt{bison -Wall} debe seguir sin conflictos.
+  \item \textbf{Semántica} (\texttt{semantico.c}): la acción puede construir \texttt{asignar(v, binario(701, v, e, l), l)}, que reutiliza todas las verificaciones (\texttt{v} se evalúa dos veces, lo que es correcto mientras no tenga efectos laterales).
+  \item \textbf{Generación} (\texttt{generador.c}): en este caso no cambia, porque el árbol solo usa clases de nodo que ya existen. Una construcción nueva de verdad (un \texttt{switch}, por ejemplo) necesita una clase de nodo y su esquema de traducción.
+  \item \textbf{Documentación y pruebas}: la regla en \texttt{gramatica/djl.ebnf} (y \texttt{verificar\_ebnf.py}), su diagrama, un programa en \texttt{pruebas/compilador/} con su versión en \texttt{referencia.py}, y el programa en la lista de la sección 6a de \texttt{compilar\_y\_probar.sh}.
+\end{enumerate}
+
+\paragraph{Límites de la implementación.} 4000 símbolos declarados, 100 niveles de bloques anidados, 200 registros, 256 ciclos anidados, 32 dimensiones por arreglo y arreglos de hasta $10^6$ elementos por dimensión; la prueba de escritorio muestra una pila de hasta 10\,000 símbolos. El generador no optimiza (informe, Escenario 5): cada acceso a una local cuesta tres instrucciones y no se asignan variables a registros. De \texttt{fpu.asm} solo se modificó \texttt{imprimir\_entero}; \texttt{ensamblador.l} no cambió.
+
+\end{document}
