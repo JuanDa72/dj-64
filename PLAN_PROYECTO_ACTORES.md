@@ -144,7 +144,7 @@ tiene clave ni cifrado: úsenla solo en una red de confianza.
 
 Dos observaciones útiles para el análisis:
 
-* **El orden no se garantiza cuando el destino se muda.** En el estrés, entre 53 y 60 de los 960
+* **El orden no se garantiza cuando el destino se muda.** En el estrés, entre 41 y 60 de los 960
   mensajes llegaron después de otro más nuevo del mismo emisor: uno tomó el camino viejo y el
   siguiente el nuevo. Si el destino no se mueve, el orden entre dos actores sí se conserva.
 * **Migrar mucho cuesta.** En el estrés, los 960 mensajes produjeron unos 9500 envíos por la red,
@@ -159,6 +159,7 @@ distintos y caída de una de las máquinas. La otra se entera y se detiene.
   espera, 13 palabras por mensaje y 4093 de estado por actor.
 * Los actores no se destruyen y no hay recolección de basura.
 * No hay respuestas futuras ni continuaciones: se responde con otro mensaje, como descartaba la propuesta.
+* Si a un actor se le acaba la pila, el programa se detiene con un mensaje y la otra máquina se entera.
 * Un manejador que no termina detiene toda su máquina, por ser cooperativo.
 * Si una máquina se cae, el programa termina: no hay recuperación.
 
@@ -172,13 +173,15 @@ distintos y caída de una de las máquinas. La otra se entera y se detiene.
 | 3 | Compilador: léxico, sintaxis, semántica, generación y E-BNF | Hecha |
 | 4 | Escenarios y verificación automática (sección 7 de `compilar_y_probar.sh`) | Hecha |
 | 5 | Interfaz gráfica: conexión y modo Turbo | Hecha |
-| 6 | Entregables escritos | **Pendiente** |
+| 6 | Entregables escritos | Borrador completo; faltan los datos de abajo |
 
-Lo que falta de la etapa 6:
+El informe, el manual de usuario y el manual técnico ya están escritos en LaTeX. Se
+entregan aparte y no están en este repositorio porque la portada lleva los correos del
+equipo. Lo que falta:
 
-1. Datos y rol de cada integrante, título y resumen de máximo 250 palabras.
-2. Marco teórico y justificación, con Varela (2013) en la mano.
-3. Diagramas UML (clases, secuencia y estados). El de la sección 3 sirve de punto de partida.
-4. Diagramas de sintaxis de las reglas nuevas a partir de `djl.ebnf`.
-5. Manual de usuario (secciones 2 y 4) y manual técnico (secciones 3 y 6).
-6. Análisis de los escenarios (sección 5), con capturas propias.
+1. El rol de cada integrante y la fecha de entrega.
+2. Los diagramas de sintaxis de las reglas nuevas, con el Railroad Diagram Generator, a
+   partir de `spl/gramatica/djl.ebnf`.
+3. Compilar los tres documentos en Overleaf y revisar las figuras.
+4. Contrastar el marco teórico con el libro de Varela (2013).
+5. Probar la conexión entre dos computadores distintos: solo se ha probado en uno.

@@ -267,8 +267,8 @@ Tarea 29.
 
 ## 10. Pendientes conocidos
 
-- **Proyecto de actores:** implementado en la rama `proyecto-actores`; faltan los
-  entregables escritos. Ver `PLAN_PROYECTO_ACTORES.md`.
+- **Proyecto de actores:** implementado en la rama `proyecto-actores`; los
+  entregables escritos están en borrador. Ver `PLAN_PROYECTO_ACTORES.md`.
 - **Taller 2 (compilador DJL): revisado.** Se corrigieron cuatro fallos: mostrar
   el entero -2^63, calcular `-2^63 / -1` al compilar (el compilador se caía), la
   falta de pila (ahora cada función la comprueba al entrar y el programa se
