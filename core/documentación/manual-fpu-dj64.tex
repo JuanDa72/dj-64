@@ -1,0 +1,292 @@
+% Manual de la FPU por software (punto flotante IEEE 754) del DJ-64
+% Compilar con:  pdflatex manual-fpu-dj64.tex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{verdedj}{RGB}{20,110,80}
+\definecolor{grisfondo}{RGB}{242,246,244}
+\definecolor{codigo}{RGB}{20,20,20}
+
+\newcommand{\asm}[1]{\texttt{\textcolor{codigo}{#1}}}
+\newcommand{\reg}[1]{\texttt{#1}}
+
+\tcbuselibrary{listings,skins}
+\newtcblisting{ejemplo}{
+  colback=grisfondo, colframe=verdedj!65!black,
+  boxrule=0.5pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  listing only,
+  listing options={basicstyle=\ttfamily\small,breaklines=false,columns=fullflexible,keepspaces=true}
+}
+
+\newcommand{\rutina}[1]{\vspace{0.6em}\noindent\textbf{\textcolor{verdedj}{\large #1}}\par\nopagebreak}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{verdedj}{FPU por software DJ-64}}
+\rhead{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\textcolor{verdedj}{\textbf{Manual de Punto Flotante (FPU por Software)\\ del Computador DJ-64}}}
+\author{Rutinas IEEE 754 de doble precisión de \texttt{fpu.asm}}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{tcolorbox}[colback=verdedj!8,colframe=verdedj!65!black,boxrule=0.6pt,arc=3pt]
+\textbf{Idea central.} La CPU del DJ-64 \emph{solo} opera enteros: en su
+repertorio de 41 instrucciones no hay ninguna de punto flotante. Los números
+con decimales se manejan \textbf{por software}, mediante la biblioteca
+\asm{fpu.asm}, escrita en el propio ensamblador del DJ-64. No existe una
+instrucción \asm{FSumar}; en su lugar se \textbf{llama a una subrutina}
+(\asm{Llamar fpu\_sumar}). Esto es lo contrario de una FPU \emph{por hardware},
+donde el procesador trae circuitos dedicados que hacen la aritmética flotante
+en una sola instrucción.
+\end{tcolorbox}
+
+\section*{1. Cómo se representa un número flotante}
+\addcontentsline{toc}{section}{1. Representación}
+
+Se usa el estándar \textbf{IEEE 754 de doble precisión}: cada número ocupa una
+palabra de 64 bits, dividida en tres campos.
+
+\begin{center}
+\begin{tabular}{c c c}
+\toprule
+\textbf{Signo (1 bit)} & \textbf{Exponente (11 bits, sesgo 1023)} & \textbf{Fracción (52 bits, con un 1 implícito)} \\
+\midrule
+bit 63 & bits 62..52 & bits 51..0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Es notación científica en binario: el \emph{signo} indica positivo o negativo,
+el \emph{exponente} dónde cae la coma y la \emph{fracción} las cifras
+significativas. En \asm{.datos}, un literal con punto se guarda ya como este
+patrón de bits:
+
+\begin{ejemplo}uno:    1.0        ; se almacena como el doble IEEE 754 de 1.0
+medio:  0.5
+dato:   2e-3       ; notacion cientifica tambien
+\end{ejemplo}
+
+\noindent
+\textbf{Casos especiales} que las rutinas reconocen: el cero, los
+\emph{infinitos} ($\pm\infty$) y \emph{NaN} (\emph{not a number}, resultado
+indefinido como $0/0$). Los números subnormales se tratan como cero
+(modo \emph{flush-to-zero}). El redondeo es al par más cercano (el de IEEE 754
+por omisión).
+
+\section*{2. Cómo se llama a una rutina de la FPU}
+\addcontentsline{toc}{section}{2. Convención de llamado}
+
+Todas las rutinas se invocan con \asm{Llamar} y regresan con \asm{Ret}.
+La \textbf{convención de llamado} es:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Entradas:} \reg{R0} = primer operando (\emph{a}),
+        \reg{R1} = segundo operando (\emph{b}), cuando la rutina usa dos.
+  \item \textbf{Salida:} \reg{R0} = resultado.
+  \item \textbf{Registros preservados:} de \reg{R1} a \reg{R6} se conservan
+        (la rutina los apila y restaura). \reg{R7} es la pila.
+  \item \textbf{Requisito:} incluir la biblioteca con
+        \asm{.incluir "fpu.asm"} (normalmente al final del archivo), para que
+        las etiquetas \asm{fpu\_sumar}, etc., existan al ensamblar.
+\end{itemize}
+
+\noindent\textbf{\textcolor{verdedj}{Ejemplo completo --- sumar dos dobles:}}
+\begin{ejemplo}inicio:   Cargar    R0, x        ; R0 = x  (un doble)
+          Cargar    R1, y        ; R1 = y  (un doble)
+          Llamar    fpu_sumar     ; R0 = x + y
+          Almacenar R0, z
+          Parar
+
+.datos
+x:  1.5
+y:  2.25
+z:  0.0
+
+.incluir "fpu.asm"               ; trae las rutinas de la FPU
+\end{ejemplo}
+
+\section*{3. Rutinas de aritmética}
+\addcontentsline{toc}{section}{3. Aritmética}
+
+\rutina{fpu\_sumar}
+Suma dos dobles.
+\begin{ejemplo}; R0 = a, R1 = b
+Llamar fpu_sumar     ; R0 = a + b
+\end{ejemplo}
+Maneja ceros, infinitos y NaN (p.\,ej. $\infty - \infty$ da NaN).
+
+\rutina{fpu\_restar}
+Resta dos dobles.
+\begin{ejemplo}; R0 = a, R1 = b
+Llamar fpu_restar    ; R0 = a - b
+\end{ejemplo}
+
+\rutina{fpu\_mult}
+Multiplica dos dobles.
+\begin{ejemplo}; R0 = a, R1 = b
+Llamar fpu_mult      ; R0 = a * b
+\end{ejemplo}
+
+\rutina{fpu\_div}
+Divide dos dobles. Según IEEE 754, dividir por cero da $\pm\infty$ (no detiene
+la máquina, a diferencia de la \asm{Div} entera) y $0/0$ da NaN.
+\begin{ejemplo}; R0 = a, R1 = b
+Llamar fpu_div       ; R0 = a / b
+\end{ejemplo}
+
+\rutina{fpu\_neg}
+Cambia el signo de un doble (invierte el bit de signo).
+\begin{ejemplo}; R0 = a
+Llamar fpu_neg       ; R0 = -a
+\end{ejemplo}
+
+\rutina{fpu\_abs}
+Valor absoluto de un doble (apaga el bit de signo).
+\begin{ejemplo}; R0 = a
+Llamar fpu_abs       ; R0 = |a|
+\end{ejemplo}
+
+\section*{4. Conversión entre entero y doble}
+\addcontentsline{toc}{section}{4. Conversiones}
+
+\rutina{fpu\_desde\_entero}
+Convierte un entero con signo (el valor normal de un registro) en su
+representación como doble.
+\begin{ejemplo}; R0 = 5  (entero)
+Llamar fpu_desde_entero   ; R0 = doble 5.0
+\end{ejemplo}
+Úsala antes de operar un entero con las rutinas flotantes.
+
+\rutina{fpu\_a\_entero}
+Convierte un doble en entero, truncando hacia cero (descarta la parte decimal).
+\begin{ejemplo}; R0 = doble 3.9
+Llamar fpu_a_entero       ; R0 = 3  (entero)
+\end{ejemplo}
+
+\section*{5. Comparación}
+\addcontentsline{toc}{section}{5. Comparación}
+
+\rutina{fpu\_comparar}
+Compara dos dobles. No puedes usar directamente \asm{Comparar} entre dobles
+(compararía sus patrones de bits como enteros, lo que no respeta el orden
+numérico), por eso existe esta rutina. Devuelve en \reg{R0}:
+
+\begin{center}
+\begin{tabular}{c l}
+\toprule
+\textbf{R0} & \textbf{Significado} \\
+\midrule
+$-1$ & $a < b$ \\
+$0$  & $a = b$ \\
+$1$  & $a > b$ \\
+$2$  & alguno es NaN (incomparable) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Además deja las \textbf{banderas} como si hicieras \asm{CmpInm R0, 0}, así que
+puedes saltar directamente después:
+\begin{ejemplo}; R0 = a, R1 = b
+Llamar fpu_comparar
+SaltarSiNeg   a_menor     ; a < b  (R0 = -1)
+SaltarSiCero  iguales     ; a = b  (R0 =  0)
+SaltarSiPos   a_mayor     ; a > b  (R0 = 1 o 2)
+\end{ejemplo}
+Si necesitas distinguir el caso NaN, compara \reg{R0} con 2 aparte.
+
+\section*{6. Salida por pantalla}
+\addcontentsline{toc}{section}{6. Salida}
+
+Estas rutinas escriben en la pantalla del DJ-64 (periférico MMIO).
+
+\rutina{fpu\_imprimir}
+Muestra un doble con una cantidad dada de decimales.
+\begin{ejemplo}; R0 = el doble a mostrar, R1 = cantidad de decimales
+Llamar fpu_imprimir
+\end{ejemplo}
+Imprime \asm{inf}, \asm{-inf} o \asm{nan} en los casos especiales. Si el número
+es demasiado grande para mostrar con esa precisión de forma exacta, reduce
+automáticamente los decimales.
+
+\rutina{imprimir\_entero}
+Muestra en pantalla el entero que hay en \reg{R0} (con signo).
+\begin{ejemplo}; R0 = 42  (entero)
+Llamar imprimir_entero
+\end{ejemplo}
+
+\rutina{imprimir\_texto}
+Muestra una cadena de texto terminada en 0 (byte nulo) cuya dirección de inicio
+está en \reg{R0}. Se combina con \asm{Lea} para obtener esa dirección.
+\begin{ejemplo}Lea    R0, txt_titulo
+Llamar imprimir_texto
+; ...
+.datos
+txt_titulo:  "Raiz cuadrada", 0
+\end{ejemplo}
+
+\rutina{nueva\_linea}
+Escribe un salto de línea en la pantalla.
+\begin{ejemplo}Llamar nueva_linea
+\end{ejemplo}
+
+\section*{Apéndice: tabla rápida de rutinas}
+\addcontentsline{toc}{section}{Apéndice - Tabla rápida}
+
+\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\ttfamily}l l l}
+\toprule
+\textrm{\textbf{Rutina}} & \textbf{Entradas} & \textbf{Salida / efecto} \\
+\midrule
+\endfirsthead
+\toprule
+\textrm{\textbf{Rutina}} & \textbf{Entradas} & \textbf{Salida / efecto} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+fpu\_sumar        & R0=a, R1=b & R0 = a + b \\
+fpu\_restar       & R0=a, R1=b & R0 = a $-$ b \\
+fpu\_mult         & R0=a, R1=b & R0 = a $\times$ b \\
+fpu\_div          & R0=a, R1=b & R0 = a / b \\
+fpu\_neg          & R0=a       & R0 = $-$a \\
+fpu\_abs          & R0=a       & R0 = $|$a$|$ \\
+fpu\_desde\_entero & R0=entero  & R0 = doble equivalente \\
+fpu\_a\_entero     & R0=doble   & R0 = entero (trunca) \\
+fpu\_comparar     & R0=a, R1=b & R0 = $-1$/$0$/$1$/$2$; fija banderas \\
+fpu\_imprimir     & R0=doble, R1=decimales & escribe en pantalla \\
+imprimir\_entero  & R0=entero  & escribe en pantalla \\
+imprimir\_texto   & R0=dir. del texto & escribe la cadena \\
+nueva\_linea      & ---        & escribe un salto de línea \\
+\end{longtable}
+
+\vspace{1em}
+\begin{tcolorbox}[colback=verdedj!8,colframe=verdedj!65!black,boxrule=0.5pt,arc=3pt]
+\textbf{Para el parcial.} El punto flotante del DJ-64 es una \textbf{capa de
+software}: la ALU solo entiende enteros, y \asm{fpu.asm} emula la aritmética
+IEEE 754 usando solo instrucciones enteras (desplazamientos, \asm{And},
+\asm{Or}, sumas y comparaciones) para desarmar cada número en signo, exponente
+y fracción, operar y recomponerlo. La ventaja frente al hardware es que no se
+añade circuitería; el costo es que cada operación flotante son cientos de
+instrucciones enteras, mucho más lento que una FPU física. Los ejemplos
+\asm{raiz.asm} y \asm{brun.asm} la usan; córrelos con
+\asm{python correr\_tarea17.py raiz} y \asm{brun}.
+\end{tcolorbox}
+
+\end{document}

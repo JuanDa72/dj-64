@@ -1,0 +1,380 @@
+% Manual de uso de las 41 instrucciones del computador DJ-64
+% Compilar con:  pdflatex manual-uso-instrucciones-dj64.tex
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+% ---- colores y estilo ----
+\definecolor{azuldj}{RGB}{30,80,140}
+\definecolor{grisfondo}{RGB}{242,244,248}
+\definecolor{codigo}{RGB}{20,20,20}
+
+\newcommand{\asm}[1]{\texttt{\textcolor{codigo}{#1}}}
+\newcommand{\reg}[1]{\texttt{#1}}
+
+% caja para el ejemplo de cada instruccion
+\newtcolorbox{ejemplo}{
+  colback=grisfondo, colframe=azuldj!60!black,
+  boxrule=0.5pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fontupper=\ttfamily\small
+}
+
+% encabezado de cada instruccion
+\newcommand{\instr}[1]{\vspace{0.6em}\noindent\textbf{\textcolor{azuldj}{\large #1}}\par\nopagebreak}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{azuldj}{Manual de uso DJ-64}}
+\rhead{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\textcolor{azuldj}{\textbf{Manual de Uso de las 41 Instrucciones\\ del Computador DJ-64}}}
+\author{Referencia de operación (qué hace cada instrucción y cómo escribirla)}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{tcolorbox}[colback=azuldj!8,colframe=azuldj!60!black,boxrule=0.6pt,arc=3pt]
+\textbf{Cómo leer este manual.} Este documento es complementario a la
+\emph{Tabla de codificación a binario}. Aquí no se explica cómo se traduce cada
+instrucción a sus 64 bits, sino \textbf{qué hace} y \textbf{cómo se escribe} en
+ensamblador. Para cada instrucción encontrarás: una descripción, la sintaxis,
+un ejemplo con registros reales y qué \textbf{banderas} modifica.
+\end{tcolorbox}
+
+\section*{Conceptos previos}
+\addcontentsline{toc}{section}{Conceptos previos}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{8 registros generales de 64 bits:} \reg{R0}--\reg{R7}.
+        \reg{R7} funciona además como \textbf{puntero de pila (SP)}: lo usan de
+        forma automática \asm{Push}, \asm{Pop}, \asm{Llamar} y \asm{Ret}. Evita
+        usar \reg{R7} como registro de trabajo si llamas a subrutinas.
+  \item \textbf{Destino primero, origen después.} En toda operación de dos
+        operandos el \emph{primer} registro es el que recibe el resultado.
+        Ejemplo: \asm{Sumar R1, R2} hace \reg{R1} $\leftarrow$ \reg{R1} + \reg{R2}.
+  \item \textbf{Tres banderas: Z, N, P.} Las fija la ALU:
+        \textbf{Z} = resultado cero, \textbf{N} = negativo, \textbf{P} = positivo.
+        En \asm{Comparar}/\asm{CmpInm} se interpretan como:
+        Z = iguales, N = el primero es menor, P = el primero es mayor.
+  \item \textbf{Qué NO toca las banderas:} \asm{Copiar}, \asm{Cargar},
+        \asm{CargarValor}, \asm{Almacenar}, \asm{Lea}, \asm{CargarIndR},
+        \asm{AlmacenarIndR}, \asm{Push}, \asm{Pop} y los saltos. El resto de
+        operaciones aritméticas, lógicas y de desplazamiento \textbf{sí} las fijan.
+  \item \textbf{Aritmética con signo de 64 bits.} Las operaciones aritméticas
+        interpretan los registros como enteros con signo. \asm{Div} es división
+        entera truncada hacia cero; dividir por 0 detiene la máquina.
+\end{itemize}
+
+% =====================================================================
+\section*{Formato F1 --- Control del sistema (sin operandos)}
+\addcontentsline{toc}{section}{F1 - Control del sistema}
+
+\instr{Parar}
+Detiene la ejecución de la máquina. Es la última instrucción de todo programa.
+\begin{ejemplo}Parar\end{ejemplo}
+\textit{Banderas:} no las modifica.
+
+\instr{Nop}
+No hace nada (una «no-operación»). Avanza a la siguiente instrucción. Útil como
+relleno o marcador.
+\begin{ejemplo}Nop\end{ejemplo}
+\textit{Banderas:} no las modifica.
+
+\instr{Ret}
+Retorna de una subrutina: saca de la pila (\reg{R7}) la dirección de regreso que
+guardó \asm{Llamar} y continúa allí.
+\begin{ejemplo}Ret\end{ejemplo}
+\textit{Banderas:} no las modifica.
+
+\instr{IRet}
+Retorno de interrupción: saca de la pila la dirección de regreso \emph{y} el
+estado de banderas que la interrupción había guardado. Termina una rutina de
+atención a interrupción.
+\begin{ejemplo}IRet\end{ejemplo}
+\textit{Banderas:} las restaura desde la pila.
+
+% =====================================================================
+\section*{Formato F2 --- Registro y memoria}
+\addcontentsline{toc}{section}{F2 - Registro y memoria}
+
+\instr{Cargar R, M}
+Lee el \textbf{contenido} de la celda de memoria \reg{M} y lo pone en \reg{R}.
+\reg{M} suele ser una etiqueta de \asm{.datos}.
+\begin{ejemplo}Cargar R0, a\end{ejemplo}
+R0 $\leftarrow$ valor almacenado en la variable \asm{a}. \quad\textit{Banderas:} no las modifica.
+
+\instr{Almacenar R, M}
+Escribe el contenido de \reg{R} en la celda de memoria \reg{M}.
+\begin{ejemplo}Almacenar R0, resultado\end{ejemplo}
+La variable \asm{resultado} $\leftarrow$ R0. \quad\textit{Banderas:} no las modifica.
+
+\instr{Lea R, M}
+Carga en \reg{R} la \textbf{dirección} de \reg{M} (no su contenido). Sirve para
+obtener el puntero al inicio de un vector y recorrerlo.
+\begin{ejemplo}Lea R5, arreglo\end{ejemplo}
+R5 $\leftarrow$ dirección donde empieza \asm{arreglo}. \quad\textit{Banderas:} no las modifica.
+
+% =====================================================================
+\section*{Formato F3 --- Registro y valor inmediato}
+\addcontentsline{toc}{section}{F3 - Registro e inmediato}
+
+El \emph{inmediato} es un número escrito directamente en la instrucción (32 bits).
+
+\instr{CargarValor R, V}
+Pone la constante \reg{V} directamente en \reg{R} (con signo).
+\begin{ejemplo}CargarValor R0, 5\end{ejemplo}
+R0 $\leftarrow$ 5. \quad\textit{Banderas:} no las modifica.
+
+\instr{SumarInm R, V}
+Suma la constante \reg{V} a \reg{R}.
+\begin{ejemplo}SumarInm R0, 1\end{ejemplo}
+R0 $\leftarrow$ R0 + 1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{RestarInm R, V}
+Resta la constante \reg{V} a \reg{R}.
+\begin{ejemplo}RestarInm R1, 1\end{ejemplo}
+R1 $\leftarrow$ R1 $-$ 1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{DespInm R, V}
+Desplaza \reg{R} \reg{V} bits a la derecha (con signo). Desplazar 1 bit a la
+derecha equivale a dividir entre 2.
+\begin{ejemplo}DespInm R2, 1\end{ejemplo}
+R2 $\leftarrow$ R2 $/\,2$. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{AndInm R, V}
+\reg{Y} lógico bit a bit entre \reg{R} y la constante \reg{V}.
+\begin{ejemplo}AndInm R0, 1\end{ejemplo}
+Deja en R0 solo el bit menos significativo (sirve para saber si es par o impar).
+\quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{OrInm R, V}
+\reg{O} lógico bit a bit entre \reg{R} y la constante \reg{V}.
+\begin{ejemplo}OrInm R0, 8\end{ejemplo}
+Enciende en R0 el bit de valor 8. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{CmpInm R, V}
+Compara \reg{R} con la constante \reg{V} (con signo) y fija banderas.
+\textbf{No} guarda ningún resultado: solo prepara un salto condicional.
+\begin{ejemplo}CmpInm R1, 0\end{ejemplo}
+Fija Z si R1 = 0, N si R1 $<$ 0, P si R1 $>$ 0. \quad\textit{Banderas:} Z/N/P.
+
+% =====================================================================
+\section*{Formato F4 --- Saltos y llamadas}
+\addcontentsline{toc}{section}{F4 - Saltos y llamadas}
+
+Todos reciben una \textbf{etiqueta} de destino. Los condicionales saltan según
+las banderas que dejó el último \asm{Comparar}, \asm{CmpInm} u operación de ALU;
+colócalos inmediatamente después de la comparación.
+
+\instr{Saltar M}
+Salto incondicional a la etiqueta \reg{M}.
+\begin{ejemplo}Saltar bucle\end{ejemplo}
+\textit{Banderas:} no las modifica (ni las consulta).
+
+\instr{SaltarSiCero M}
+Salta si Z está activa (resultado cero / operandos iguales).
+\begin{ejemplo}SaltarSiCero fin\end{ejemplo}
+
+\instr{SaltarSiNoCero M}
+Salta si Z está apagada (resultado distinto de cero / operandos distintos).
+\begin{ejemplo}SaltarSiNoCero bucle\end{ejemplo}
+
+\instr{SaltarSiNeg M}
+Salta si N está activa (resultado negativo).
+\begin{ejemplo}SaltarSiNeg negativo\end{ejemplo}
+
+\instr{SaltarSiPos M}
+Salta si P está activa (resultado positivo, estrictamente mayor que cero).
+\begin{ejemplo}SaltarSiPos positivo\end{ejemplo}
+
+\instr{SaltarSiMayor M}
+Tras \asm{Comparar R, R'}, salta si \reg{R} $>$ \reg{R'} (bandera P).
+\begin{ejemplo}SaltarSiMayor mayor\end{ejemplo}
+
+\instr{SaltarSiMenor M}
+Tras \asm{Comparar R, R'}, salta si \reg{R} $<$ \reg{R'} (bandera N).
+\begin{ejemplo}SaltarSiMenor menor\end{ejemplo}
+
+\instr{SaltarSiMayorIgual M}
+Tras \asm{Comparar R, R'}, salta si \reg{R} $\geq$ \reg{R'} (P o Z).
+\begin{ejemplo}SaltarSiMayorIgual sigue\end{ejemplo}
+
+\instr{SaltarSiMenorIgual M}
+Tras \asm{Comparar R, R'}, salta si \reg{R} $\leq$ \reg{R'} (N o Z).
+\begin{ejemplo}SaltarSiMenorIgual base\end{ejemplo}
+
+\instr{Llamar M}
+Llama a una subrutina: guarda en la pila (\reg{R7}) la dirección de la
+instrucción siguiente y salta a \reg{M}. La subrutina regresa con \asm{Ret}.
+\begin{ejemplo}Llamar factorial\end{ejemplo}
+\textit{Banderas:} no las modifica.
+
+% =====================================================================
+\section*{Formato F5 --- Operaciones entre registros}
+\addcontentsline{toc}{section}{F5 - Entre registros}
+
+Dos operandos, salvo \asm{Push}, \asm{Pop}, \asm{Neg} y \asm{Not}, que usan uno.
+Recuerda: el \textbf{primer} registro es el destino.
+
+\instr{Copiar R, R'}
+Copia \reg{R'} en \reg{R}.
+\begin{ejemplo}Copiar R2, R0\end{ejemplo}
+R2 $\leftarrow$ R0. \quad\textit{Banderas:} no las modifica.
+
+\instr{Sumar R, R'}
+\begin{ejemplo}Sumar R1, R2\end{ejemplo}
+R1 $\leftarrow$ R1 + R2. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Restar R, R'}
+\begin{ejemplo}Restar R0, R1\end{ejemplo}
+R0 $\leftarrow$ R0 $-$ R1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Mult R, R'}
+\begin{ejemplo}Mult R0, R1\end{ejemplo}
+R0 $\leftarrow$ R0 $\times$ R1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Div R, R'}
+División entera truncada hacia cero. Si \reg{R'} vale 0, la máquina se detiene
+con error de división por cero.
+\begin{ejemplo}Div R0, R1\end{ejemplo}
+R0 $\leftarrow$ R0 $/$ R1 (parte entera). \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{And R, R'}
+\reg{Y} lógico bit a bit.
+\begin{ejemplo}And R0, R1\end{ejemplo}
+R0 $\leftarrow$ R0 \textsc{and} R1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Or R, R'}
+\reg{O} lógico bit a bit.
+\begin{ejemplo}Or R0, R1\end{ejemplo}
+R0 $\leftarrow$ R0 \textsc{or} R1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Xor R, R'}
+\reg{O exclusivo} bit a bit.
+\begin{ejemplo}Xor R0, R1\end{ejemplo}
+R0 $\leftarrow$ R0 \textsc{xor} R1. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Comparar R, R'}
+Compara los dos registros (con signo) y fija banderas. \textbf{No} guarda nada:
+es el paso previo a un salto condicional.
+\begin{ejemplo}Comparar R0, R1\end{ejemplo}
+Fija Z si R0 = R1, N si R0 $<$ R1, P si R0 $>$ R1. \quad\textit{Banderas:} Z/N/P.
+
+\instr{DespIzq R, R'}
+Desplaza \reg{R} a la izquierda tantas posiciones como indique \reg{R'}
+(multiplica por potencias de 2).
+\begin{ejemplo}DespIzq R0, R3\end{ejemplo}
+\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{DespDer R, R'}
+Desplaza \reg{R} a la derecha (con signo) tantas posiciones como \reg{R'}.
+\begin{ejemplo}DespDer R0, R3\end{ejemplo}
+\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{CargarIndR R, R'}
+Carga \textbf{indirecta}: lee la celda de memoria cuya dirección está en
+\reg{R'} y la pone en \reg{R}. Sirve para leer el elemento de un vector apuntado
+por \reg{R'}.
+\begin{ejemplo}CargarIndR R3, R5\end{ejemplo}
+R3 $\leftarrow$ contenido de la celda cuya dirección es R5. \quad\textit{Banderas:} no las modifica.
+
+\instr{AlmacenarIndR R, R'}
+Almacenamiento \textbf{indirecto}: escribe \reg{R} en la celda de memoria cuya
+dirección está en \reg{R'}.
+\begin{ejemplo}AlmacenarIndR R3, R5\end{ejemplo}
+La celda apuntada por R5 $\leftarrow$ R3. \quad\textit{Banderas:} no las modifica.
+
+\instr{Push R}
+Empuja \reg{R} a la pila (decrementa \reg{R7} y escribe allí).
+\begin{ejemplo}Push R0\end{ejemplo}
+\textit{Banderas:} no las modifica.
+
+\instr{Pop R}
+Saca el tope de la pila y lo pone en \reg{R} (lee en \reg{R7} e incrementa).
+\begin{ejemplo}Pop R1\end{ejemplo}
+\textit{Banderas:} no las modifica.
+
+\instr{Neg R}
+Cambia el signo de \reg{R} (complemento a dos).
+\begin{ejemplo}Neg R0\end{ejemplo}
+R0 $\leftarrow$ $-$R0. \quad\textit{Banderas:} Z/N/P según el resultado.
+
+\instr{Not R}
+Invierte todos los bits de \reg{R} (complemento a uno).
+\begin{ejemplo}Not R0\end{ejemplo}
+\textit{Banderas:} Z/N/P según el resultado.
+
+% =====================================================================
+\section*{Apéndice: tabla rápida de referencia}
+\addcontentsline{toc}{section}{Apéndice - Tabla rápida}
+
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{>{\ttfamily}l l >{\ttfamily\small}l c}
+\toprule
+\textrm{\textbf{Instrucción}} & \textbf{Formato} & \textrm{\textbf{Ejemplo}} & \textbf{¿Fija banderas?} \\
+\midrule
+\endfirsthead
+\toprule
+\textrm{\textbf{Instrucción}} & \textbf{Formato} & \textrm{\textbf{Ejemplo}} & \textbf{¿Fija banderas?} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Parar              & F1 & Parar              & No \\
+Nop                & F1 & Nop                & No \\
+Ret                & F1 & Ret                & No \\
+IRet               & F1 & IRet               & Restaura \\
+Cargar             & F2 & Cargar R0, a       & No \\
+Almacenar          & F2 & Almacenar R0, res  & No \\
+Lea                & F2 & Lea R5, arreglo    & No \\
+CargarValor        & F3 & CargarValor R0, 5  & No \\
+SumarInm           & F3 & SumarInm R0, 1     & Sí \\
+RestarInm          & F3 & RestarInm R1, 1    & Sí \\
+DespInm            & F3 & DespInm R2, 1      & Sí \\
+AndInm             & F3 & AndInm R0, 1       & Sí \\
+OrInm              & F3 & OrInm R0, 8        & Sí \\
+CmpInm             & F3 & CmpInm R1, 0       & Sí \\
+Saltar             & F4 & Saltar bucle       & No \\
+SaltarSiCero       & F4 & SaltarSiCero fin   & No \\
+SaltarSiNoCero     & F4 & SaltarSiNoCero b   & No \\
+SaltarSiNeg        & F4 & SaltarSiNeg neg    & No \\
+SaltarSiPos        & F4 & SaltarSiPos pos    & No \\
+SaltarSiMayor      & F4 & SaltarSiMayor m    & No \\
+SaltarSiMenor      & F4 & SaltarSiMenor m    & No \\
+SaltarSiMayorIgual & F4 & SaltarSiMayorIgual s & No \\
+SaltarSiMenorIgual & F4 & SaltarSiMenorIgual b & No \\
+Llamar             & F4 & Llamar factorial   & No \\
+Copiar             & F5 & Copiar R2, R0      & No \\
+Sumar              & F5 & Sumar R1, R2       & Sí \\
+Restar             & F5 & Restar R0, R1      & Sí \\
+Mult               & F5 & Mult R0, R1        & Sí \\
+Div                & F5 & Div R0, R1         & Sí \\
+And                & F5 & And R0, R1         & Sí \\
+Or                 & F5 & Or R0, R1          & Sí \\
+Xor                & F5 & Xor R0, R1         & Sí \\
+Comparar           & F5 & Comparar R0, R1    & Sí \\
+DespIzq            & F5 & DespIzq R0, R3     & Sí \\
+DespDer            & F5 & DespDer R0, R3     & Sí \\
+CargarIndR         & F5 & CargarIndR R3, R5  & No \\
+AlmacenarIndR      & F5 & AlmacenarIndR R3, R5 & No \\
+Push               & F5 & Push R0            & No \\
+Pop                & F5 & Pop R1             & No \\
+Neg                & F5 & Neg R0             & Sí \\
+Not                & F5 & Not R0             & Sí \\
+\end{longtable}
+
+\end{document}
