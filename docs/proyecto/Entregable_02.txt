@@ -1,0 +1,773 @@
+% =====================================================================
+%  ENTREGABLE 02 - Informe: resumen, marco teorico, problema, diseno, implementacion y resultados.
+%  Proyecto, tema 2 - Modelos de actores y ambientes moviles: actores en
+%  DJL sobre dos DJ-64 - Lenguajes de programacion (2025966) - Grupo 2
+%  2026-2. Compilar en Overleaf con pdfLaTeX.
+% =====================================================================
+\documentclass[10pt,letterpaper,twoside]{article}
+
+% ---------------------------- Paquetes ------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+\usepackage[letterpaper,top=2.5cm,bottom=2.5cm,inner=2.54cm,outer=2.54cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,babel}
+\usepackage{hyperref}
+
+\raggedbottom
+
+% ---------------------------- Colores -------------------------------
+\definecolor{unalrojo}{RGB}{163,35,58}
+\definecolor{unalverde}{RGB}{79,124,58}
+\definecolor{enlace}{RGB}{0,170,230}
+
+\hypersetup{colorlinks=true, linkcolor=unalrojo, citecolor=blue,
+  urlcolor=enlace, pdftitle={Proyecto - Actores distribuidos y moviles en DJL: informe}}
+
+% ------------------------ Datos del documento -----------------------
+\newcommand{\tituloCorto}{Actores distribuidos y móviles en DJL}
+\newcommand{\fecha}{diciembre de 2026}  % <-- poner el dia de la entrega
+
+% ----------------------------- Escudo -------------------------------
+% ===================================================================
+%  AQUI SE DEBE CARGAR LA IMAGEN DEL ESCUDO DE LA UNIVERSIDAD.
+%  1. Suba la imagen al proyecto de Overleaf (p. ej. escudo_unal.png).
+%  2. Descomente la linea \includegraphics y borre la linea \rule.
+% ===================================================================
+\newcommand{\escudo}[1]{%
+  % \includegraphics[height=#1]{escudo_unal.png}%
+  \rule{0pt}{#1}% espacio reservado mientras no se carga la imagen
+}
+
+% ------------------------- Titulos (estilo) -------------------------
+\titleformat{\section}{\centering\Large\bfseries}{\thesection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\paragraph}[block]{\normalsize\bfseries\color{unalrojo}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex}{1.5ex}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex}{1ex}
+
+% ---------------------- Encabezados y pies --------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\escudo{1.1em}\ Universidad Nacional de Colombia}
+\fancyhead[RE]{\textit{Lenguajes de programación}}
+\fancyhead[CO]{\textit{\tituloCorto}}
+\fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unalrojo}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}%
+  \fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+
+% ----------------------------- Listas -------------------------------
+\setlist[itemize,1]{label=\textcolor{unalrojo}{\small\textbullet}}
+\setlist[itemize,2]{label=\textcolor{gray}{--}}
+\setlist[enumerate,1]{label=\textcolor{unalrojo}{\bfseries\arabic*.}}
+
+% ----------------------------- Codigo -------------------------------
+\lstset{basicstyle=\ttfamily\small, columns=fixed, basewidth=0.5em, keepspaces=true,
+  tabsize=8, showstringspaces=false, breaklines=true, upquote=true,
+  xleftmargin=1.5em, escapeinside={(*@}{@*)},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\lstdefinestyle{fuente}{basicstyle=\ttfamily\footnotesize, numbers=left,
+  numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2.5em}
+\lstdefinestyle{traza}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{unalverde}, xleftmargin=0pt}
+% Resalta en amarillo lo que escribe el usuario dentro de un listado
+\newcommand{\entrada}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\strut #1}}}
+% Barra invertida en el texto
+\newcommand{\bs}{\textbackslash}
+
+% ----------------------- Pseudocodigo en espanol --------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicprocedure{\textbf{procedimiento}}
+\algrenewcommand\algorithmicreturn{\textbf{retornar}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+
+% ---------------------- Diagramas UML (TikZ) ------------------------
+\tikzset{
+  uml/.style={node distance=0.42cm and 0.9cm, every node/.style={font=\scriptsize}},
+  ini/.style={circle, fill=black, minimum size=7pt, inner sep=0pt},
+  fin/.style={circle, draw=black, line width=0.6pt, minimum size=10pt, inner sep=0pt,
+    path picture={\fill[black] (path picture bounding box.center) circle (2.7pt);}},
+  act/.style={draw=unalrojo, rounded corners=5pt, fill=unalrojo!6, align=center,
+    text width=5.6cm, minimum height=0.6cm, inner sep=3pt},
+  dec/.style={draw=unalrojo, diamond, fill=white, minimum size=0.45cm, inner sep=0pt},
+  err/.style={draw=red!70!black, rounded corners=5pt, fill=red!5, align=center,
+    text width=4.3cm, inner sep=3pt},
+  alt/.style={draw=unalverde, rounded corners=5pt, fill=unalverde!8, align=center,
+    text width=4.3cm, inner sep=3pt},
+  fl/.style={-{Stealth[length=1.8mm]}, thin},
+  gd/.style={font=\scriptsize\itshape, text=black!75, align=center}
+}
+
+% ------------------------------ Autores -----------------------------
+\newcommand{\autor}[2]{\begin{tabular}[t]{c}#1\\[-1pt]
+  {\scriptsize\texttt{\textcolor{unalverde}{#2}}}\end{tabular}}
+
+
+% =====================================================================
+\begin{document}
+\thispagestyle{primera}
+
+% ----------------------------- Portada ------------------------------
+\begin{center}
+\begin{minipage}[c]{0.20\textwidth}
+  \centering\escudo{3.3cm}% <-- AQUI VA EL ESCUDO (ver definicion de \escudo)
+\end{minipage}%
+\begin{minipage}[c]{0.70\textwidth}
+  \centering
+  {\large\bfseries\color{unalrojo} Proyecto, tema 2: Modelos de actores\\ y ambientes móviles}\\[4pt]
+  {\LARGE\bfseries Actores distribuidos y móviles en DJL\\ sobre dos computadores DJ-64\par}\vspace{3pt}
+  {\large Informe\par}
+\end{minipage}
+
+\vspace{1.4em}
+\autor{Julian David Albarracin Galindo}{jalbarracing@unal.edu.co}\hspace{2em}
+\autor{David Eduardo Calderon Parra}{dcalderonpa@unal.edu.co}\\[10pt]
+\autor{Juan David Cruz Giraldo}{jcruzgi@unal.edu.co}\hspace{1.5em}
+\autor{Daniel Mauricio Marquez Cruz}{damarquezc@unal.edu.co}\hspace{1.5em}
+\autor{Julian Andres Melo Bustos}{jumelob@unal.edu.co}\\[10pt]
+\autor{Gabriel Jeronimo Puentes Umbarila}{gpuentesu@unal.edu.co}\hspace{2em}
+\autor{Jorley Snehider Salas Rocha}{jsalasr@unal.edu.co}
+
+\vspace{1.2em}
+[2025966] Lenguajes de programación\\
+Grupo 2 2026-2\\
+Universidad Nacional de Colombia - Sede Bogotá\\[6pt]
+\textit{Fecha de entrega: \fecha}
+\end{center}
+\vspace{1em}
+
+\begin{center}
+\fcolorbox{unalrojo}{white}{\begin{minipage}{0.9\textwidth}\small
+\textbf{Contenido de la entrega.} Este informe tiene el resumen, el marco teórico, la descripción y justificación del problema, el diseño en UML, la implementación y el análisis de cinco escenarios de prueba. El \textbf{manual de usuario} (Entregable 03) explica cómo escribir y ejecutar programas con actores. El \textbf{manual técnico} (Entregable 04) documenta la construcción del compilador, la biblioteca de ejecución y la red. El código fuente completo está en la carpeta \texttt{codigo/}.
+\end{minipage}}
+\end{center}
+% =====================================================================
+\section*{Integrantes y roles}
+\begin{center}\small
+\begin{tabular}{|l|p{8.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Integrante} & \textbf{Rol en el proyecto} \\ \hline
+% ===== COMPLETAR: el rol de cada integrante =====
+Julian David Albarracin Galindo & (por completar) \\ \hline
+David Eduardo Calderon Parra & (por completar) \\ \hline
+Juan David Cruz Giraldo & (por completar) \\ \hline
+Daniel Mauricio Marquez Cruz & (por completar) \\ \hline
+Julian Andres Melo Bustos & (por completar) \\ \hline
+Gabriel Jeronimo Puentes Umbarila & (por completar) \\ \hline
+Jorley Snehider Salas Rocha & (por completar) \\ \hline
+\end{tabular}
+\end{center}
+
+\section*{Resumen}
+El modelo de actores organiza un programa como un conjunto de entidades con estado privado que solo se comunican por mensajes asíncronos. Este proyecto lleva ese modelo, con distribución y movilidad, al computador DJ-64 que diseñamos en el curso. Se extendió el compilador de DJL, hecho con Flex y Bison, con construcciones para definir actores, crearlos en una de dos máquinas, enviarles mensajes y migrarlos. Una biblioteca en ensamblador del DJ-64 se encarga del buzón, del despachador cooperativo, de la migración y de detectar que el programa terminó, con el algoritmo de Safra. Dos instancias del emulador, unidas por TCP, ejecutan la misma imagen; por la red solo viajan datos. No fue necesario cambiar la CPU ni el formato de los programas. El compilador hace cumplir el encapsulamiento: rechaza que un actor use variables globales o que un mensaje lleve arreglos. Se probaron cinco escenarios: una celda distribuida, un semáforo, una celda móvil, el efecto de migrar sobre el tráfico y una prueba de estrés. El semáforo mantuvo la exclusión mutua en las 20 ejecuciones, mientras que el control sin semáforo la violó en todas. En la prueba de estrés, 960 mensajes llegaron a actores que se mudaron 132 veces, sin pérdidas ni repeticiones. Mover un actor junto a su cliente redujo el tráfico a partir de siete consultas.
+
+
+% =====================================================================
+\section{Marco teórico}
+
+\subsection{Concurrencia, distribución y movilidad}
+Un sistema es \textbf{concurrente} cuando varias actividades avanzan en el mismo intervalo de tiempo, aunque compartan un solo procesador que las intercala. Es \textbf{distribuido} cuando esas actividades están en procesadores separados que no comparten memoria y solo se comunican por una red. Es \textbf{móvil} cuando, además, una actividad puede cambiar de lugar mientras el programa se ejecuta \cite{varela}. Cada paso agrega una dificultad: con la concurrencia aparece el \textbf{no determinismo} (el resultado puede depender del orden en que se intercalan las actividades); con la distribución desaparecen la memoria común y el reloj común; con la movilidad, la dirección de un objeto deja de ser fija.
+
+El modelo clásico de hilos con memoria compartida resuelve el no determinismo con candados, pero no se extiende bien a la distribución: un candado supone una memoria que todos ven. Los modelos basados en mensajes, como el cálculo $\pi$, los ambientes móviles y los actores, parten de que no hay nada compartido.
+
+\subsection{El modelo de actores}
+El modelo fue propuesto por Hewitt, Bishop y Steiger \cite{hewitt} y desarrollado por Agha \cite{agha}. Un \textbf{actor} es una entidad que encapsula un estado y que solo reacciona a los mensajes que recibe. Tiene un nombre único y un \textbf{buzón}. Al atender un mensaje puede hacer tres cosas:
+\begin{enumerate}
+  \item \textbf{enviar} mensajes a otros actores cuyo nombre conoce;
+  \item \textbf{crear} actores nuevos;
+  \item \textbf{cambiar su estado}, es decir, decidir cómo se comportará ante el siguiente mensaje.
+\end{enumerate}
+De ahí salen las propiedades que hacen útil el modelo:
+\begin{itemize}
+  \item \textbf{Encapsulamiento.} Nadie lee ni escribe el estado de un actor desde afuera. No hay condiciones de carrera sobre los datos, y no hacen falta candados.
+  \item \textbf{Comunicación asíncrona.} Quien envía no espera. El orden de llegada de los mensajes de distintos emisores no está definido.
+  \item \textbf{Atomicidad.} Un actor atiende un mensaje a la vez y lo termina antes de empezar el siguiente.
+  \item \textbf{Transparencia de ubicación.} Se envía a un nombre, no a un lugar: el mismo código sirve si el destinatario está en la misma máquina o en otra.
+  \item \textbf{Equidad.} Todo mensaje enviado se entrega en algún momento.
+\end{itemize}
+
+\subsection{Una semántica de transiciones}\label{sec:semantica}
+Para precisar qué debe cumplir la implementación usamos una semántica operacional como la que Varela da para los actores \cite{varela}, simplificada para nuestro lenguaje. Una \textbf{configuración} $\langle\!\langle\, \alpha \mid \mu \,\rangle\!\rangle$ tiene un conjunto de actores $\alpha$ y un multiconjunto $\mu$ de mensajes en camino o en espera. Un actor se escribe $[a : C, s]_m$: se llama $a$, es de la clase $C$, tiene el estado $s$ y está en la máquina $m$. Un mensaje $a \Leftarrow p(v)$ pide al actor $a$ que ejecute su manejador $p$ con el dato $v$. Como los manejadores son atómicos basta una regla:
+\[
+\langle\!\langle\, \alpha \cup \{[a : C, s]_m\} \mid \mu \cup \{a \Leftarrow p(v)\} \,\rangle\!\rangle
+\;\longrightarrow\;
+\langle\!\langle\, \alpha \cup \{[a : C, s']_{m'}\} \cup \alpha' \mid \mu \cup \mu' \,\rangle\!\rangle
+\]
+donde ejecutar $p(v)$ con el estado $s$ deja el estado $s'$, crea los actores $\alpha'$ y envía los mensajes $\mu'$. Si el manejador ejecutó \texttt{migrar}$(k)$ entonces $m' = k$; si no, $m' = m$. La regla dice tres cosas que la implementación debe garantizar:
+\begin{itemize}
+  \item el mensaje atendido desaparece de $\mu$ y los demás siguen ahí: no se pierden ni se repiten, aunque el actor cambie de máquina;
+  \item $a$ no cambia al migrar: el nombre sobrevive a la mudanza;
+  \item si $\mu = \emptyset$ no hay transición posible: el programa \textbf{terminó}.
+\end{itemize}
+El no determinismo está en la elección del mensaje de $\mu$ que se atiende.
+
+\subsection{SALSA, teatros y migración}
+SALSA \cite{salsa} es un lenguaje de actores con el que Varela ilustra estas ideas. Cada proceso que aloja actores se llama \textbf{teatro} (\textit{theater}); un actor tiene un nombre universal que no depende del teatro en el que está, y puede migrar de uno a otro. También tiene continuaciones por \textit{tokens}, uniones de continuaciones y recolección de basura distribuida, que quedan fuera de este prototipo.
+
+\paragraph{Movilidad fuerte y débil.} Fuggetta, Picco y Vigna \cite{fuggetta} distinguen dos clases de movilidad. En la \textbf{fuerte} viaja también el estado de ejecución (la pila y el contador de programa), y la actividad continúa en el destino en la instrucción siguiente. En la \textbf{débil} viajan el código y los datos, y la ejecución empieza de nuevo en un punto fijo. En nuestro prototipo un actor se muda \textit{entre} dos mensajes, nunca en medio de un manejador. En ese momento no hay pila ni instrucción pendiente: todo lo que define al actor es su estado y los mensajes que lo esperan, y eso es lo que viaja. Por lo que se transporta es movilidad débil; lo que se conserva, gracias a la atomicidad del modelo, es el comportamiento completo del actor.
+
+\subsection{Detección de la terminación}
+En un programa secuencial es obvio cuándo termina. En uno distribuido, que una máquina no tenga nada que hacer no basta: puede haber un mensaje en camino. Dijkstra describe en EWD~998 \cite{ewd998} la solución de Shmuel Safra. Cada máquina lleva un \textbf{saldo} (mensajes enviados menos recibidos) y un \textbf{color} (negro si recibió algo desde la última vez). Una \textbf{ficha} recorre las máquinas cuando están desocupadas, suma los saldos y se vuelve negra si pasa por una máquina negra. Cuando la ficha vuelve a la primera, esta puede anunciar el final si el saldo total es 0 y todo es blanco. Si no, empieza otra ronda. El color hace falta porque un saldo total de 0 puede salir de cuentas tomadas en momentos distintos.
+
+\subsection{El computador DJ-64 y su sistema de procesamiento del lenguaje}
+El DJ-64 \cite{dj64} es el computador que diseñamos en la Tarea 9 y emulamos en la Tarea 10: 64 bits, ocho registros, 41 instrucciones y periféricos mapeados en memoria (MMIO), entre ellos un adaptador de red. El SPL de los Talleres 01 y 02 \cite{taller1,taller2} traduce programas en DJL, un lenguaje imperativo con registros, arreglos, funciones y punto flotante, al código de esa máquina: preprocesador, compilador (Flex y Bison), ensamblador y enlazador-cargador.
+
+% =====================================================================
+\section{Descripción y justificación del problema}
+
+\subsection{El problema}
+El proyecto pide implementar un prototipo de la funcionalidad esencial del tema asignado, los modelos de actores y los ambientes móviles, sobre el computador DJ-64 y como una \textbf{nueva versión del compilador} de los Talleres 01 y 02. Un programa en DJL debe poder:
+\begin{enumerate}[label=\textcolor{unalrojo}{\bfseries\alph*)}]
+  \item definir actores con estado privado y manejadores de mensajes;
+  \item crearlos en cualquiera de dos máquinas;
+  \item enviarles mensajes sin esperar, con la misma sentencia estén donde estén;
+  \item moverlos de una máquina a otra mientras el programa se ejecuta;
+  \item terminar por sí solo cuando ya no queda trabajo en ninguna de las dos.
+\end{enumerate}
+
+\subsection{Punto de partida y lo que faltaba}
+Antes de diseñar revisamos el código existente. La Tabla~\ref{tab:factibilidad} resume lo que se encontró.
+\begin{table}[H]\centering\small
+\caption{Análisis de factibilidad sobre el código de los talleres.}\label{tab:factibilidad}
+\begin{tabular}{|p{2.6cm}|p{5.6cm}|p{6.2cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Componente} & \textbf{Qué había} & \textbf{Qué faltaba} \\ \hline
+Compilador & registros, funciones, paso por valor; gramática LALR(1) sin conflictos & una construcción que junte datos y operaciones \\ \hline
+Generador de código & acceso a direcciones fijas (MMIO) sin marca de reubicación & llamar a una rutina que solo se conoce al ejecutar; el DJ-64 no tiene llamada indirecta \\ \hline
+Ensamblador y cargador & bibliotecas con \texttt{\#include}; etiquetas en los datos & nada \\ \hline
+Estructuras de datos (Tarea 29) & vectores y matrices de reales & una cola para el buzón \\ \hline
+Emulador & registros \texttt{RED\_ENVIAR}, \texttt{RED\_RECIBIR} y \texttt{RED\_ESTADO} & que lo enviado llegara a algún lado; saber qué máquina es cada una \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Decisiones de diseño y su justificación}
+\begin{itemize}
+  \item \textbf{No tocar la arquitectura.} La CPU, las 41 instrucciones, el formato objeto, el ensamblador y el cargador quedan iguales. Solo se agregan dos registros MMIO. Lo nuevo se prueba así sobre una base ya verificada.
+  \item \textbf{El lenguaje conoce los actores.} Se podrían haber ofrecido como una biblioteca de funciones, pero entonces nada impediría que dos actores compartieran una variable global. Con una construcción propia, el compilador verifica el encapsulamiento y los tipos de cada mensaje.
+  \item \textbf{La misma imagen en las dos máquinas.} Como el código de todos los actores ya está en ambas, por la red solo viajan datos y no hay que transportar ni reubicar código.
+  \item \textbf{Un despachador cooperativo.} Cada manejador se ejecuta hasta el final. Es la atomicidad del modelo, y evita los cambios de contexto y los candados.
+  \item \textbf{Nombres que no dependen del lugar.} El identificador de un actor lleva la máquina donde \textit{nació}, no donde está. Así es único sin consultar a la otra máquina y no cambia al migrar.
+  \item \textbf{Biblioteca estándar.} La conexión usa el módulo \texttt{socket} de Python. No se agrega ninguna herramienta a las que admite el enunciado.
+\end{itemize}
+
+% =====================================================================
+\section{Diseño de la solución}
+
+\subsection{Arquitectura}
+La Figura~\ref{fig:componentes} muestra los componentes. Cada instancia del emulador es un teatro: aloja actores, tiene su propio buzón y su propio despachador.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\small},
+  caja/.style={draw=unalrojo, thick, rounded corners, fill=unalrojo!8, minimum height=0.75cm, minimum width=4.6cm, align=center, inner sep=3pt},
+  nueva/.style={draw=unalverde, very thick, rounded corners, fill=unalverde!12, minimum height=0.75cm, minimum width=4.6cm, align=center, inner sep=3pt},
+  arch/.style={font=\scriptsize\ttfamily, align=center},
+  flecha/.style={-{Stealth}, thick}]
+\node[nueva] (comp) at (4.5,0) {Compilador de DJL\\con actores};
+\node[caja] (ens) at (4.5,-1.5) {Ensamblador y cargador};
+\node[arch] (djl) at (0,0) {prog.djl};
+\draw[flecha] (djl) -- (comp);
+\draw[flecha] (comp) -- node[right, arch]{prog.asm + actores.asm + djl.asm} (ens);
+\node[nueva] (a1) at (1.6,-3.4) {Actores de la máquina 1};
+\node[nueva] (r1) at (1.6,-4.4) {Despachador y buzón};
+\node[caja] (c1) at (1.6,-5.4) {CPU DJ-64};
+\node[nueva] (n1) at (1.6,-6.4) {Adaptador de red (MMIO)};
+\node[nueva] (a2) at (7.6,-3.4) {Actores de la máquina 2};
+\node[nueva] (r2) at (7.6,-4.4) {Despachador y buzón};
+\node[caja] (c2) at (7.6,-5.4) {CPU DJ-64};
+\node[nueva] (n2) at (7.6,-6.4) {Adaptador de red (MMIO)};
+\draw[flecha] (ens.south) -- node[left, arch]{prog.hex\ } (a1.north);
+\draw[flecha] (ens.south) -- node[right, arch]{\ prog.hex} (a2.north);
+\draw[{Stealth}-{Stealth}, very thick, unalverde] (n1) -- node[below, arch]{TCP} (n2);
+\end{tikzpicture}
+\caption{Componentes. En verde, lo que es nuevo o cambió en el proyecto.}\label{fig:componentes}
+\end{figure}
+
+\subsection{Extensión del lenguaje}
+Se agregan ocho palabras reservadas: \texttt{actor}, \texttt{recibir}, \texttt{crear}, \texttt{en}, \texttt{enviar}, \texttt{migrar}, \texttt{yo} y \texttt{aqui}. Estas son las reglas nuevas y las que cambiaron, en E-BNF:
+\begin{lstlisting}[style=traza]
+DefinicionActor   ::= 'actor' Identificador ( '(' Parametros? ')' )? '{' ( Declaracion | Manejador )* '}'
+
+Manejador         ::= 'recibir' Identificador '(' Parametros? ')' Bloque
+
+SentenciaEnviar   ::= 'enviar' '(' Expresion ',' Identificador ( ',' Expresion )* ')' ';'
+
+SentenciaMigrar   ::= 'migrar' '(' Expresion ')' ';'
+
+Creacion          ::= 'crear' Identificador '(' ( Expresion ( ',' Expresion )* )? ')' ( 'en' Suma )?
+
+Expresion         ::= ( Conjuncion | Creacion ) ( '||' Conjuncion )*
+
+/* Definicion gana la alternativa DefinicionActor; Tipo, 'actor' Identificador;
+   Sentencia, Creacion ';', SentenciaEnviar y SentenciaMigrar; Primario, 'yo' y 'aqui' */
+\end{lstlisting}
+
+La Tabla~\ref{tab:significado} da el significado de cada construcción en términos de la semántica de la Sección~\ref{sec:semantica}.
+{\small\begin{longtable}{|p{4.2cm}|p{10.8cm}|}
+\caption{Interpretación semántica de las construcciones nuevas.}\label{tab:significado}\\
+\hline\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Significado} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Significado} \\ \hline\endhead
+\texttt{actor C(p) \{ ... \}} & Define una clase de actores: su estado, los valores iniciales y los manejadores. \\ \hline
+\texttt{recibir m(v) \{ ... \}} & Define cómo se atiende el mensaje \texttt{m}. Se ejecuta completo, sin interrupciones. \\ \hline
+\texttt{crear C(e) en k} & Agrega a $\alpha$ un actor nuevo de clase \texttt{C} en la máquina \texttt{k}. Vale su nombre. No espera a que el constructor se ejecute en la otra máquina. \\ \hline
+\texttt{enviar(a, m, e)} & Evalúa \texttt{a} y \texttt{e} y agrega a $\mu$ el mensaje. No espera. \\ \hline
+\texttt{migrar(k)} & Cuando el manejador termine, el actor pasa a la máquina \texttt{k} con el mismo nombre y el mismo estado. \\ \hline
+\texttt{yo} & El nombre del actor que ejecuta el manejador. \\ \hline
+\texttt{aqui} & La máquina donde se ejecuta: 1 o 2. \\ \hline
+\end{longtable}}
+
+
+\paragraph{Reglas que hacen cumplir el modelo.} El encapsulamiento no es una convención sino algo que el compilador verifica:
+\begin{itemize}
+  \item un actor no puede usar una variable global, ni directamente ni por medio de una función que la use; para saberlo se recorre el grafo de llamadas al final de la compilación. Las constantes globales sí se pueden usar, porque no cambian;
+  \item un mensaje no puede llevar arreglos: en DJL un arreglo se pasa por referencia, y sería una dirección de la memoria de una sola máquina. Sí puede llevar registros, que se copian;
+  \item nadie puede leer ni escribir el estado de otro actor: una referencia solo se puede copiar, comparar, mostrar y usar como destino de \texttt{enviar}.
+\end{itemize}
+
+\subsection{Diagrama de clases}
+La Figura~\ref{fig:clases} muestra las estructuras que agrega el compilador (arriba) y las que existen en memoria al ejecutar (abajo).
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize},
+  clase/.style={draw=unalrojo, fill=white, inner sep=0pt},
+  rel/.style={-{Stealth[length=2mm]}, thin},
+  comp/.style={{Diamond[length=3mm, width=2mm]}-, thin}]
+\node[clase] (actor) at (0,0) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Actor} (compilador)}\\ \hline
+nombre: char*\\ numero: int (clase 1, 2, \ldots)\\ definido, linea: int\\ tamano: int (palabras de estado)\\ \hline
+empezar\_actor(), terminar\_actor()\\ agregar\_estado()\end{tabular}};
+\node[clase] (simbolo) at (7.6,0) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Simbolo} (campos nuevos)}\\ \hline
+actor: Actor*\\ etiqueta: char*\\ desp\_estado: int\\ usa\_global: Simbolo*\\ \hline
+empezar\_manejador()\\ terminar\_manejador()\end{tabular}};
+\node[clase] (entrada) at (0,-4.2) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalverde!15}\textbf{Entrada} (tabla de actores)}\\ \hline
+id: entero\\ clase: entero\\ maquina: donde está ahora\\ estado: dirección\\ \hline
+act\_registrar(), act\_buscar()\\ act\_mudar()\end{tabular}};
+\node[clase] (estado) at (7.6,-4.2) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalverde!15}\textbf{Estado}}\\ \hline
+id, clase\\ maquina a la que pidió migrar\\ variables del actor\\ \hline
+act\_construir()\\ act\_migrar()\end{tabular}};
+\node[clase] (mensaje) at (0,-7.8) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalverde!15}\textbf{Mensaje}}\\ \hline
+id del destinatario\\ operación: posición del manejador\\ n, argumentos (0 a 13 palabras)\\ \hline
+act\_enviar(), act\_entregar()\end{tabular}};
+\node[clase] (buzon) at (7.6,-7.8) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalverde!15}\textbf{Buzón}}\\ \hline
+cabeza, pendientes\\ 1024 lugares en círculo\\ \hline
+act\_encolar()\\ act\_desencolar()\end{tabular}};
+\draw[comp] (actor.east) -- node[above]{constructor 1} node[below]{manejadores *} (simbolo.west);
+\draw[comp] (entrada.east) -- node[above]{0..1} (estado.west);
+\draw[rel] (entrada.north) -- node[right]{clase} (actor.south);
+\draw[rel] (mensaje.north) -- node[right]{destinatario} (entrada.south);
+\draw[comp] (buzon.west) -- node[above]{0..1024} (mensaje.east);
+\end{tikzpicture}
+\caption{Diagrama de clases: el compilador (rojo) y la biblioteca de ejecución (verde).}\label{fig:clases}
+\end{figure}
+
+\subsection{Vida de un actor}
+La Figura~\ref{fig:estados} muestra los estados por los que pasa un actor. Solo se muda al terminar un mensaje, y su entrada nunca se borra.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize},
+  est/.style={draw=unalrojo, rounded corners=6pt, fill=unalrojo!6, align=center, minimum width=3.0cm, minimum height=0.9cm},
+  fl/.style={-{Stealth[length=2mm]}, thin}]
+\node[circle, fill=black, minimum size=7pt, inner sep=0pt] (i) at (-2.6,0) {};
+\node[est] (con) at (0.6,0) {Construyéndose};
+\node[est] (lib) at (6.0,0) {Libre};
+\node[est] (ate) at (11.4,0) {Atendiendo\\un mensaje};
+\node[est] (mud) at (11.4,-2.6) {Mudándose};
+\node[est] (fue) at (6.0,-2.6) {Se fue\\(la entrada reenvía)};
+\draw[fl] (i) -- node[above]{\texttt{crear}} (con);
+\draw[fl] (con) -- node[above]{valores} node[below]{iniciales} (lib);
+\draw[fl] ([yshift=2mm]lib.east) -- node[above]{llega su turno} ([yshift=2mm]ate.west);
+\draw[fl] ([yshift=-2mm]ate.west) -- node[below]{termina} ([yshift=-2mm]lib.east);
+\draw[fl] (ate) -- node[right, align=left]{termina y\\pidió \texttt{migrar}} (mud);
+\draw[fl] (mud) -- node[above]{estado y} node[below]{mensajes enviados} (fue);
+\draw[fl] (fue) -- node[left, align=right]{regresa a\\esta máquina} (lib);
+\end{tikzpicture}
+\caption{Diagrama de estados de un actor visto desde una máquina.}\label{fig:estados}
+\end{figure}
+
+\subsection{El despachador}
+Cada máquina repite el ciclo de la Figura~\ref{fig:despachador}. Cuando el buzón está vacío se ejecuta la detección de la terminación.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {atender un paquete de la red, si llegó alguno};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[alt, right=3.7cm of d2] (s2) {detección de la terminación; si no terminó, otra vuelta};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[buzón vacío]} (s2);
+\node[fin, right=0.35cm of s2] (f2) {};
+\draw[fl] (s2) -- (f2);
+\node[act, below=0.55cm of d2] (n3) {sacar el primer mensaje del buzón};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\node[act, below=0.42cm of n3] (n4) {buscar al actor y su manejador};
+\draw[fl] (n3) -- (n4);
+\node[act, below=0.42cm of n4] (n5) {ejecutar el manejador hasta el final};
+\draw[fl] (n4) -- (n5);
+\node[dec, below=0.42cm of n5] (d6) {};
+\draw[fl] (n5) -- (d6);
+\node[alt, right=3.7cm of d6] (s6) {enviar el estado y los mensajes pendientes; la entrada apunta a la otra máquina};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[pidió migrar]} (s6);
+\node[act, below=0.55cm of d6] (n7) {otra vuelta};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (n7);
+\draw[fl] (s6) |- (n7);
+\node[fin, below=0.42cm of n7] (fin) {};
+\draw[fl] (n7) -- (fin);
+\end{tikzpicture}
+\caption{Diagrama de actividad de una vuelta del despachador.}\label{fig:despachador}
+\end{figure}
+
+
+\subsection{Migración}
+La Figura~\ref{fig:migracion} muestra una mudanza con mensajes pendientes. Tres decisiones garantizan que no se pierda ni se repita ninguno:
+\begin{enumerate}
+  \item primero sale el estado y después, en orden, los mensajes que esperaban en el buzón. TCP conserva el orden, así que el actor ya existe en el destino cuando llegan;
+  \item la entrada del actor no se borra: queda apuntando a la otra máquina y reenvía lo que llegue después;
+  \item la máquina que no conoce un actor le envía los mensajes a la máquina donde nació, que siempre tiene una entrada suya.
+\end{enumerate}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}, x=1cm, y=0.6cm,
+  vida/.style={dashed, gray},
+  obj/.style={draw=unalrojo, fill=unalrojo!8, minimum width=2.6cm, minimum height=0.6cm, align=center},
+  msg/.style={-{Stealth[length=2mm]}, thin},
+  ret/.style={-{Stealth[length=2mm]}, thin, dashed}]
+\foreach \x/\n/\t in {0/g/{Guion\\(máquina 1)}, 4.4/b/{buzón y\\despachador 1}, 8.8/d/{despachador 2}, 13.0/c/{Celda en la\\máquina 2}} {
+  \node[obj] (\n) at (\x, 0) {\t};
+  \draw[vida] (\x, -0.9) -- (\x, -13.5);
+}
+\draw[msg] (0,-1.8) -- node[above]{enviar(celda, mover, 2)} (4.4,-1.8);
+\draw[msg] (0,-2.9) -- node[above]{enviar(celda, fijar, 40)} (4.4,-2.9);
+\node[align=left, anchor=west] at (4.5,-4.1) {ejecuta \texttt{mover}\\hasta el final};
+\draw[msg] (4.4,-5.5) -- node[above]{MIGRAR: id, clase, estado} (8.8,-5.5);
+\draw[msg] (8.8,-6.3) -- node[above]{copia el estado} (13.0,-6.3);
+\draw[msg] (4.4,-7.3) -- node[above]{MENSAJE: fijar 40 (pendiente)} (8.8,-7.3);
+\draw[msg] (8.8,-8.1) -- node[above]{fijar(40)} (13.0,-8.1);
+\draw[msg] (0,-9.3) -- node[above]{enviar(celda, consultar, yo)} (4.4,-9.3);
+\draw[msg] (4.4,-10.3) -- node[above]{MENSAJE reenviado} (8.8,-10.3);
+\draw[msg] (8.8,-11.1) -- node[above]{consultar(guion)} (13.0,-11.1);
+\draw[ret] (13.0,-12.5) -- node[above, pos=0.3]{enviar(quien, respuesta, \ldots)} (0,-12.5);
+\end{tikzpicture}
+\caption{Diagrama de secuencia de una migración (de \texttt{celda\_movil.djl}).}\label{fig:migracion}
+\end{figure}
+
+% =====================================================================
+\section{Implementación}
+
+\subsection{Archivos}
+{\small\begin{longtable}{|p{7.0cm}|r|p{6.8cm}|}
+\hline\rowcolor{unalrojo!15}\textbf{Archivo} & \textbf{Líneas} & \textbf{Qué hace o qué cambió} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Archivo} & \textbf{Líneas} & \textbf{Qué hace o qué cambió} \\ \hline\endhead
+\texttt{spl/lexico.l} & 435 & ocho palabras reservadas \\ \hline
+\texttt{spl/compilador.y} & 652 & reglas de los actores y sus mensajes de error \\ \hline
+\texttt{spl/semantico.c} & 1270 & verificaciones: tipos de los mensajes, encapsulamiento \\ \hline
+\texttt{spl/generador.c} & 913 & código de los manejadores y tablas de clases \\ \hline
+\texttt{spl/djl.h} & 240 & estructura \texttt{Actor} y nodos nuevos \\ \hline
+\texttt{spl/programas/actores.asm} & 747 & \textbf{nuevo}: biblioteca de ejecución \\ \hline
+\texttt{spl/gramatica/djl.ebnf} & 213 & gramática completa en E-BNF \\ \hline
+\texttt{spl/spl.sh} & 146 & opciones \texttt{-r} y \texttt{-t} \\ \hline
+\texttt{spl/correr\_dj64.py} & 118 & opciones de red \\ \hline
+\texttt{spl/correr\_red.py} & 74 & \textbf{nuevo}: ejecuta las dos máquinas \\ \hline
+\texttt{core/dj64/red.py} & 210 & \textbf{nuevo}: conexión TCP y traza de paquetes \\ \hline
+\texttt{core/dj64/perifericos.py} & 213 & registros \texttt{RED\_NODO} y \texttt{RED\_ESPERA} \\ \hline
+\texttt{core/gui/app.py} & 960 & botón de conexión y modo Turbo \\ \hline
+\texttt{core/pruebas\_red.py} & 123 & \textbf{nuevo}: pruebas de la red \\ \hline
+\texttt{spl/pruebas/actores/verificar\_actores.py} & 186 & \textbf{nuevo}: verificación de los escenarios \\ \hline
+\end{longtable}}
+
+
+\subsection{El compilador}
+\paragraph{Léxico y sintaxis.} Las palabras nuevas ocupan los códigos 120 a 127, que estaban libres. La gramática de Bison sigue siendo LALR(1) \textbf{sin conflictos}. Estas son las reglas de un actor, con sus acciones semánticas:
+\begin{lstlisting}[style=fuente, firstnumber=136]
+definicion_actor
+    : "actor" "identificador"                       { empezar_actor($2); }
+      parametros_actor "{"                          { parametros_actor($4); }
+      miembros "}"                                  { terminar_actor(); }
+    ;
+
+parametros_actor
+    : %empty                                        { $$.v = NULL; $$.n = 0; }
+    | "(" parametros_opc ")"                        { $$ = $2; }
+    ;
+
+miembros
+    : %empty
+    | miembros miembro
+    ;
+
+miembro
+    : declaracion                                   { agregar_estado($1); }
+    | "recibir" "identificador" "(" parametros_opc ")"
+                                                    { empezar_manejador($2, $4); }
+      cuerpo                                        { terminar_manejador($7); }
+    | error ";"                                     { yyerrok; }
+    | error bloque                                  { yyerrok; }
+    ;
+\end{lstlisting}
+
+
+\paragraph{Semántica.} Un manejador se trata como una función con un parámetro oculto, la dirección del estado del actor; el acceso a una variable de estado se traduce a esa dirección más un desplazamiento. Un actor se puede nombrar antes de definirlo (dos actores que se envían mensajes se nombran mutuamente), así que la revisión de cada \texttt{crear} y \texttt{enviar} se aplaza, si hace falta, hasta el final del programa.
+
+\paragraph{Generación.} El compilador emite una tabla con cada clase de actor (tamaño del estado, constructor y manejadores) y llama a la biblioteca \texttt{actores.asm}. El código de operación de un mensaje es la posición de su manejador en la tabla. Para ejecutar un manejador que solo se conoce al llegar el mensaje, la biblioteca apila su dirección y ejecuta \texttt{Ret}, que salta a ella: así se obtiene una llamada indirecta sin agregar una instrucción al DJ-64.
+
+\subsection{La biblioteca de ejecución}
+\texttt{actores.asm} tiene 747 líneas de ensamblador del DJ-64. Este es el traslado de un actor, tal como está en el código:
+\begin{lstlisting}[style=fuente, firstnumber=492]
+act_mudar:
+            Copiar  R3, R1
+            SumarInm R3, 2
+            AlmacenarIndR R2, R3            ; entrada.maquina = destino
+            SumarInm R3, 1
+            CargarIndR R4, R3               ; R4 = estado
+            Copiar  R3, R4
+            SumarInm R3, 2
+            CargarValor R0, 0
+            AlmacenarIndR R0, R3            ; ya no hay migracion pedida
+            RestarInm R3, 1
+            CargarIndR R0, R3
+            Llamar  act_clase
+            CargarIndR R5, R2               ; R5 = palabras de estado
+            CargarValor R0, 3               ; MIGRAR
+            Llamar  act_transmitir
+            Cargar  R5, act_pendientes      ; una vuelta a la cola: lo del actor
+act_mu_bucle:                               ; sale por la red y lo demas se vuelve
+            CmpInm  R5, 0                   ; a encolar en el mismo orden
+            SaltarSiCero act_mu_fin
+            Push    R5
+            Llamar  act_desencolar
+            Llamar  act_entregar
+            Pop     R5
+            RestarInm R5, 1
+            Saltar  act_mu_bucle
+act_mu_fin: Ret
+\end{lstlisting}
+
+La segunda mitad da una vuelta completa al buzón: cada mensaje se saca y se vuelve a entregar. Como la entrada ya apunta a la otra máquina, los del actor salen por la red, y los demás vuelven al buzón en el mismo orden.
+
+\subsection{El emulador}
+\texttt{red.py} une los adaptadores de red de dos emuladores por un enchufe TCP. Ninguna operación bloquea: la conexión avanza cada vez que el programa consulta la red, así que la interfaz gráfica no se congela. Se agregaron dos registros: \texttt{RED\_NODO} (\texttt{0xFFFF0033}), con el número de la máquina, y \texttt{RED\_ESPERA} (\texttt{0xFFFF0034}), que es como \texttt{RED\_ESTADO} pero descansa un instante si no ha llegado nada, para que una máquina desocupada no gaste el procesador real. La interfaz gráfica tiene un botón para conectar las dos ventanas y un modo \textit{Turbo}.
+
+% =====================================================================
+\section{Experimentación y análisis de resultados}\label{sec:experimentos}
+Cada escenario se ejecuta con \texttt{./spl.sh -r}, que carga la misma imagen en dos emuladores unidos por la red y marca cada línea con la máquina que la escribió. Como los mensajes de dos máquinas se intercalan de forma distinta en cada ejecución, no se puede comparar con una pantalla fija. Lo que se comprueba es lo que debe cumplirse \textit{siempre}, y se repite. Las cifras salieron de ejecutar cada programa varias veces en un mismo computador.
+
+\subsection{Escenario 1: celda de referencia distribuida}
+\textbf{Qué prueba:} el encapsulamiento y los mensajes entre máquinas. Una celda en la máquina 1 guarda un valor. Un cliente en la máquina 2 lo fija y lo consulta con mensajes. Después, un actor en cada máquina le suma a la misma celda: el de la máquina $m$ suma $m$, doce veces.
+\begin{lstlisting}[style=fuente, firstnumber=9]
+actor Celda(int inicial) {
+    int valor = inicial;                    // solo la celda lo puede tocar
+    int sumas;
+    int origen[2 * SUMAS];                  // de que maquina vino cada suma
+
+    recibir fijar(int v) { valor = v; }
+
+    recibir consultar(actor Cliente quien) {
+        enviar(quien, respuesta, valor);
+    }
+
+    recibir sumar(int v, int maquina) {
+        int i;
+        valor = valor + v;
+        origen[sumas] = maquina;
+        sumas = sumas + 1;
+        if (sumas == 2 * SUMAS) {
+            print("orden de llegada:");
+            for (i = 0; i < sumas; i = i + 1) { print(" ", origen[i]); }
+            print("\ntotal: ", valor, '\n');
+        }
+    }
+}
+\end{lstlisting}
+
+Una de las ejecuciones:
+\begin{lstlisting}[style=salida]
+M2 | cliente en la maquina 2: fijar 10
+M2 | la celda vale 10
+M2 | cliente en la maquina 2: fijar 20
+M2 | la celda vale 20
+M2 | cliente en la maquina 2: fijar 40
+M2 | la celda vale 40
+M1 | orden de llegada: 1 1 1 1 1 1 2 1 2 1 1 2 1 2 1 1 2 2 2 2 2 2 2 2
+M1 | total: 36
+\end{lstlisting}
+
+\textbf{Análisis.} En 20 ejecuciones se vieron 8 órdenes de llegada distintos: es el no determinismo de la semántica, que deja libre qué mensaje se atiende. El total fue 36 en todas ($12 \cdot 1 + 12 \cdot 2$). Con una variable compartida y sin candados, dos sumas simultáneas podrían pisarse; aquí no, porque la celda termina cada mensaje antes de empezar el siguiente.
+
+\subsection{Escenario 2: exclusión mutua con un actor semáforo}
+\textbf{Qué prueba:} que con actores se puede sincronizar actividades de máquinas distintas sin memoria común. Dos clientes, uno en cada máquina, usan tres veces el mismo recurso. El semáforo da el permiso a uno y pone al otro en una cola:
+\begin{lstlisting}[style=fuente, firstnumber=11]
+actor Semaforo {
+    bool ocupado;
+    actor Cliente cola[COLA];
+    int primero, esperando;
+
+    recibir adquirir(actor Cliente quien) {
+        if (!ocupado) {
+            ocupado = true;
+            enviar(quien, permiso);
+        } else {                            // espera en la cola, en orden de llegada
+            cola[(primero + esperando) % COLA] = quien;
+            esperando = esperando + 1;
+        }
+    }
+
+    recibir liberar() {
+        if (esperando == 0) { ocupado = false; return; }
+        enviar(cola[primero], permiso);     // el permiso pasa al siguiente
+        primero = (primero + 1) % COLA;
+        esperando = esperando - 1;
+    }
+}
+\end{lstlisting}
+
+Cada uso del recurso dura 25 mensajes, para que dé tiempo a que los clientes se crucen. El recurso cuenta cuántos hay adentro a la vez. El mismo programa se ejecuta también \textit{sin} pedir permiso, como \textbf{control}:
+\begin{table}[H]\centering\small
+\caption{Máximo de clientes dentro del recurso a la vez (20 ejecuciones de cada caso).}\label{tab:semaforo}
+\begin{tabular}{|l|c|c|}\hline
+\rowcolor{unalrojo!15}\textbf{Caso} & \textbf{Usos} & \textbf{Máximo adentro} \\ \hline
+con semáforo & 6 & 1 en las 20 \\ \hline
+sin semáforo (control) & 6 & 2 en las 20 \\ \hline
+\end{tabular}
+\end{table}
+\textbf{Análisis.} El control es lo que le da valor al resultado: muestra que los clientes sí se cruzan si nadie lo impide, de modo que el 1 se debe al semáforo y no a que nunca coincidieran. La cola del semáforo es parte de su estado privado y por eso no necesita protección.
+
+\subsection{Escenario 3: celda móvil}
+\textbf{Qué prueba:} la migración. Una celda con un arreglo y un registro que tiene un real nace en la máquina 1, recibe valores, se muda a la 2, sigue atendiendo allá y regresa.
+\begin{lstlisting}[style=salida]
+M1 | celda creada: 1000001
+M1 | paso 1: ultimo 25, promedio 17.500000, la celda esta en la maquina 1
+M1 | la celda sale de la maquina 1 con 2 valores
+M1 | paso 2: ultimo 40, promedio 25.000000, la celda esta en la maquina 2
+M2 | maquina 2, celda 1000001: 10 25 40 57 0 | mudanzas 1
+M1 | paso 3: ultimo 57, promedio 33.000000, la celda esta en la maquina 2
+M2 | la celda sale de la maquina 2 con 4 valores
+M1 | paso 4: ultimo 63, promedio 39.000000, la celda esta en la maquina 1
+M1 | maquina 1, celda 1000001: 10 25 40 57 63 | mudanzas 2
+\end{lstlisting}
+
+\textbf{Análisis.} La celda conserva su identificador (1000001), su historial y su promedio en las dos mudanzas. En el paso 2, el valor 40 se envió cuando la celda todavía estaba en la máquina 1 y lo atendió en la 2. Con la opción \texttt{-t} se ve cada paquete. Estos son los de la primera mudanza:
+\begin{lstlisting}[style=traza]
+[DJ-64 M1] envia MIGRAR 1000001 de clase 1, estado [10, 25, 0, 0, 0, 2, 4630122629401935872, 1]
+[DJ-64 M1] envia MENSAJE a 1000001, operacion 0, argumentos [40]
+[DJ-64 M1] envia MENSAJE a 1000001, operacion 1, argumentos [1000002]
+[DJ-64 M2] recibe MIGRAR 1000001 de clase 1, estado [10, 25, 0, 0, 0, 2, 4630122629401935872, 1]
+[DJ-64 M2] recibe MENSAJE a 1000001, operacion 0, argumentos [40]
+[DJ-64 M2] recibe MENSAJE a 1000001, operacion 1, argumentos [1000002]
+[DJ-64 M2] envia MENSAJE a 1000002, operacion 0, argumentos [40, 4627730092099895296, 2]
+[DJ-64 M1] recibe MENSAJE a 1000002, operacion 0, argumentos [40, 4627730092099895296, 2]
+M1 | paso 2: ultimo 40, promedio 25.000000, la celda esta en la maquina 2
+\end{lstlisting}
+
+El paquete MIGRAR lleva las ocho palabras del estado: los cinco valores del arreglo, la cantidad de valores fijados, su suma (un real, que aquí se ve como el entero que tiene los mismos bits) y el contador de mudanzas.
+
+\subsection{Escenario 4: para qué sirve migrar}
+\textbf{Qué prueba:} si la movilidad tiene alguna ventaja. Un cliente en la máquina 2 hace $n$ consultas a una tabla de 64 valores que nace en la 1. Se compara dejar la tabla quieta con mudarla junto al cliente.
+\begin{table}[H]\centering\small
+\caption{Palabras de 64 bits que pasan por la red para $n$ consultas, sin contar la ficha de terminación.}\label{tab:cercania}
+\begin{tabular}{|l|r|r|r|r|r|r|r|r|}\hline
+\rowcolor{unalrojo!15}\textbf{Consultas} & \textbf{1} & \textbf{5} & \textbf{10} & \textbf{25} & \textbf{50} & \textbf{100} & \textbf{200} & \textbf{400} \\ \hline
+sin migrar & 33 & 85 & 150 & 345 & 670 & 1320 & 2620 & 5220 \\ \hline
+mudando la tabla & 103 & 103 & 103 & 103 & 103 & 103 & 103 & 103 \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Análisis.} Sin migrar, cada consulta cuesta 13 palabras (7 de la pregunta y 6 de la respuesta, con su encabezado) más 20 fijas, así que el total es $20 + 13n$: coincide con todas las filas. Al migrar, el total es siempre 103, porque la tabla viaja una vez y las consultas ya son locales. Igualando, $20 + 13n > 103$ cuando $n \geq 7$: \textbf{conviene mudar la tabla a partir de siete consultas}. Con 400 la red lleva 50 veces menos. La regla general es la esperada: conviene mover el dato cuando es más pequeño que la conversación que evita.
+
+\subsection{Escenario 5: prueba de estrés}
+\textbf{Qué prueba:} que no se pierda ni se repita ningún mensaje cuando los actores se mudan mientras les escriben. Cuatro emisores le envían 40 números a cada uno de seis contadores, y cada contador cambia de máquina cada 7 mensajes.
+\begin{table}[H]\centering\small
+\caption{Prueba de estrés: resultado de 10 ejecuciones.}\label{tab:estres}
+\begin{tabular}{|l|c|}\hline
+\rowcolor{unalrojo!15}\textbf{Medida} & \textbf{Valor} \\ \hline
+mensajes atendidos & 960 de 960 en las 10 \\ \hline
+contadores con la suma equivocada & 0 en las 10 \\ \hline
+mudanzas & 132 en cada ejecución \\ \hline
+mensajes que llegaron después de uno más nuevo del mismo emisor & entre 41 y 58 \\ \hline
+\end{tabular}
+\end{table}
+\textbf{Análisis.} Ninguno se perdió ni se repitió. Sí aparece algo que conviene saber: \textbf{el orden entre un emisor y un receptor que se muda no se conserva siempre}. Un mensaje puede tomar el camino viejo (y ser reenviado) mientras el siguiente toma el nuevo. No contradice el modelo, que no promete ningún orden, pero un programa que lo necesite debe numerar sus mensajes. Si el receptor no se mueve, el orden sí se conserva.
+
+También se ve el costo de migrar demasiado: los 960 mensajes produjeron unos 9\,600 envíos por la red, porque los pendientes viajan con el actor en cada mudanza.
+
+\subsection{Errores}
+\paragraph{Al compilar.} \texttt{errores\_actores.djl} tiene 27 errores propios de los actores. El compilador los informa todos, cada uno en su línea:
+\begin{lstlisting}[style=traza]
+linea 10: error semantico: 'yo' solo puede usarse dentro de un actor
+linea 14: error semantico: el estado del actor 'Celda' ocupa mas de 4093 palabras
+linea 15: error semantico: un actor no puede usar la variable global 'contador': solo su estado y los mensajes
+linea 17: error semantico: el actor 'Celda' ya recibe el mensaje 'fijar' (linea 16)
+linea 18: error semantico: 'lista' no puede recibir el arreglo 'v': los actores no comparten memoria
+linea 19: error semantico: los argumentos de 'pesado' ocupan 14 palabras (a lo mas 13)
+linea 20: error semantico: un actor no puede usar la variable global 'contador': solo su estado y los mensajes
+linea 22: error semantico: 'inicial' es un parametro de creacion de 'Celda': guardelo en una variable de estado
+linea 23: error semantico: la funcion void 'd' no puede devolver un valor
+linea 24: error semantico: la maquina de 'migrar' debe ser un entero, no float
+linea 29: error semantico: en la asignacion no se puede convertir actor Otro a int
+linea 30: error semantico: la condicion del if debe ser un valor simple (int, float, bool o char), no actor Otro
+linea 31: error semantico: no se pueden comparar actor Otro y actor Celda con '=='
+linea 32: error semantico: operandos no validos para '+' (actor Otro y int)
+linea 37: error semantico: el actor 'Celda' ya esta definido (linea 12)
+linea 39: error semantico: 'crear' solo puede usarse dentro de una funcion o de un actor
+linea 42: error semantico: 'Celda' espera 1 argumento(s) y recibe 0
+linea 43: error semantico: en la inicializacion no se puede convertir actor Celda a actor Otro
+linea 45: error semantico: la maquina de 'crear' debe ser un entero, no float
+linea 46: error semantico: el destino de 'enviar' debe ser un actor, no int
+linea 47: error semantico: 'migrar' solo puede usarse dentro de un manejador (recibir)
+linea 48: error semantico: '.valor': se pide un campo de algo que no es un registro
+linea 44: error semantico: el actor 'Nadie' se usa pero no se define
+linea 26: error semantico: 'saludar' espera 0 argumento(s) y recibe 1
+linea 27: error semantico: el actor 'Otro' no recibe el mensaje 'gritar'
+linea 28: error semantico: en el argumento 1 de 'fijar' no se puede convertir actor Otro a int
+linea 21: error semantico: un actor no puede llamar a 'indirecta': esa funcion usa la variable global 'contador'
+compilador: pruebas/actores/errores_actores.djl: 0 error(es) lexico(s), 0 sintactico(s) y 27 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\paragraph{Al ejecutar.} Se provocaron siete fallas: enviar a una referencia sin crear, migrar a una máquina que no existe, migrar sin red, llenar el buzón, acabar la pila dentro de un manejador, cargar programas distintos en las dos máquinas y apagar una máquina a la mitad. En todas el programa se detiene con un mensaje que dice la causa y, si hay dos máquinas, la otra también se entera y se detiene.
+
+\subsection{Verificación automática}
+\texttt{pruebas/actores/verificar\_actores.py} ejecuta los escenarios y comprueba estas propiedades. Para saber si la propia verificación sirve, se dañó a propósito una copia de la biblioteca de dos formas: que los mensajes pendientes no viajaran con el actor, y que la terminación no contara los mensajes en camino. Con el primer daño la prueba de estrés no termina; con el segundo, \texttt{celda\_movil} se detiene con la pantalla a medias. Las pruebas de los Talleres 01 y 02 se siguen ejecutando completas y pasan.
+
+% =====================================================================
+\section{Conclusiones}
+\begin{itemize}
+  \item El modelo de actores cabe en una máquina pequeña. Bastaron una cola, una tabla y un despachador en ensamblador, y no hubo que cambiar la CPU ni el formato de los programas.
+  \item La transparencia de ubicación se logró completa: el mismo \texttt{enviar} sirve para un actor local, remoto o que acaba de mudarse, y el programador no distingue los casos.
+  \item Llevar los actores al lenguaje, y no a una biblioteca, permite que el compilador haga cumplir el encapsulamiento. Buena parte de los errores de concurrencia se vuelven errores de compilación.
+  \item La atomicidad de los manejadores simplifica mucho la migración: entre dos mensajes no hay pila que transportar.
+  \item Migrar no es siempre mejor. En nuestro caso conviene a partir de siete consultas, y mudarse sin necesidad multiplica el tráfico.
+  \item Detectar que un programa distribuido terminó es un problema en sí mismo. Mirar solo si cada máquina está desocupada da finales equivocados.
+\end{itemize}
+\paragraph{Limitaciones y trabajo futuro.} El prototipo admite dos máquinas, los actores no se destruyen, un manejador que no termina detiene su máquina y, si una máquina se cae, el programa no se recupera. Solo se probó con los dos emuladores en un mismo computador. Los pasos naturales son más de dos máquinas (la ficha de Safra ya sirve para un anillo de cualquier tamaño), recolección de basura y continuaciones como las de SALSA.
+
+% =====================================================================
+\begin{thebibliography}{99}
+\bibitem{varela} C. A. Varela. \textit{Programming Distributed Computing Systems: A Foundational Approach}. MIT Press, 2013.
+\bibitem{hewitt} C. Hewitt, P. Bishop y R. Steiger. ``A Universal Modular ACTOR Formalism for Artificial Intelligence''. En \textit{Proc. of the 3rd International Joint Conference on Artificial Intelligence (IJCAI)}, pp. 235--245, 1973.
+\bibitem{agha} G. Agha. \textit{Actors: A Model of Concurrent Computation in Distributed Systems}. MIT Press, 1986.
+\bibitem{salsa} C. Varela y G. Agha. ``Programming Dynamically Reconfigurable Open Systems with SALSA''. \textit{ACM SIGPLAN Notices}, 36(12), pp. 20--34, 2001.
+\bibitem{fuggetta} A. Fuggetta, G. P. Picco y G. Vigna. ``Understanding Code Mobility''. \textit{IEEE Transactions on Software Engineering}, 24(5), pp. 342--361, 1998.
+\bibitem{ewd998} E. W. Dijkstra. \textit{Shmuel Safra's version of termination detection}. EWD 998, 1987.
+\bibitem{dj64} Grupo 2 -- Hunza DJ Systems. (2026). Tarea 9: diseño del computador DJ-64; Tarea 10: emulador del DJ-64; Tareas 11 y 17: FPU del DJ-64. Lenguajes de programación, Universidad Nacional de Colombia.
+\bibitem{taller1} Grupo 2 -- Hunza DJ Systems. (2026). Taller 01: Análisis léxico LEX. Sistema de Procesamiento del Lenguaje del DJ-64. Lenguajes de programación, Universidad Nacional de Colombia.
+\bibitem{taller2} Grupo 2 -- Hunza DJ Systems. (2026). Taller 02: Análisis sintáctico, semántico y generación de código en YACC. Compilador de DJL para el DJ-64. Lenguajes de programación, Universidad Nacional de Colombia.
+\end{thebibliography}
+
+\end{document}

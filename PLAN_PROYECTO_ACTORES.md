@@ -175,9 +175,8 @@ distintos y caída de una de las máquinas. La otra se entera y se detiene.
 | 5 | Interfaz gráfica: conexión y modo Turbo | Hecha |
 | 6 | Entregables escritos | Borrador completo; faltan los datos de abajo |
 
-El informe, el manual de usuario y el manual técnico ya están escritos en LaTeX. Se
-entregan aparte y no están en este repositorio porque la portada lleva los correos del
-equipo. Lo que falta:
+El informe, el manual de usuario y el manual técnico ya están escritos en LaTeX, en
+`docs/proyecto/` (Entregable_02, 03 y 04). Lo que falta:
 
 1. El rol de cada integrante y la fecha de entrega.
 2. Los diagramas de sintaxis de las reglas nuevas, con el Railroad Diagram Generator, a
