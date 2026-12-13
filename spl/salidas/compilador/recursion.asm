@@ -4,6 +4,9 @@
 ; =====================================================================
 
 inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
             Llamar        f_main
             Parar
 
@@ -13,6 +16,9 @@ inicio:
 f_factorial:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 14: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -51,6 +57,9 @@ r_factorial:
 f_fibonacci:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 19: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -96,6 +105,9 @@ r_fibonacci:
 f_hanoi:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 24: if
             Copiar        R0, R6
             SumarInm      R0, 5
@@ -185,6 +197,9 @@ r_hanoi:
 f_ackermann:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 34: if
             Copiar        R0, R6
             SumarInm      R0, 3
@@ -253,6 +268,9 @@ f_potencia:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 1
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 41: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -349,6 +367,9 @@ r_potencia:
 f_es_par:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 49: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -380,6 +401,9 @@ r_es_par:
 f_es_impar:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 54: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -412,6 +436,9 @@ f_quicksort:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 4
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 59: i = ...
             Copiar        R0, R6
             SumarInm      R0, 3
@@ -660,6 +687,9 @@ f_buscar:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 1
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 77: if
             Copiar        R0, R6
             SumarInm      R0, 4
@@ -782,6 +812,9 @@ f_main:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 2
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 85: semilla = ...
             CargarValor   R0, 7
             Copiar        R2, R6
@@ -1178,3 +1211,6 @@ s21:        32, 32, 32, 98, 117, 115, 99, 97      ; "   buscar(100) = "
 
 ; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
 #include "djl.asm"
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui

@@ -4,6 +4,9 @@
 ; =====================================================================
 
 inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
             Llamar        f_main
             Parar
 
@@ -14,6 +17,9 @@ f_producto:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 4
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 15: for
             CargarValor   R0, 0
             Copiar        R2, R6
@@ -175,6 +181,9 @@ f_transpuesta:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 2
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 28: for
             CargarValor   R0, 0
             Copiar        R2, R6
@@ -271,6 +280,9 @@ r_transpuesta:
 f_valor_absoluto:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 36: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -302,6 +314,9 @@ f_determinante:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 16
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 45: det = ...
             Cargar        R0, k2
             Copiar        R2, R6
@@ -854,6 +869,9 @@ f_mostrar:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 2
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 83: for
             CargarValor   R0, 0
             Copiar        R2, R6
@@ -938,6 +956,9 @@ f_main:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 2
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 93: for
             CargarValor   R0, 0
             Copiar        R2, R6
@@ -1214,3 +1235,6 @@ s10:        100, 101, 116, 40, 65, 41, 32, 42      ; "det(A) * det(B) = "
 
 ; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
 #include "djl.asm"
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui

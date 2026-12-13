@@ -267,8 +267,14 @@ Tarea 29.
 
 ## 10. Pendientes conocidos
 
-- **Revisar el Taller 2 (compilador DJL):** el usuario sospecha errores. Sin
-  diagnosticar.
+- **Taller 2 (compilador DJL): revisado.** Se corrigieron cuatro fallos: mostrar
+  el entero -2^63, calcular `-2^63 / -1` al compilar (el compilador se caía), la
+  falta de pila (ahora cada función la comprueba al entrar y el programa se
+  detiene con un mensaje) y el falso error de `break` después de un error de
+  sintaxis. Además se compararon cientos de programas al azar con gcc, sin
+  diferencias. Queda igual a propósito: `fpu_imprimir` redondea los empates
+  exactos alejándose de cero (C y Python, al par), porque no se toca `fpu.asm`
+  más allá de `imprimir_entero`.
 - **`tarea_29.md`** está (o estaba) vacío; si existe el enunciado oficial de la
   Tarea 29, conviene pegarlo ahí. El enunciado operativo está en la sección 6 del
   ROADMAP.

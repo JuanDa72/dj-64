@@ -271,17 +271,21 @@ int evaluar_constante(Nodo *e, long long *v)
         return 1;
     case N_NEGATIVO:
         if (e->tipo->clase == T_FLOAT || !evaluar_constante(e->a, &a)) return 0;
-        *v = -a;
+        *v = (long long)(0ULL - (unsigned long long)a);     /* sin desbordar en C */
         return 1;
     case N_BINARIO:
         if (e->tipo->clase == T_FLOAT || !evaluar_constante(e->a, &a) || !evaluar_constante(e->b, &b))
             return 0;
         switch (e->op) {
-        case 701: *v = a + b; return 1;
-        case 702: *v = a - b; return 1;
-        case 703: *v = a * b; return 1;
-        case 704: if (!b) return 0; *v = a / b; return 1;
-        case 705: if (!b) return 0; *v = a % b; return 1;
+        /* con 64 bits y sin signo, como el DJ-64; b = -1 va aparte porque
+           -2^63 / -1 no cabe y detendria al compilador */
+        case 701: *v = (long long)((unsigned long long)a + (unsigned long long)b); return 1;
+        case 702: *v = (long long)((unsigned long long)a - (unsigned long long)b); return 1;
+        case 703: *v = (long long)((unsigned long long)a * (unsigned long long)b); return 1;
+        case 704: if (!b) return 0;
+                  *v = b == -1 ? (long long)(0ULL - (unsigned long long)a) : a / b; return 1;
+        case 705: if (!b) return 0;
+                  *v = b == -1 ? 0 : a % b; return 1;
         }
         return 0;
     default:
@@ -847,7 +851,8 @@ Nodo *para(Nodo *ini, Nodo *cond, Nodo *paso, Nodo *cuerpo, int linea)
 
 Nodo *romper(int linea, int es_continuar)
 {
-    if (ciclos_abiertos == 0)
+    /* tras un error de sintaxis el ciclo pudo descartarse: no se informa */
+    if (ciclos_abiertos == 0 && !errores_sintacticos)
         error_semantico(linea, "'%s' solo puede usarse dentro de un ciclo", es_continuar ? "continue" : "break");
     return nodo(es_continuar ? N_CONTINUAR : N_ROMPER, linea);
 }

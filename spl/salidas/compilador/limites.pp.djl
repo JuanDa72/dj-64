@@ -1,0 +1,17 @@
+// limites.djl - Casos en el borde de los 64 bits: el entero mas pequeno
+// (que no tiene positivo) y las constantes que se calculan al compilar.
+const int MINIMO = -9223372036854775807 - 1;
+const int VUELTA = MINIMO / -1;             // no cabe: da otra vez MINIMO
+const int RESTO = MINIMO % -1;
+int v[MINIMO / -4611686018427387904];       // 2 posiciones
+
+int main() {
+    int x = -9223372036854775807, i;
+    print(MINIMO, ' ', VUELTA, ' ', RESTO, '\n');
+    x = x - 1;
+    print(x, ' ', -x, ' ', x / 10, ' ', x % 10, '\n');
+    print(x + 1, ' ', -(x + 1), ' ', 0, ' ', -7, '\n');
+    for (i = 0; i < 2; i = i + 1) { v[i] = x / -1; print(v[i], ' '); }
+    print('\n');
+    return 0;
+}

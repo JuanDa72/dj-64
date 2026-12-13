@@ -7,14 +7,14 @@ preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s),
 == 2. Union: el programa y sus librerias quedaron en salidas/compilador/estudiantes.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
 == 3. Ensamblador: salidas/compilador/estudiantes.pp.asm -> salidas/compilador/estudiantes.obj
-estudiantes: 1238 palabras de codigo, 238 de datos, 387 reubicables, 0 exportados, 0 referencias externas
+estudiantes: 1262 palabras de codigo, 279 de datos, 401 reubicables, 0 exportados, 0 referencias externas
 ==    salidas/compilador/estudiantes.obj es autocontenido: sin registros ;G ni ;X
 == 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/estudiantes.hex
-Enlazador: 1 modulo(s), 1476 palabras (1238 codigo + 238 datos)
+Enlazador: 1 modulo(s), 1541 palabras (1262 codigo + 279 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  estudiantes    00000000   000004D6   1238     238      salidas/compilador/estudiantes.obj
-  0 simbolos globales, 387 palabras marcadas con R para reubicar al cargar
+  estudiantes    00000000   000004EE   1262     279      salidas/compilador/estudiantes.obj
+  0 simbolos globales, 401 palabras marcadas con R para reubicar al cargar
   modulo enlazado en salidas/compilador/estudiantes.obj
 Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/estudiantes.hex
 == 5. DJ-64: se ejecuta salidas/compilador/estudiantes.hex
-[DJ-64] 1476 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 25727
+[DJ-64] 1541 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 25757

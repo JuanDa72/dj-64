@@ -4,6 +4,9 @@
 ; =====================================================================
 
 inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
             Llamar        f_main
             Parar
 
@@ -14,6 +17,9 @@ f_mcd:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 1
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 14: if
             Copiar        R0, R6
             SumarInm      R0, 3
@@ -98,6 +104,9 @@ r_mcd:
 f_mcd_rec:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 26: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -141,6 +150,9 @@ f_extendido:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 3
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 36: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -251,6 +263,9 @@ r_extendido:
 f_mcm:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 50: if
             Copiar        R0, R6
             SumarInm      R0, 3
@@ -302,6 +317,9 @@ f_main:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 5
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 58: asignacion
             Lea           R0, g_a
             Push          R0
@@ -791,3 +809,6 @@ s16:        32, 100, 105, 118, 105, 115, 105, 111      ; " divisiones\n"
 
 ; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
 #include "djl.asm"
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui
