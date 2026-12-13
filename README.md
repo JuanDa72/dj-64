@@ -104,6 +104,13 @@ cd ../spl
 ```
 El compilador está en `spl/compilador.y` (Bison), `spl/semantico.c`, `spl/generador.c` y `spl/djl.h`; la gramática E-BNF, en `spl/gramatica/djl.ebnf`; la biblioteca de tiempo de ejecución, en `spl/programas/djl.asm`.
 
+### G. Proyecto: actores distribuidos y móviles (dos DJ-64 en red)
+```bash
+cd spl
+./spl.sh -r -t pruebas/actores/celda_movil.djl   # dos máquinas; -t muestra cada paquete
+```
+El análisis, el lenguaje, el diseño, los resultados y lo pendiente están en [`PLAN_PROYECTO_ACTORES.md`](./PLAN_PROYECTO_ACTORES.md).
+
 ---
 
 ## 3. Documentación Detallada Adicional

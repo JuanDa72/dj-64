@@ -1,0 +1,75 @@
+// celda_movil.djl - Escenario 3: celda de referencia movil.
+// La celda nace en la maquina 1, recibe valores y responde. Luego migra a la
+// 2 con todo su estado (un arreglo, un real y un registro), sigue atendiendo
+// alla con el mismo identificador y al final regresa a la 1.
+// Ejecutar: ./spl.sh -r -t pruebas/actores/celda_movil.djl
+#define N 5
+
+struct Marca { int fijados; float suma; };
+
+actor Celda {
+    int historial[N];
+    struct Marca marca;
+    int mudanzas;
+
+    recibir fijar(int v) {
+        historial[marca.fijados % N] = v;
+        marca.fijados = marca.fijados + 1;
+        marca.suma = marca.suma + v;
+    }
+    recibir consultar(actor Guion quien) {
+        int ultimo = 0;
+        if (marca.fijados > 0) { ultimo = historial[(marca.fijados - 1) % N]; }
+        enviar(quien, respuesta, ultimo, marca.suma / marca.fijados, aqui);
+    }
+    recibir mover(int maquina) {
+        print("la celda sale de la maquina ", aqui, " con ", marca.fijados, " valores\n");
+        migrar(maquina);                    // se va cuando termine este manejador
+        mudanzas = mudanzas + 1;
+    }
+    recibir mostrar() {
+        int i;
+        print("maquina ", aqui, ", celda ", yo, ": ");
+        for (i = 0; i < N; i = i + 1) { print(historial[i], " "); }
+        print("| mudanzas ", mudanzas, '\n');
+    }
+}
+
+actor Guion(actor Celda c) {                // da un paso con cada respuesta
+    actor Celda celda = c;
+    int paso;
+
+    recibir respuesta(int ultimo, float promedio, int maquina) {
+        print("paso ", paso, ": ultimo ", ultimo, ", promedio ", promedio,
+              ", la celda esta en la maquina ", maquina, '\n');
+        enviar(yo, seguir);
+    }
+    recibir seguir() {
+        paso = paso + 1;
+        if (paso == 1) {
+            enviar(celda, fijar, 10);
+            enviar(celda, fijar, 25);
+        } else if (paso == 2) {
+            enviar(celda, mover, 2);        // los siguientes la alcanzan alla
+            enviar(celda, fijar, 40);
+        } else if (paso == 3) {
+            enviar(celda, fijar, 57);
+            enviar(celda, mostrar);
+        } else if (paso == 4) {
+            enviar(celda, mover, 1);
+            enviar(celda, fijar, 63);
+        } else {
+            enviar(celda, mostrar);
+            return;
+        }
+        enviar(celda, consultar, yo);
+    }
+}
+
+int main() {
+    actor Celda celda = crear Celda();
+    actor Guion guion = crear Guion(celda);
+    print("celda creada: ", celda, '\n');
+    enviar(guion, seguir);
+    return 0;
+}

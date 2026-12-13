@@ -1,0 +1,6 @@
+// falla_referencia.djl - Error de ejecucion: mensaje a una referencia sin crear
+actor A {
+    actor A otro;
+    recibir hola() { enviar(otro, hola); }
+}
+int main() { enviar(crear A() en 2, hola); return 0; }

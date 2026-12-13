@@ -62,6 +62,8 @@ static int traza_fprintf(FILE *f, const char *formato, ...);
 %token <lex> TK_WHILE 110 "while" TK_DO 111 "do" TK_FOR 112 "for" TK_BREAK 113 "break"
 %token <lex> TK_CONTINUE 114 "continue" TK_RETURN 115 "return" TK_READ 116 "read" TK_PRINT 117 "print"
 %token <lex> TK_TRUE 118 "true" TK_FALSE 119 "false"
+%token <lex> TK_ACTOR 120 "actor" TK_RECIBIR 121 "recibir" TK_CREAR 122 "crear" TK_EN 123 "en"
+%token <lex> TK_ENVIAR 124 "enviar" TK_MIGRAR 125 "migrar" TK_YO 126 "yo" TK_AQUI 127 "aqui"
 %token <lex> TK_ID 200 "identificador"
 %token <lex> TK_CTE_ENTERA 300 "constante entera" TK_CTE_REAL 400 "constante real"
 %token <lex> TK_CTE_CARACTER 500 "constante caracter" TK_CTE_CADENA 600 "constante cadena"
@@ -77,10 +79,10 @@ static int traza_fprintf(FILE *f, const char *formato, ...);
 %type <nodo> dimensiones declaracion items item sentencia bloque cuerpo
 %type <nodo> asignacion asignacion_opc expresion_opc expresion conjuncion igualdad
 %type <nodo> relacion suma termino factor primario variable llamada
-%type <nodo> argumentos argumentos_opc variables
+%type <nodo> argumentos argumentos_opc variables creacion carga
 %type <declarador> declarador
 %type <declaraciones> declaradores
-%type <parametros> parametros parametros_opc
+%type <parametros> parametros parametros_opc parametros_actor
 %type <simbolo> parametro
 %type <firma> encabezado
 
@@ -106,6 +108,7 @@ elemento
     : definicion_struct
     | declaracion                                   { /* variable global: ya esta en la tabla */ }
     | funcion
+    | definicion_actor
     | error ";"                                     { yyerrok; recuperar_nivel_global(); }
     | error bloque                                  { yyerrok; recuperar_nivel_global(); }
     ;
@@ -123,6 +126,36 @@ campos
 
 campo
     : tipo "identificador" dimensiones ";"          { agregar_campo($1, $2, $3); }
+    ;
+
+/* ============================== actores ==============================
+   actor Celda(int inicial) {                    parametros del constructor
+       int valor = inicial;                      estado privado
+       recibir fijar(int v) { valor = v; }       manejador de un mensaje
+   }                                                                        */
+definicion_actor
+    : "actor" "identificador"                       { empezar_actor($2); }
+      parametros_actor "{"                          { parametros_actor($4); }
+      miembros "}"                                  { terminar_actor(); }
+    ;
+
+parametros_actor
+    : %empty                                        { $$.v = NULL; $$.n = 0; }
+    | "(" parametros_opc ")"                        { $$ = $2; }
+    ;
+
+miembros
+    : %empty
+    | miembros miembro
+    ;
+
+miembro
+    : declaracion                                   { agregar_estado($1); }
+    | "recibir" "identificador" "(" parametros_opc ")"
+                                                    { empezar_manejador($2, $4); }
+      cuerpo                                        { terminar_manejador($7); }
+    | error ";"                                     { yyerrok; }
+    | error bloque                                  { yyerrok; }
     ;
 
 /* ============================ declaraciones ============================ */
@@ -157,6 +190,7 @@ tipo
     | "char"                                        { $$ = tipo_basico(T_CHAR); }
     | "void"                                        { $$ = tipo_basico(T_VOID); }
     | "struct" "identificador"                      { $$ = tipo_struct($2.texto, $2.linea); }
+    | "actor" "identificador"                       { $$ = tipo_actor($2); }
     ;
 
 /* ============================== funciones ============================== */
@@ -211,6 +245,10 @@ sentencia
     : bloque
     | asignacion ";"
     | llamada ";"                                   { $$ = sentencia_llamada($1); }
+    | creacion ";"                                  { $$ = sentencia_llamada($1); }
+    | "enviar" "(" expresion "," "identificador" carga ")" ";"
+                                                    { $$ = enviar($3, $5, $6, $1.linea); }
+    | "migrar" "(" expresion ")" ";"                { $$ = migrar($3, $1.linea); }
     | "if" "(" expresion ")" sentencia %prec SIN_ELSE
                                                     { $$ = si($3, $5, NULL, $1.linea); }
     | "if" "(" expresion ")" sentencia "else" sentencia
@@ -255,6 +293,7 @@ expresion_opc
 expresion
     : expresion "||" conjuncion                     { $$ = logico(902, $1, $3, $2.linea); }
     | conjuncion
+    | creacion                                      /* aqui, para que "en" tome i % 2 + 1 completo */
     ;
 
 conjuncion
@@ -302,6 +341,8 @@ primario
     | "constante cadena"                            { $$ = constante_cadena($1); }
     | "true"                                        { $$ = constante_logica(1, $1.linea); }
     | "false"                                       { $$ = constante_logica(0, $1.linea); }
+    | "yo"                                          { $$ = yo($1.linea); }
+    | "aqui"                                        { $$ = aqui($1.linea); }
     | variable
     | llamada
     | "(" expresion ")"                             { $$ = $2; }
@@ -315,6 +356,18 @@ variable
 
 llamada
     : "identificador" "(" argumentos_opc ")"        { $$ = llamar($1, $3); }
+    ;
+
+creacion                                            /* sin "en": en esta misma maquina */
+    : "crear" "identificador" "(" argumentos_opc ")"
+                                                    { $$ = crear_actor($2, $4, NULL); }
+    | "crear" "identificador" "(" argumentos_opc ")" "en" suma
+                                                    { $$ = crear_actor($2, $4, $7); }
+    ;
+
+carga                                               /* argumentos de un mensaje */
+    : %empty                                        { $$ = NULL; }
+    | "," argumentos                                { $$ = $2; }
     ;
 
 argumentos_opc
@@ -369,12 +422,13 @@ static int yyreport_syntax_error(const yypcontext_t *ctx)
     yysymbol_kind_t esperados[YYNTOKENS], otros[YYNTOKENS];
     int n = yypcontext_expected_tokens(ctx, esperados, YYNTOKENS);
     int linea = (encontrado == YYSYMBOL_YYEOF) ? lex_linea() : yylval.lex.linea;
-    int expresion = 0, sentencia = 0, definicion = 0, operador = 0, n_otros = 0;
+    int expresion = 0, sentencia = 0, definicion = 0, miembro = 0, operador = 0, n_otros = 0;
     for (int i = 0; i < n; i++) {
         yysymbol_kind_t e = esperados[i];
         if (e == YYSYMBOL_TK_CTE_ENTERA) expresion = 1;
         if (e == YYSYMBOL_TK_IF) sentencia = 1;
         if (e == YYSYMBOL_TK_STRUCT) definicion = 1;
+        if (e == YYSYMBOL_TK_RECIBIR) miembro = 1;
         if (e >= YYSYMBOL_TK_MAS && e <= YYSYMBOL_TK_O) operador = 1;   /* + ... || */
         else otros[n_otros++] = e;
     }
@@ -390,8 +444,10 @@ static int yyreport_syntax_error(const yypcontext_t *ctx)
         fprintf(stderr, " y se esperaba una sentencia o una declaracion");
     else if (expresion)
         fprintf(stderr, " y se esperaba una expresion");
+    else if (miembro)                           /* dentro de un actor */
+        fprintf(stderr, " y se esperaba una variable de estado o 'recibir'");
     else if (definicion)
-        fprintf(stderr, " y se esperaba una definicion (struct, declaracion o funcion)");
+        fprintf(stderr, " y se esperaba una definicion (struct, actor, declaracion o funcion)");
     else {
         listar_esperados(esperados, 6, 0);
         fprintf(stderr, " ...");
@@ -529,6 +585,7 @@ static int traza_fprintf(FILE *f, const char *formato, ...)
 
 /* -------------------------------- main -------------------------------- */
 static int contar(Elemento *e) { int n = 0; for (; e; e = e->sig) n++; return n; }
+static int contar_actores(void) { int n = 0; for (Actor *a = actores; a; a = a->sig) n++; return n; }
 
 int main(int argc, char **argv)
 {
@@ -587,7 +644,9 @@ int main(int argc, char **argv)
     if (salida && !(f = fopen(salida, "w"))) { perror(salida); return 2; }
     generar(f, entrada, decimales);
     if (f != stdout) fclose(f);
-    fprintf(stderr, "compilador: %s -> %s: %d funcion(es), %d variable(s) global(es), 0 errores\n",
+    fprintf(stderr, "compilador: %s -> %s: %d funcion(es), %d variable(s) global(es), ",
             entrada, salida ? salida : "(salida estandar)", contar(funciones), contar(globales));
+    if (actores) fprintf(stderr, "%d actor(es), ", contar_actores());
+    fprintf(stderr, "0 errores\n");
     return 0;
 }

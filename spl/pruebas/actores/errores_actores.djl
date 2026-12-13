@@ -1,0 +1,50 @@
+// errores_actores.djl - Cada linea marcada con E tiene un error semantico
+// propio de los actores. El compilador debe informarlos todos (27).
+struct Grande { int datos[14]; };
+int contador;
+const int LIMITE = 10;
+
+int suma_global(int x) { contador = contador + x; return contador; }
+int indirecta(int x) { return suma_global(x) + 1; }
+int pura(int x) { return x * LIMITE; }
+int maquina_de(actor Celda c) { return yo == c; }   // E yo fuera de un actor
+
+actor Celda(int inicial) {
+    int valor = inicial;
+    int enorme[5000];                               // E estado muy grande
+    int copia = contador;                           // E global en el estado
+    recibir fijar(int v) { valor = v + pura(LIMITE); }
+    recibir fijar(int v) { valor = v; }             // E mensaje repetido
+    recibir lista(int v[]) { valor = v[0]; }        // E arreglo en un mensaje
+    recibir pesado(struct Grande g) { valor = 1; }  // E no cabe en un mensaje
+    recibir a() { contador = 1; }                   // E variable global
+    recibir b() { valor = indirecta(1); }           // E funcion que usa una global
+    recibir c() { valor = inicial; }                // E parametro de creacion
+    recibir d() { return 5; }                       // E un manejador no devuelve valor
+    recibir e() { migrar(2.5); }                    // E maquina float
+    recibir f(actor Otro o) {
+        enviar(o, saludar, 1);                      // E sobra un argumento
+        enviar(o, gritar);                          // E Otro no recibe gritar
+        enviar(yo, fijar, o);                       // E actor a int
+        valor = o;                                  // E actor a int
+        if (o) { valor = 1; }                       // E actor como condicion
+        if (o == yo) { valor = 2; }                 // E actores de clases distintas
+        valor = o + 1;                              // E operar con un actor
+    }
+}
+
+actor Otro { recibir saludar() { print("hola\n"); } }
+actor Celda { int x; }                              // E actor repetido
+
+actor Celda perdida = crear Celda(1);               // E crear fuera de una funcion
+
+int main() {
+    actor Celda c = crear Celda();                  // E falta un argumento
+    actor Otro o = crear Celda(1);                  // E tipos de actor distintos
+    actor Nadie n;                                  // E actor sin definir
+    o = crear Otro() en 1.5;                        // E maquina float
+    enviar(5, fijar, 1);                            // E destino que no es un actor
+    migrar(2);                                      // E migrar fuera de un manejador
+    c.valor = 3;                                    // E el estado es privado
+    return 0;
+}

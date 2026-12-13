@@ -24,3 +24,6 @@ spl/*.yy.c
 spl/compilador
 spl/*.tab.c
 spl/*.tab.h
+# escenarios de actores: cambian en cada ejecucion (los mensajes de las dos
+# maquinas se intercalan distinto)
+spl/salidas/actores/

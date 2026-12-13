@@ -29,12 +29,16 @@
 # varios modulos se sigue probando aparte (pruebas/enlazador/).
 # Las lineas quitadas quedan vacias para no mover la numeracion.
 #
-# Uso:  ./spl.sh [-l LAD] [-o carpeta] [-p decimales] [-e] programa.djl|programa.asm
+# Uso:  ./spl.sh [-l LAD] [-o carpeta] [-p decimales] [-e | -r [-t]] programa.djl|programa.asm
 #   -l LAD      direccion de carga en hexadecimal (por omision 1000)
 #   -o carpeta  donde se escriben los resultados (por omision salidas/)
 #   -p N        decimales con que print muestra los float (DJL; por omision 6)
 #   -e          ejecutar el programa en el emulador del DJ-64 (lo que el
 #               programa lea con read sale de la entrada estandar)
+#   -r          ejecutarlo en DOS maquinas DJ-64 unidas por la red (programas
+#               con actores): cada linea sale con M1 | o M2 |, y la pantalla de
+#               cada una queda en carpeta/programa.m1.txt y .m2.txt
+#   -t          con -r: mostrar los paquetes que pasan por la red
 # Los mensajes de cada etapa salen por la salida de errores; con -e, la
 # salida estandar es solo la pantalla del DJ-64.
 # =====================================================================
@@ -43,18 +47,21 @@ PY=${PY:-python3}
 LAD=1000
 SALIDA="$AQUI/salidas"
 EJECUTAR=0
+TRAZA=
 DECIMALES=6
 
-uso()   { echo "uso: $0 [-l LAD] [-o carpeta] [-p decimales] [-e] programa.djl|programa.asm" >&2; exit 2; }
+uso()   { echo "uso: $0 [-l LAD] [-o carpeta] [-p decimales] [-e | -r [-t]] programa.djl|programa.asm" >&2; exit 2; }
 etapa() { echo "== $*" >&2; }
 falla() { echo "spl.sh: $*" >&2; exit 1; }
 
-while getopts "l:o:p:e" op; do
+while getopts "l:o:p:ert" op; do
 	case $op in
 		l) LAD=$OPTARG ;;
 		o) SALIDA=$OPTARG ;;
 		p) DECIMALES=$OPTARG ;;
 		e) EJECUTAR=1 ;;
+		r) EJECUTAR=2 ;;
+		t) TRAZA=--traza ;;
 		*) uso ;;
 	esac
 done
@@ -132,5 +139,8 @@ etapa "4. Cargador (enlazador -x): LAD = $LAD -> $HEX"
 if [ $EJECUTAR -eq 1 ]; then
 	etapa "5. DJ-64: se ejecuta $HEX"
 	"$PY" "$AQUI/correr_dj64.py" "$HEX" || falla "la ejecucion en el DJ-64 fallo"
+elif [ $EJECUTAR -eq 2 ]; then
+	etapa "5. Dos DJ-64 unidos por la red: se ejecuta $HEX en los dos"
+	"$PY" "$AQUI/correr_red.py" $TRAZA --guardar "$SALIDA/$NOMBRE" "$HEX" || falla "la ejecucion en las dos maquinas fallo"
 fi
 exit 0

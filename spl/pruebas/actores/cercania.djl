@@ -1,0 +1,43 @@
+// cercania.djl - Escenario 4: para que sirve migrar.
+// Un cliente en la maquina 2 le hace muchas consultas a una tabla que nace en
+// la 1. Entrada: cuantas consultas, y 1 si la tabla debe mudarse junto al
+// cliente antes de empezar. El resultado es el mismo; cambia cuanto viaja por
+// la red (lo informa el emulador al terminar).
+// Ejecutar: echo "100 1" | ./spl.sh -r pruebas/actores/cercania.djl
+#define N 64
+
+actor Tabla {
+    int cuadrados[N];
+    recibir llenar() {
+        int i;
+        for (i = 0; i < N; i = i + 1) { cuadrados[i] = i * i; }
+    }
+    recibir mover(int maquina) { migrar(maquina); }
+    recibir buscar(int i, actor Cliente quien) { enviar(quien, valor, cuadrados[i]); }
+}
+
+actor Cliente(actor Tabla t, int n) {
+    actor Tabla tabla = t;
+    int faltan = n, suma;
+
+    recibir empezar() { enviar(tabla, buscar, faltan % N, yo); }
+    recibir valor(int v) {
+        suma = suma + v;
+        faltan = faltan - 1;
+        if (faltan > 0) { enviar(tabla, buscar, faltan % N, yo); }
+        else { print("suma = ", suma, '\n'); }
+    }
+}
+
+int main() {
+    int consultas;
+    bool mudar;
+    actor Tabla tabla = crear Tabla();
+    actor Cliente cliente;
+    read(consultas, mudar);
+    enviar(tabla, llenar);
+    if (mudar) { enviar(tabla, mover, 2); }
+    cliente = crear Cliente(tabla, consultas) en 2;
+    enviar(cliente, empezar);
+    return 0;
+}

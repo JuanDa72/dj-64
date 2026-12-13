@@ -20,9 +20,11 @@
 
 /* ---------------------------- tipos de datos ---------------------------- */
 typedef enum { T_ERROR, T_VOID, T_INT, T_FLOAT, T_BOOL, T_CHAR,
-               T_CADENA, T_STRUCT, T_ARREGLO } Clase;
+               T_CADENA, T_STRUCT, T_ARREGLO,
+               T_ACTOR } Clase;  /* T_ACTOR: referencia a un actor (su identificador) */
 
 typedef struct Tipo Tipo;
+typedef struct Actor Actor;
 typedef struct Campo {
     char *nombre;
     Tipo *tipo;
@@ -40,13 +42,15 @@ struct Tipo {
     Tipo *elemento;              /* T_ARREGLO: tipo de cada elemento */
     int longitud;                /* T_ARREGLO: elementos (0 = parametro int v[]) */
     Estructura *estructura;      /* T_STRUCT */
+    Actor *actor;                /* T_ACTOR */
 };
 
 /* --------------------------- tabla de simbolos --------------------------- */
 typedef enum { S_VARIABLE, S_PARAMETRO, S_FUNCION } ClaseSimbolo;
 
 typedef struct Nodo Nodo;
-typedef struct Simbolo {
+typedef struct Simbolo Simbolo;
+struct Simbolo {
     char *nombre;
     ClaseSimbolo clase;
     Tipo *tipo;                  /* variable: su tipo; funcion: tipo de retorno */
@@ -67,7 +71,29 @@ typedef struct Simbolo {
     int definida;                /* 1 si ya tiene cuerpo (0: solo prototipo) */
     int marco;                   /* palabras de variables locales */
     Nodo *cuerpo;
-} Simbolo;
+    /* actores */
+    Actor *actor;                /* variable de estado, constructor o manejador: de quien es */
+    const char *etiqueta;        /* constructor y manejador: su etiqueta en ensamblador */
+    int desp_estado;             /* constructor y manejador: R6 + esto guarda la direccion del estado */
+    Simbolo *usa_global;         /* funcion: variable global que usa, directamente o no */
+};
+
+/* Definicion de un actor. El estado ocupa palabras seguidas, despues de un
+   encabezado de 3 (id, clase, maquina a la que pidio migrar). El codigo de
+   operacion de un mensaje es la posicion de su manejador en la lista. */
+#define ENCABEZADO_ACTOR 3
+#define MAX_ESTADO       4096    /* ACT_PAL_ESTADO en actores.asm */
+#define MAX_ARGUMENTOS   13      /* palabras de argumentos que caben en un mensaje */
+struct Actor {
+    char *nombre;
+    int numero;                  /* clase: 1, 2, ... en el orden en que se nombran */
+    int definido, linea;         /* linea: la de la definicion o la del primer uso */
+    int tamano;                  /* palabras de estado, con el encabezado */
+    Simbolo *constructor;        /* sus parametros y, como cuerpo, los valores iniciales */
+    Simbolo **manejadores;
+    int n_manejadores;
+    Actor *sig;
+};
 
 /* ----------------------- arbol sintactico abstracto ----------------------- */
 typedef enum {
@@ -75,9 +101,11 @@ typedef enum {
     N_ENTERO, N_REAL, N_CARACTER, N_CADENA, N_LOGICO,
     N_VARIABLE, N_INDICE, N_CAMPO, N_LLAMADA,
     N_BINARIO, N_RELACIONAL, N_NEGATIVO, N_Y, N_O, N_NO, N_CONVERSION,
+    N_CREAR, N_YO, N_AQUI,
     /* sentencias */
     N_BLOQUE, N_DECLARACION, N_ASIGNACION, N_SI, N_MIENTRAS, N_HACER, N_PARA,
-    N_ROMPER, N_CONTINUAR, N_RETORNAR, N_IMPRIMIR, N_LEER, N_EXPRESION, N_VACIA
+    N_ROMPER, N_CONTINUAR, N_RETORNAR, N_IMPRIMIR, N_LEER, N_EXPRESION, N_VACIA,
+    N_ENVIAR, N_MIGRAR
 } TipoNodo;
 
 struct Nodo {
@@ -128,6 +156,21 @@ Simbolo *buscar(const char *nombre);
 void empezar_struct(Lexema id);
 void agregar_campo(Tipo *t, Lexema id, Nodo *dims);
 void terminar_struct(void);
+
+/* actores */
+extern Actor *actores;           /* en el orden de su numero de clase */
+Tipo *tipo_actor(Lexema id);
+void empezar_actor(Lexema id);
+void parametros_actor(ListaParametros p);
+void agregar_estado(Nodo *declaraciones);
+void empezar_manejador(Lexema id, ListaParametros p);
+void terminar_manejador(Nodo *cuerpo);
+void terminar_actor(void);
+Nodo *crear_actor(Lexema id, Nodo *args, Nodo *maquina);
+Nodo *enviar(Nodo *destino, Lexema operacion, Nodo *args, int linea);
+Nodo *migrar(Nodo *maquina, int linea);
+Nodo *yo(int linea);
+Nodo *aqui(int linea);
 
 /* declaraciones */
 Nodo *dimension(Nodo *lista, Nodo *tamano, int linea);

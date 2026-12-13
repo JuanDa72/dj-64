@@ -29,6 +29,12 @@
  * Etiquetas: f_<funcion>, r_<funcion> (su salida), g_<global>, L<n>
  * (saltos), k<n> (constantes de 64 bits) y s<n> (cadenas). Ninguna
  * choca con las de fpu.asm (fpu_*) ni con las de djl.asm (djl_*).
+ *
+ * Actores (proyecto): c<n>_<actor> es el constructor de la clase n,
+ * m<n>_<mensaje> un manejador, x... su salida y t<n>_<actor> su tabla de
+ * manejadores. Son funciones normales con un argumento mas, el primero: la
+ * direccion del estado del actor. Los llama la libreria actores.asm, que
+ * tambien hace crear, enviar y migrar (act_*).
  * ===================================================================== */
 #include <stdarg.h>
 #include <stdlib.h>
@@ -121,10 +127,20 @@ static int es_simple(const Nodo *e)
     switch (e->clase) {
     case N_ENTERO: case N_CARACTER: case N_LOGICO: return cabe_en_32(e->entero);
     case N_REAL: return 1;
-    case N_VARIABLE: return es_escalar(e->tipo) && !e->simbolo->por_referencia;
+    case N_VARIABLE: return (es_escalar(e->tipo) || e->tipo->clase == T_ACTOR) && !e->simbolo->por_referencia;
     default: return 0;
     }
 }
+
+/* R<r> = direccion del estado del actor en ejecucion */
+static void direccion_estado(int r)
+{
+    ins("Copiar", "R%d, R6", r);
+    ins("SumarInm", "R%d, %d", r, funcion->desp_estado);
+    ins("CargarIndR", "R%d, R%d", r, r);
+}
+
+static int es_estado(const Simbolo *s) { return s->actor && s->clase == S_VARIABLE; }
 
 static void cargar_simple(int r, Nodo *e)
 {
@@ -134,7 +150,11 @@ static void cargar_simple(int r, Nodo *e)
         break;
     case N_VARIABLE:
         if (e->simbolo->global) ins("Cargar", "R%d, g_%s", r, e->simbolo->nombre);
-        else {
+        else if (es_estado(e->simbolo)) {
+            direccion_estado(r);
+            ins("SumarInm", "R%d, %d", r, e->simbolo->desplazamiento);
+            ins("CargarIndR", "R%d, R%d", r, r);
+        } else {
             ins("Copiar", "R%d, R6", r);
             ins("SumarInm", "R%d, %d", r, e->simbolo->desplazamiento);
             ins("CargarIndR", "R%d, R%d", r, r);
@@ -163,6 +183,11 @@ static void direccion(Nodo *e)
     case N_VARIABLE: {
         Simbolo *s = e->simbolo;
         if (s->global) { ins("Lea", "R0, g_%s", s->nombre); return; }
+        if (es_estado(s)) {
+            direccion_estado(0);
+            ins("SumarInm", "R0, %d", s->desplazamiento);
+            return;
+        }
         ins("Copiar", "R0, R6");
         ins("SumarInm", "R0, %d", s->desplazamiento);
         if (s->por_referencia) ins("CargarIndR", "R0, R0");   /* el parametro guarda la direccion */
@@ -192,12 +217,11 @@ static void direccion(Nodo *e)
     }
 }
 
-/* argumentos y llamada a una funcion; el resultado queda en R0 */
-static void llamada(Nodo *e)
+/* apila los argumentos para los parametros de f; devuelve cuantas palabras */
+static int apilar_argumentos(Simbolo *f, Nodo *a)
 {
-    Simbolo *f = e->simbolo;
     int apiladas = 0, i = 0;
-    for (Nodo *a = e->a; a; a = a->sig, i++) {
+    for (; a; a = a->sig, i++) {
         Simbolo *p = f->parametros[i];
         if (p->por_referencia) {                            /* arreglo: se pasa su direccion */
             direccion(a);
@@ -219,8 +243,33 @@ static void llamada(Nodo *e)
             apiladas++;
         }
     }
-    ins("Llamar", "f_%s", f->nombre);
+    return apiladas;
+}
+
+/* argumentos y llamada a una funcion; el resultado queda en R0 */
+static void llamada(Nodo *e)
+{
+    int apiladas = apilar_argumentos(e->simbolo, e->a);
+    ins("Llamar", "f_%s", e->simbolo->nombre);
     if (apiladas) ins("SumarInm", "R7, %d", apiladas);     /* se descartan los argumentos */
+}
+
+/* crear A(args) en m: el identificador del actor nuevo queda en R0 */
+static void creacion(Nodo *e)
+{
+    Actor *a = e->tipo->actor;
+    if (e->a) { expresion(e->a); ins("Push", "R0"); }
+    int n = apilar_argumentos(a->constructor, e->b);
+    if (e->a) {                                             /* la maquina quedo debajo de los argumentos */
+        ins("Copiar", "R2, R7");
+        if (n) ins("SumarInm", "R2, %d", n);
+        ins("CargarIndR", "R2, R2");
+    } else
+        ins("Cargar", "R2, act_nodo");
+    ins("CargarValor", "R0, %d", a->numero);
+    ins("CargarValor", "R1, %d", n);
+    ins("Llamar", "act_crear");
+    if (n + (e->a != NULL)) ins("SumarInm", "R7, %d", n + (e->a != NULL));
 }
 
 static void expresion(Nodo *e)
@@ -246,6 +295,16 @@ static void expresion(Nodo *e)
         return;
     case N_LLAMADA:
         llamada(e);
+        return;
+    case N_CREAR:
+        creacion(e);
+        return;
+    case N_YO:                                              /* la primera palabra del estado */
+        direccion_estado(0);
+        ins("CargarIndR", "R0, R0");
+        return;
+    case N_AQUI:
+        ins("Cargar", "R0, act_nodo");
         return;
     case N_BINARIO:
         dos_operandos(e->a, e->b);
@@ -397,6 +456,15 @@ static void saltar_si(Nodo *e, int verdadero, int etiqueta)
 /* ----------------------------- sentencias ----------------------------- */
 static void sentencia(Nodo *s);
 
+/* etiqueta a la que salta return */
+static const char *salida_de(const Simbolo *f)
+{
+    static char b[100];
+    if (f->etiqueta) snprintf(b, sizeof b, "x%s", f->etiqueta);
+    else snprintf(b, sizeof b, "r_%s", f->nombre);
+    return b;
+}
+
 /* copia 'palabras' palabras de la direccion R1 a la direccion R2 */
 static void copiar_bloque(int palabras)
 {
@@ -435,7 +503,11 @@ static void asignacion(Nodo *destino, Nodo *valor)
         Simbolo *v = destino->simbolo;
         expresion(valor);
         if (v->global) ins("Almacenar", "R0, g_%s", v->nombre);
-        else {
+        else if (es_estado(v)) {
+            direccion_estado(2);
+            ins("SumarInm", "R2, %d", v->desplazamiento);
+            ins("AlmacenarIndR", "R0, R2");
+        } else {
             ins("Copiar", "R2, R6");
             ins("SumarInm", "R2, %d", v->desplazamiento);
             ins("AlmacenarIndR", "R0, R2");
@@ -519,7 +591,8 @@ static void sentencia(Nodo *s)
         asignacion(s->a, s->b);
         return;
     case N_EXPRESION:
-        comentario("linea %d: llamada a %s", s->linea, s->a->simbolo->nombre);
+        if (s->a->clase == N_CREAR) comentario("linea %d: crear %s", s->linea, s->a->texto);
+        else comentario("linea %d: llamada a %s", s->linea, s->a->simbolo->nombre);
         expresion(s->a);
         return;
     case N_SI: {
@@ -582,7 +655,24 @@ static void sentencia(Nodo *s)
     case N_RETORNAR:
         comentario("linea %d: return", s->linea);
         if (s->a) expresion(s->a);
-        ins("Saltar", "r_%s", funcion->nombre);
+        ins("Saltar", "%s", salida_de(funcion));
+        return;
+    case N_ENVIAR: {
+        comentario("linea %d: enviar %s", s->linea, s->texto);
+        expresion(s->a);
+        ins("Push", "R0");
+        int n = apilar_argumentos(s->simbolo, s->b);
+        ins("CargarValor", "R0, %d", s->op);
+        ins("CargarValor", "R1, %d", n);
+        ins("Llamar", "act_enviar");
+        ins("SumarInm", "R7, %d", n + 1);
+        return;
+    }
+    case N_MIGRAR:
+        comentario("linea %d: migrar", s->linea);
+        expresion(s->a);
+        direccion_estado(1);
+        ins("Llamar", "act_migrar");
         return;
     case N_IMPRIMIR:
         comentario("linea %d: print", s->linea);
@@ -651,6 +741,79 @@ static void datos_palabras(const char *etiqueta, uint64_t *v, int n, const char 
     }
 }
 
+/* prologo, cuerpo y epilogo de una funcion, de un manejador o de un constructor */
+static void emitir_funcion(Simbolo *f)
+{
+    char b[64];
+    funcion = f;
+    fprintf(out, "\n; ---------------------------------------------------------------------\n");
+    if (!f->actor) fprintf(out, "; %s %s(", nombre_tipo(f->tipo, b, sizeof b), f->nombre);
+    else if (f == f->actor->constructor) fprintf(out, "; actor %s(", f->nombre);
+    else fprintf(out, "; actor %s: recibir %s(", f->actor->nombre, f->nombre);
+    for (int i = 0; i < f->n_parametros; i++) {
+        Simbolo *p = f->parametros[i];
+        fprintf(out, "%s%s %s [R6%+d]", i ? ", " : "", nombre_tipo(p->tipo, b, sizeof b),
+                p->nombre, p->desplazamiento);
+    }
+    fprintf(out, ")   linea %d, %d palabra(s) de locales\n", f->linea, f->marco);
+    if (f->actor) fprintf(out, "; direccion del estado [R6%+d]\n", f->desp_estado);
+    fprintf(out, "; ---------------------------------------------------------------------\n");
+    if (f->etiqueta) fprintf(out, "%s:\n", f->etiqueta);
+    else fprintf(out, "f_%s:\n", f->nombre);
+    ins("Push", "R6");
+    ins("Copiar", "R6, R7");
+    if (f->marco) ins("RestarInm", "R7, %d", f->marco);
+    for (Nodo *x = f->cuerpo; x; x = x->sig) sentencia(x);  /* constructor: una lista de declaraciones */
+    fprintf(out, "%s:\n", salida_de(f));
+    ins("Copiar", "R7, R6");
+    ins("Pop", "R6");
+    ins("Ret", NULL);
+}
+
+/* ------------------------------ actores ------------------------------ */
+static uint64_t mezclar(uint64_t h, const char *texto)      /* FNV-1a de 64 bits */
+{
+    do h = (h ^ (unsigned char)*texto) * 0x100000001B3ULL; while (*texto++);
+    return h;
+}
+
+/* lo que las dos maquinas deben tener igual para entenderse: las clases, su
+   estado y los mensajes con sus tipos */
+static uint64_t firma_del_programa(void)
+{
+    uint64_t h = 0xCBF29CE484222325ULL;
+    char b[64];
+    for (Actor *a = actores; a; a = a->sig) {
+        h = mezclar(h, a->nombre);
+        snprintf(b, sizeof b, "%d", a->tamano);
+        h = mezclar(h, b);
+        for (int i = -1; i < a->n_manejadores; i++) {
+            Simbolo *m = i < 0 ? a->constructor : a->manejadores[i];
+            h = mezclar(h, m->nombre);
+            for (int k = 0; k < m->n_parametros; k++)
+                h = mezclar(h, nombre_tipo(m->parametros[k]->tipo, b, sizeof b));
+        }
+    }
+    return h;
+}
+
+static void tablas_de_actores(void)
+{
+    fprintf(out, "; actores: firma del programa y descriptores de las clases\n");
+    fprintf(out, "act_firma:  0x%016llX\n", (unsigned long long)firma_del_programa());
+    fprintf(out, "; palabras de estado, constructor, tabla de manejadores, cuantos\n");
+    fprintf(out, "act_clases:\n");
+    for (Actor *a = actores; a; a = a->sig)
+        fprintf(out, "            %d, %s, t%d_%s, %d\n", a->tamano, a->constructor->etiqueta,
+                a->numero, a->nombre, a->n_manejadores);
+    for (Actor *a = actores; a; a = a->sig) {
+        fprintf(out, "t%d_%s:\n", a->numero, a->nombre);
+        for (int i = 0; i < a->n_manejadores; i++)
+            fprintf(out, "            %-30s ; operacion %d\n", a->manejadores[i]->etiqueta, i);
+        if (!a->n_manejadores) fprintf(out, "            0\n");
+    }
+}
+
 void generar(FILE *salida, const char *fuente, int dec)
 {
     out = salida;
@@ -663,6 +826,7 @@ void generar(FILE *salida, const char *fuente, int dec)
 
     /* arranque: valores iniciales que no son constantes, luego main */
     fprintf(out, "inicio:\n");
+    if (actores) ins("Llamar", "act_inicio");
     for (Elemento *g = globales; g; g = g->sig) {
         uint64_t w;
         if (!g->inicial || valor_constante(g->inicial, &w)) continue;
@@ -673,29 +837,23 @@ void generar(FILE *salida, const char *fuente, int dec)
         comentario("valor inicial de %s", g->simbolo->nombre);
         asignacion(&v, g->inicial);
     }
-    ins("Llamar", "f_main");
-    ins("Parar", NULL);
+    if (actores) {                                          /* main solo corre en la maquina 1 */
+        int l = nueva_etiqueta();
+        ins("Cargar", "R0, act_nodo");
+        ins("CmpInm", "R0, 1");
+        ins("SaltarSiNoCero", "L%d", l);
+        ins("Llamar", "f_main");
+        poner(l);
+        ins("Saltar", "act_despachador");
+    } else {
+        ins("Llamar", "f_main");
+        ins("Parar", NULL);
+    }
 
-    for (Elemento *f = funciones; f; f = f->sig) {
-        funcion = f->simbolo;
-        fprintf(out, "\n; ---------------------------------------------------------------------\n");
-        fprintf(out, "; %s %s(", nombre_tipo(funcion->tipo, b, sizeof b), funcion->nombre);
-        for (int i = 0; i < funcion->n_parametros; i++) {
-            Simbolo *p = funcion->parametros[i];
-            fprintf(out, "%s%s %s [R6%+d]", i ? ", " : "", nombre_tipo(p->tipo, b, sizeof b),
-                    p->nombre, p->desplazamiento);
-        }
-        fprintf(out, ")   linea %d, %d palabra(s) de locales\n", funcion->linea, funcion->marco);
-        fprintf(out, "; ---------------------------------------------------------------------\n");
-        fprintf(out, "f_%s:\n", funcion->nombre);
-        ins("Push", "R6");
-        ins("Copiar", "R6, R7");
-        if (funcion->marco) ins("RestarInm", "R7, %d", funcion->marco);
-        sentencia(funcion->cuerpo);
-        fprintf(out, "r_%s:\n", funcion->nombre);
-        ins("Copiar", "R7, R6");
-        ins("Pop", "R6");
-        ins("Ret", NULL);
+    for (Elemento *f = funciones; f; f = f->sig) emitir_funcion(f->simbolo);
+    for (Actor *a = actores; a; a = a->sig) {
+        emitir_funcion(a->constructor);
+        for (int i = 0; i < a->n_manejadores; i++) emitir_funcion(a->manejadores[i]);
     }
 
     fprintf(out, "\n.datos\n");
@@ -712,6 +870,7 @@ void generar(FILE *salida, const char *fuente, int dec)
         datos_palabras(etiqueta, v, n ? n : 1, nota);
         free(v);
     }
+    if (actores) tablas_de_actores();
     if (n_constantes) fprintf(out, "; constantes de 64 bits\n");
     for (int i = 0; i < n_constantes; i++) {
         char etiqueta[32];
@@ -737,4 +896,8 @@ void generar(FILE *salida, const char *fuente, int dec)
     }
     fprintf(out, "\n; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)\n");
     fprintf(out, "#include \"djl.asm\"\n");
+    if (actores) {
+        fprintf(out, "; libreria de actores: buzon, despachador, red y migracion\n");
+        fprintf(out, "#include \"actores.asm\"\n");
+    }
 }

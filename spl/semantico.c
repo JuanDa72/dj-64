@@ -13,7 +13,10 @@
  *   - conversiones implicitas: int/char/bool -> float con la FPU
  *     (fpu_desde_entero) y float -> int truncando (fpu_a_entero, con aviso);
  *   - direcciones: variables globales con etiqueta g_nombre; locales y
- *     parametros como desplazamiento respecto a R6 (marco de la funcion).
+ *     parametros como desplazamiento respecto a R6 (marco de la funcion);
+ *   - actores (proyecto): estado privado, manejadores de mensajes, crear,
+ *     enviar y migrar. Un actor no puede tocar variables globales, ni
+ *     directamente ni por medio de una funcion: solo comparte mensajes.
  * ===================================================================== */
 #include <stdarg.h>
 #include <stdlib.h>
@@ -26,6 +29,16 @@ int ciclos_abiertos = 0;
 Elemento *globales = NULL, *funciones = NULL;
 
 static int marco_actual = 0;                 /* palabras de locales de la funcion actual */
+
+Actor *actores = NULL;
+static Actor *actor_actual = NULL;           /* actor que se esta definiendo */
+
+/* llamadas entre funciones: para saber si un actor llega a una global */
+typedef struct Arco { Simbolo *quien, *a_quien; int linea; struct Arco *sig; } Arco;
+static Arco *arcos = NULL;
+/* crear y enviar que nombran un actor aun sin definir: se revisan al final */
+typedef struct Pendiente { Nodo *nodo; struct Pendiente *sig; } Pendiente;
+static Pendiente *pendientes = NULL;
 
 /* ------------------------------- mensajes ------------------------------- */
 void error_semantico(int linea, const char *formato, ...)
@@ -123,6 +136,7 @@ int mismo_tipo(const Tipo *a, const Tipo *b)
 {
     if (a->clase != b->clase) return 0;
     if (a->clase == T_STRUCT) return a->estructura == b->estructura;
+    if (a->clase == T_ACTOR) return a->actor == b->actor;
     if (a->clase == T_ARREGLO)
         return (a->longitud == b->longitud || !a->longitud || !b->longitud)
                && mismo_tipo(a->elemento, b->elemento);
@@ -133,6 +147,7 @@ const char *nombre_tipo(const Tipo *t, char *buf, size_t n)
 {
     static const char *nombres[] = {"<error>", "void", "int", "float", "bool", "char", "cadena"};
     if (t->clase == T_STRUCT) snprintf(buf, n, "struct %s", t->estructura->nombre);
+    else if (t->clase == T_ACTOR) snprintf(buf, n, "actor %s", t->actor->nombre);
     else if (t->clase == T_ARREGLO) {
         const Tipo *e = t;
         char dims[64] = "";
@@ -193,6 +208,12 @@ static void instalar(Simbolo *s)
     s->nivel = nivel;
     pila[n_pila++] = s;
     todos[n_todos++] = s;
+}
+
+static void anotar(Simbolo *s)                  /* solo para el listado: no es un nombre visible */
+{
+    s->nivel = nivel;
+    if (n_todos < MAX_PILA) todos[n_todos++] = s;
 }
 
 static Simbolo *simbolo(const char *nombre, ClaseSimbolo clase, Tipo *tipo, Lexema id)
@@ -330,6 +351,7 @@ Nodo *declarar_variable(int es_const, Tipo *t, Lexema id, Nodo *dims, Nodo *inic
     Simbolo *s = simbolo(id.texto, S_VARIABLE, tt, id);
     s->constante = es_const;
     s->global = (funcion_actual == NULL);
+    int de_estado = actor_actual && funcion_actual == actor_actual->constructor;
     if (es_const && !inicial)
         error_semantico(id.linea, "la constante '%s' necesita un valor inicial", id.texto);
     if (inicial && tt->clase == T_ARREGLO) {
@@ -348,7 +370,15 @@ Nodo *declarar_variable(int es_const, Tipo *t, Lexema id, Nodo *dims, Nodo *inic
         s->valor = v;                           /* se puede usar en dimensiones */
         s->con_valor = 1;
     }
-    if (!s->global) {                           /* local: debajo de R6, en el marco de la funcion */
+    if (de_estado) {                            /* estado de un actor: dentro de su bloque */
+        s->actor = actor_actual;
+        s->desplazamiento = actor_actual->tamano;
+        if (tamano(tt) > MAX_ESTADO - actor_actual->tamano)
+            error_semantico(id.linea, "el estado del actor '%s' ocupa mas de %d palabras",
+                            actor_actual->nombre, MAX_ESTADO - ENCABEZADO_ACTOR);
+        else
+            actor_actual->tamano += tamano(tt);
+    } else if (!s->global) {                    /* local: debajo de R6, en el marco de la funcion */
         marco_actual += tamano(tt);
         s->desplazamiento = -marco_actual;
     }
@@ -398,6 +428,29 @@ static int misma_firma(Simbolo *f, Firma *g)
     return 1;
 }
 
+/* empieza el cuerpo de una funcion: abre su ambito y da direccion a sus
+   parametros. Los argumentos se apilan en orden: el ultimo queda junto a la
+   direccion de retorno. Marco:  R6+0 = R6 anterior, R6+1 = retorno, R6+2..
+   = parametros; en un manejador sigue la direccion del estado del actor */
+static void abrir_marco(Simbolo *f, Simbolo **params, int n)
+{
+    f->parametros = params;
+    f->n_parametros = n;
+    funcion_actual = f;
+    marco_actual = 0;
+    ciclos_abiertos = 0;
+    abrir_ambito();
+    int desp = 2;
+    for (int i = n - 1; i >= 0; i--) {
+        Simbolo *p = params[i];
+        p->desplazamiento = desp;
+        p->ambito = f->nombre;
+        desp += p->por_referencia ? 1 : tamano(p->tipo);
+        instalar(p);
+    }
+    f->desp_estado = desp;
+}
+
 void declarar_funcion(Firma *g, int con_cuerpo)
 {
     char b[64];
@@ -428,22 +481,7 @@ void declarar_funcion(Firma *g, int con_cuerpo)
     }
     f->definida = 1;
     f->linea = g->id.linea;
-    f->parametros = g->params;                   /* los nombres de la definicion */
-    f->n_parametros = g->n;
-    funcion_actual = f;
-    marco_actual = 0;
-    ciclos_abiertos = 0;
-    abrir_ambito();
-    /* los argumentos se apilan en orden: el ultimo queda junto a la direccion de
-       retorno. Marco:  R6+0 = R6 anterior, R6+1 = retorno, R6+2.. = parametros */
-    int desp = 2;
-    for (int i = g->n - 1; i >= 0; i--) {
-        Simbolo *p = g->params[i];
-        p->desplazamiento = desp;
-        p->ambito = f->nombre;
-        desp += p->por_referencia ? 1 : tamano(p->tipo);
-        instalar(p);
-    }
+    abrir_marco(f, g->params, g->n);             /* los nombres de la definicion */
 }
 
 void terminar_funcion(Nodo *cuerpo)
@@ -457,6 +495,8 @@ void terminar_funcion(Nodo *cuerpo)
     funcion_actual = NULL;
 }
 
+static void verificar_actores(void);
+
 void verificar_programa(void)
 {
     Simbolo *m = buscar("main");
@@ -467,6 +507,7 @@ void verificar_programa(void)
     for (int i = 0; i < n_todos; i++)
         if (todos[i]->clase == S_FUNCION && !todos[i]->definida && todos[i]->usos > 0)
             error_semantico(todos[i]->linea, "la funcion '%s' se usa pero no se define", todos[i]->nombre);
+    verificar_actores();
 }
 
 /* ------------------------------- expresiones ------------------------------- */
@@ -567,6 +608,17 @@ Nodo *usar_variable(Lexema id)
         return nodo_error(id.linea);
     }
     s->usos++;
+    if (funcion_actual && s->global && !s->constante) {
+        if (funcion_actual->actor)
+            error_semantico(id.linea, "un actor no puede usar la variable global '%s': solo su estado y los mensajes", id.texto);
+        else if (!funcion_actual->usa_global)
+            funcion_actual->usa_global = s;
+    }
+    if (actor_actual && s->clase == S_PARAMETRO && s->nivel == 1 && funcion_actual != actor_actual->constructor) {
+        error_semantico(id.linea, "'%s' es un parametro de creacion de '%s': guardelo en una variable de estado",
+                        id.texto, actor_actual->nombre);
+        return nodo_error(id.linea);
+    }
     Nodo *n = nodo(N_VARIABLE, id.linea);
     n->simbolo = s;
     n->texto = id.texto;
@@ -617,6 +669,36 @@ static int es_designador(const Nodo *e)          /* variable, elemento o campo *
     return e->clase == N_VARIABLE || e->clase == N_INDICE || e->clase == N_CAMPO;
 }
 
+/* argumentos de una llamada, de crear o de un mensaje: cantidad y tipos. Deja
+   en *args la lista ya convertida; devuelve 0 si la cantidad no coincide */
+static int revisar_argumentos(Simbolo *f, Nodo **args, int linea)
+{
+    int n = 0;
+    for (Nodo *a = *args; a; a = a->sig) n++;
+    if (n != f->n_parametros) {
+        error_semantico(linea, "'%s' espera %d argumento(s) y recibe %d", f->nombre, f->n_parametros, n);
+        return 0;
+    }
+    Nodo *lista = NULL, *a = *args;
+    char contexto[96], b1[64], b2[64];
+    for (int i = 0; i < n; i++) {
+        Nodo *sig = a->sig;
+        a->sig = NULL;
+        Simbolo *p = f->parametros[i];
+        snprintf(contexto, sizeof contexto, "el argumento %d de '%s'", i + 1, f->nombre);
+        if (p->por_referencia || p->tipo->clase == T_STRUCT) {     /* arreglo o registro */
+            if (a->tipo->clase != T_ERROR && (!es_designador(a) || !mismo_tipo(p->tipo, a->tipo)))
+                error_semantico(linea, "%s debe ser una variable de tipo %s (es %s)", contexto,
+                                nombre_tipo(p->tipo, b1, sizeof b1), nombre_tipo(a->tipo, b2, sizeof b2));
+        } else
+            a = convertir(a, p->tipo, linea, contexto);
+        lista = encadenar(lista, a);
+        a = sig;
+    }
+    *args = lista;
+    return 1;
+}
+
 Nodo *llamar(Lexema id, Nodo *args)
 {
     Simbolo *f = buscar(id.texto);
@@ -626,32 +708,16 @@ Nodo *llamar(Lexema id, Nodo *args)
         return nodo_error(id.linea);
     }
     f->usos++;
-    int n = 0;
-    for (Nodo *a = args; a; a = a->sig) n++;
-    if (n != f->n_parametros) {
-        error_semantico(id.linea, "'%s' espera %d argumento(s) y recibe %d", id.texto, f->n_parametros, n);
-        return nodo_error(id.linea);
+    if (funcion_actual) {
+        Arco *x = nuevo(sizeof *x);
+        *x = (Arco){funcion_actual, f, id.linea, arcos};
+        arcos = x;
     }
-    Nodo *lista = NULL, *a = args;
-    char contexto[96], b1[64], b2[64];
-    for (int i = 0; i < n; i++) {
-        Nodo *sig = a->sig;
-        a->sig = NULL;
-        Simbolo *p = f->parametros[i];
-        snprintf(contexto, sizeof contexto, "el argumento %d de '%s'", i + 1, id.texto);
-        if (p->por_referencia || p->tipo->clase == T_STRUCT) {     /* arreglo o registro */
-            if (a->tipo->clase != T_ERROR && (!es_designador(a) || !mismo_tipo(p->tipo, a->tipo)))
-                error_semantico(id.linea, "%s debe ser una variable de tipo %s (es %s)", contexto,
-                                nombre_tipo(p->tipo, b1, sizeof b1), nombre_tipo(a->tipo, b2, sizeof b2));
-        } else
-            a = convertir(a, p->tipo, id.linea, contexto);
-        lista = encadenar(lista, a);
-        a = sig;
-    }
+    if (!revisar_argumentos(f, &args, id.linea)) return nodo_error(id.linea);
     Nodo *c = nodo(N_LLAMADA, id.linea);
     c->simbolo = f;
     c->texto = id.texto;
-    c->a = lista;
+    c->a = args;
     c->tipo = f->tipo;
     return c;
 }
@@ -694,7 +760,8 @@ Nodo *binario(int op, Nodo *a, Nodo *b, int linea)
 Nodo *relacional(int op, Nodo *a, Nodo *b, int linea)
 {
     if (a->tipo->clase == T_ERROR || b->tipo->clase == T_ERROR) return nodo_error(linea);
-    if (!es_numerico(a->tipo) || !es_numerico(b->tipo)) {
+    int referencias = a->tipo->clase == T_ACTOR && mismo_tipo(a->tipo, b->tipo) && op <= 802;   /* == y != */
+    if (!referencias && (!es_numerico(a->tipo) || !es_numerico(b->tipo))) {
         char b1[64], b2[64];
         error_semantico(linea, "no se pueden comparar %s y %s con '%s'",
                         nombre_tipo(a->tipo, b1, sizeof b1), nombre_tipo(b->tipo, b2, sizeof b2), operador(op));
@@ -872,7 +939,8 @@ Nodo *retornar(Nodo *valor, int linea)
 Nodo *imprimir(Nodo *args, int linea)
 {
     for (Nodo *a = args; a; a = a->sig)
-        if (a->tipo->clase != T_ERROR && a->tipo->clase != T_CADENA && !es_escalar(a->tipo)) {
+        if (a->tipo->clase != T_ERROR && a->tipo->clase != T_CADENA && a->tipo->clase != T_ACTOR
+            && !es_escalar(a->tipo)) {
             char b[64];
             error_semantico(linea, "print no puede mostrar un valor de tipo %s", nombre_tipo(a->tipo, b, sizeof b));
         }
@@ -903,6 +971,246 @@ Nodo *bloque(Nodo *sentencias, int linea)
     return n;
 }
 
+/* -------------------------------- actores -------------------------------- */
+static Actor *buscar_actor(Lexema id)            /* si es la primera vez que se nombra, lo anota */
+{
+    Actor **a = &actores;
+    int n = 1;
+    for (; *a; a = &(*a)->sig, n++)
+        if (strcmp((*a)->nombre, id.texto) == 0) return *a;
+    Actor *x = nuevo(sizeof *x);
+    x->nombre = strdup(id.texto);
+    x->numero = n;
+    x->linea = id.linea;
+    return *a = x;
+}
+
+Tipo *tipo_actor(Lexema id)                      /* puede nombrar un actor que se define despues */
+{
+    Tipo *t = nuevo(sizeof *t);
+    t->clase = T_ACTOR;
+    t->actor = buscar_actor(id);
+    return t;
+}
+
+static const char *etiqueta_actor(char letra, Actor *a, const char *nombre)
+{
+    char b[80];
+    snprintf(b, sizeof b, "%c%d_%s", letra, a->numero, nombre);
+    return strdup(b);
+}
+
+/* lo que viaja en un mensaje se copia: sin arreglos (serian una direccion de
+   la memoria de otra maquina) y a lo mas MAX_ARGUMENTOS palabras */
+static void revisar_carga(const char *nombre, ListaParametros p, int linea)
+{
+    int palabras = 0;
+    for (int i = 0; i < p.n; i++) {
+        palabras += tamano(p.v[i]->tipo);
+        if (p.v[i]->por_referencia)
+            error_semantico(p.v[i]->linea, "'%s' no puede recibir el arreglo '%s': los actores no comparten memoria",
+                            nombre, p.v[i]->nombre);
+    }
+    if (palabras > MAX_ARGUMENTOS)
+        error_semantico(linea, "los argumentos de '%s' ocupan %d palabras (a lo mas %d)", nombre, palabras, MAX_ARGUMENTOS);
+}
+
+void empezar_actor(Lexema id)
+{
+    Actor *a = buscar_actor(id);
+    if (a->definido) {
+        error_semantico(id.linea, "el actor '%s' ya esta definido (linea %d)", id.texto, a->linea);
+        a = nuevo(sizeof *a);                    /* se analiza, pero no reemplaza al primero */
+        a->nombre = strdup(id.texto);
+    }
+    a->definido = 1;
+    a->linea = id.linea;
+    a->tamano = ENCABEZADO_ACTOR;
+    Simbolo *c = simbolo(id.texto, S_FUNCION, tipo_basico(T_VOID), id);
+    c->actor = a;
+    c->definida = 1;
+    c->etiqueta = etiqueta_actor('c', a, a->nombre);
+    anotar(c);
+    a->constructor = c;
+    actor_actual = a;
+}
+
+void parametros_actor(ListaParametros p)
+{
+    revisar_carga(actor_actual->nombre, p, actor_actual->linea);
+    abrir_marco(actor_actual->constructor, p.v, p.n);
+}
+
+void agregar_estado(Nodo *declaraciones)         /* el constructor da los valores iniciales */
+{
+    if (actor_actual)
+        actor_actual->constructor->cuerpo = encadenar(actor_actual->constructor->cuerpo, declaraciones);
+}
+
+void empezar_manejador(Lexema id, ListaParametros p)
+{
+    Actor *a = actor_actual;
+    if (!a) return;
+    Simbolo *m = simbolo(id.texto, S_FUNCION, tipo_basico(T_VOID), id);
+    m->actor = a;
+    m->definida = 1;
+    m->etiqueta = etiqueta_actor('m', a, id.texto);
+    revisar_carga(id.texto, p, id.linea);
+    anotar(m);
+    int repetido = 0;
+    for (int i = 0; i < a->n_manejadores; i++)
+        if (strcmp(a->manejadores[i]->nombre, id.texto) == 0) {
+            error_semantico(id.linea, "el actor '%s' ya recibe el mensaje '%s' (linea %d)",
+                            a->nombre, id.texto, a->manejadores[i]->linea);
+            repetido = 1;
+        }
+    if (!repetido) a->manejadores = agregar_parametro(a->manejadores, &a->n_manejadores, m);
+    abrir_marco(m, p.v, p.n);
+}
+
+void terminar_manejador(Nodo *cuerpo)
+{
+    if (!actor_actual) return;
+    funcion_actual->cuerpo = cuerpo;
+    funcion_actual->marco = marco_actual;
+    cerrar_ambito();
+    funcion_actual = actor_actual->constructor;
+    marco_actual = 0;
+    ciclos_abiertos = 0;
+}
+
+void terminar_actor(void)
+{
+    if (!actor_actual) return;
+    cerrar_ambito();
+    actor_actual->definido = 2;
+    actor_actual = NULL;
+    funcion_actual = NULL;
+}
+
+static int revisar_maquina(Nodo *m, int linea, const char *donde)
+{
+    if (m->tipo->clase == T_ERROR || es_entero(m->tipo)) return 1;
+    char b[64];
+    error_semantico(linea, "la maquina de '%s' debe ser un entero, no %s", donde, nombre_tipo(m->tipo, b, sizeof b));
+    return 0;
+}
+
+/* crear o enviar cuando ya se conoce el actor completo */
+static void resolver(Nodo *n)
+{
+    Actor *a = n->clase == N_CREAR ? n->tipo->actor : n->a->tipo->actor;
+    if (a->definido != 2) return;
+    if (n->clase == N_CREAR) {
+        a->constructor->usos++;
+        revisar_argumentos(a->constructor, &n->b, n->linea);
+        return;
+    }
+    for (int i = 0; i < a->n_manejadores; i++)
+        if (strcmp(a->manejadores[i]->nombre, n->texto) == 0) {
+            n->op = i;
+            n->simbolo = a->manejadores[i];
+            n->simbolo->usos++;
+            revisar_argumentos(n->simbolo, &n->b, n->linea);
+            return;
+        }
+    error_semantico(n->linea, "el actor '%s' no recibe el mensaje '%s'", a->nombre, n->texto);
+}
+
+static void resolver_o_aplazar(Nodo *n, Actor *a)
+{
+    if (a->definido == 2) { resolver(n); return; }
+    Pendiente **p = &pendientes;
+    while (*p) p = &(*p)->sig;
+    *p = nuevo(sizeof **p);
+    (*p)->nodo = n;
+}
+
+Nodo *crear_actor(Lexema id, Nodo *args, Nodo *maquina)
+{
+    Nodo *n = nodo(N_CREAR, id.linea);
+    n->texto = id.texto;
+    n->a = maquina;
+    n->b = args;
+    n->tipo = tipo_actor(id);
+    if (!funcion_actual)
+        error_semantico(id.linea, "'crear' solo puede usarse dentro de una funcion o de un actor");
+    if (maquina) revisar_maquina(maquina, id.linea, "crear");
+    resolver_o_aplazar(n, n->tipo->actor);
+    return n;
+}
+
+Nodo *enviar(Nodo *destino, Lexema operacion, Nodo *args, int linea)
+{
+    Nodo *n = nodo(N_ENVIAR, linea);
+    n->texto = operacion.texto;
+    n->a = destino;
+    n->b = args;
+    if (destino->tipo->clase == T_ERROR) return n;
+    if (destino->tipo->clase != T_ACTOR) {
+        char b[64];
+        error_semantico(linea, "el destino de 'enviar' debe ser un actor, no %s", nombre_tipo(destino->tipo, b, sizeof b));
+        return n;
+    }
+    resolver_o_aplazar(n, destino->tipo->actor);
+    return n;
+}
+
+Nodo *migrar(Nodo *maquina, int linea)
+{
+    Nodo *n = nodo(N_MIGRAR, linea);
+    n->a = maquina;
+    if (!actor_actual || funcion_actual == actor_actual->constructor)
+        error_semantico(linea, "'migrar' solo puede usarse dentro de un manejador (recibir)");
+    revisar_maquina(maquina, linea, "migrar");
+    return n;
+}
+
+Nodo *yo(int linea)
+{
+    if (!actor_actual) {
+        error_semantico(linea, "'yo' solo puede usarse dentro de un actor");
+        return nodo_error(linea);
+    }
+    Nodo *n = nodo(N_YO, linea);
+    Tipo *t = nuevo(sizeof *t);
+    t->clase = T_ACTOR;
+    t->actor = actor_actual;
+    n->tipo = t;
+    return n;
+}
+
+Nodo *aqui(int linea)
+{
+    Nodo *n = nodo(N_AQUI, linea);
+    n->tipo = tipo_basico(T_INT);
+    if (!actores)
+        error_semantico(linea, "'aqui' solo tiene sentido en un programa con actores");
+    return n;
+}
+
+/* al final del programa: lo que necesitaba conocer todos los actores y funciones */
+static void verificar_actores(void)
+{
+    for (Actor *a = actores; a; a = a->sig)
+        if (!a->definido) error_semantico(a->linea, "el actor '%s' se usa pero no se define", a->nombre);
+    for (Pendiente *p = pendientes; p; p = p->sig) resolver(p->nodo);
+
+    /* una funcion usa una global si llama a otra que la usa (hasta que no cambie nada) */
+    for (int cambio = 1; cambio; ) {
+        cambio = 0;
+        for (Arco *x = arcos; x; x = x->sig)
+            if (!x->quien->actor && !x->quien->usa_global && x->a_quien->usa_global) {
+                x->quien->usa_global = x->a_quien->usa_global;
+                cambio = 1;
+            }
+    }
+    for (Arco *x = arcos; x; x = x->sig)
+        if (x->quien->actor && x->a_quien->usa_global)
+            error_semantico(x->linea, "un actor no puede llamar a '%s': esa funcion usa la variable global '%s'",
+                            x->a_quien->nombre, x->a_quien->usa_global->nombre);
+}
+
 /* -------------------------- listado de la tabla -------------------------- */
 void imprimir_tabla(FILE *f)
 {
@@ -912,9 +1220,14 @@ void imprimir_tabla(FILE *f)
             "AMBITO", "NIV", "DIRECCION", "LINEA", "USOS", "LEXICO");
     for (int i = 0; i < n_todos; i++) {
         Simbolo *s = todos[i];
-        const char *clase = s->clase == S_FUNCION ? "funcion" : s->clase == S_PARAMETRO ? "parametro"
+        const char *clase = s->clase == S_FUNCION && s->actor
+                            ? (s == s->actor->constructor ? "actor" : "manejador")
+                          : s->actor ? (s->constante ? "constante" : "estado")
+                          : s->clase == S_FUNCION ? "funcion" : s->clase == S_PARAMETRO ? "parametro"
                           : s->constante ? "constante" : "variable";
-        if (s->clase == S_FUNCION) snprintf(dir, sizeof dir, "f_%s (marco %d)", s->nombre, s->marco);
+        if (s->clase == S_FUNCION && s->actor) snprintf(dir, sizeof dir, "%.31s (marco %d)", s->etiqueta, s->marco);
+        else if (s->actor) snprintf(dir, sizeof dir, "estado+%d", s->desplazamiento);
+        else if (s->clase == S_FUNCION) snprintf(dir, sizeof dir, "f_%s (marco %d)", s->nombre, s->marco);
         else if (s->global) snprintf(dir, sizeof dir, "g_%s", s->nombre);
         else snprintf(dir, sizeof dir, "R6%+d%s", s->desplazamiento, s->por_referencia ? " (ref)" : "");
         fprintf(f, "%3d  %-20s %-10s %-22s %-14s %3d %-24s %5d %4d S%d\n", i + 1, s->nombre, clase,
@@ -930,6 +1243,15 @@ void imprimir_tabla(FILE *f)
                 fprintf(f, "      +%-3d %-20s %s\n", c->desplazamiento, c->nombre, nombre_tipo(c->tipo, b, sizeof b));
         }
     }
+    if (actores) {
+        fprintf(f, "\nACTORES\n");
+        for (Actor *x = actores; x; x = x->sig) {
+            fprintf(f, "  %d. actor %s: %d palabra(s) de estado, %d con el encabezado\n", x->numero, x->nombre,
+                    x->tamano - ENCABEZADO_ACTOR, x->tamano);
+            for (int i = 0; i < x->n_manejadores; i++)
+                fprintf(f, "      operacion %-3d %s\n", i, x->manejadores[i]->nombre);
+        }
+    }
 }
 
 /* recuperacion de un error sintactico fuera de una funcion: se cierran
@@ -938,5 +1260,6 @@ void recuperar_nivel_global(void)
 {
     while (nivel > 0) cerrar_ambito();
     funcion_actual = NULL;
+    actor_actual = NULL;
     ciclos_abiertos = 0;
 }

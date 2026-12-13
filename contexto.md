@@ -267,6 +267,8 @@ Tarea 29.
 
 ## 10. Pendientes conocidos
 
+- **Proyecto de actores:** implementado en la rama `proyecto-actores`; faltan los
+  entregables escritos. Ver `PLAN_PROYECTO_ACTORES.md`.
 - **Revisar el Taller 2 (compilador DJL):** el usuario sospecha errores. Sin
   diagnosticar.
 - **`tarea_29.md`** está (o estaba) vacío; si existe el enunciado oficial de la

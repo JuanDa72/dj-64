@@ -1,0 +1,67 @@
+// estres.djl - Muchos actores que se mudan mientras les llegan mensajes.
+// Cada emisor le manda a cada contador los numeros 1..MENSAJES; cada contador
+// cambia de maquina cada 7 mensajes. Nada se debe perder ni repetir: todos
+// los contadores completan su cuenta con la suma exacta. El orden entre un
+// emisor y un contador que se muda si puede cambiar: se cuenta aparte.
+#define CONTADORES 6
+#define EMISORES   4
+#define MENSAJES   40
+
+actor Juez {
+    int informes, recibidos, mudanzas, desorden, malos;
+    recibir informe(int suma, int n, int viajes, int cambiados) {
+        informes = informes + 1;
+        recibidos = recibidos + n;
+        mudanzas = mudanzas + viajes;
+        desorden = desorden + cambiados;
+        if (suma != EMISORES * MENSAJES * (MENSAJES + 1) / 2) { malos = malos + 1; }
+        if (informes == CONTADORES) {
+            print("mensajes ", recibidos, ", sumas malas ", malos, '\n');
+            print("mudanzas ", mudanzas, ", fuera de orden ", desorden, '\n');
+        }
+    }
+}
+
+actor Contador(actor Juez j) {
+    actor Juez juez = j;
+    int suma, n, viajes, cambiados;
+    int ultimo[EMISORES];
+    recibir numero(int emisor, int v) {
+        suma = suma + v;
+        n = n + 1;
+        if (v < ultimo[emisor]) { cambiados = cambiados + 1; }
+        ultimo[emisor] = v;
+        if (n % 7 == 0) { viajes = viajes + 1; migrar(3 - aqui); }
+        if (n == EMISORES * MENSAJES) { enviar(juez, informe, suma, n, viajes, cambiados); }
+    }
+}
+
+actor Emisor(int numero_) {
+    int numero = numero_, v;
+    actor Contador destino[CONTADORES];
+    int conocidos;
+    recibir conocer(actor Contador c) {
+        destino[conocidos] = c;
+        conocidos = conocidos + 1;
+        if (conocidos == CONTADORES) { enviar(yo, seguir); }
+    }
+    recibir seguir() {
+        int i;
+        v = v + 1;
+        for (i = 0; i < CONTADORES; i = i + 1) { enviar(destino[i], numero, numero, v); }
+        if (v < MENSAJES) { enviar(yo, seguir); }
+    }
+}
+
+int main() {
+    actor Juez juez = crear Juez();
+    actor Contador c[CONTADORES];
+    actor Emisor e;
+    int i, k;
+    for (i = 0; i < CONTADORES; i = i + 1) { c[i] = crear Contador(juez) en i % 2 + 1; }
+    for (k = 0; k < EMISORES; k = k + 1) {
+        e = crear Emisor(k) en k % 2 + 1;
+        for (i = 0; i < CONTADORES; i = i + 1) { enviar(e, conocer, c[i]); }
+    }
+    return 0;
+}
