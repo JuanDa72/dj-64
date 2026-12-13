@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sustentación 2 · Taller 1 — SPL del DJ-64</title>
+<style>
+  :root{
+    --rojo:#a51c30; --rojo2:#c9324a; --tinta:#1b1d22; --papel:#f6f4ef;
+    --caja:#ffffff; --borde:#e2ddd3; --code:#282a36; --codeTxt:#f8f8f2;
+    --suave:#6b6f76; --verde:#1f7a4d; --azul:#2b5fa5;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--tinta); background:var(--papel); line-height:1.6; font-size:17px;}
+  header.hero{background:linear-gradient(135deg,var(--rojo),#7a1322); color:#fff;
+    padding:46px 24px 38px; text-align:center;}
+  header.hero h1{margin:0 0 6px; font-size:2.2rem; letter-spacing:.5px}
+  header.hero p{margin:4px 0; opacity:.92}
+  .tag{display:inline-block; background:rgba(255,255,255,.17); border:1px solid rgba(255,255,255,.35);
+       padding:3px 12px; border-radius:999px; font-size:.82rem; margin:8px 4px 0}
+  nav{position:sticky; top:0; z-index:20; background:var(--tinta); display:flex; flex-wrap:wrap;
+    justify-content:center; gap:4px; padding:8px; box-shadow:0 2px 10px rgba(0,0,0,.2);}
+  nav a{color:#e9e6df; text-decoration:none; padding:7px 13px; border-radius:6px; font-size:.88rem}
+  nav a:hover{background:rgba(255,255,255,.12)}
+  nav a .n{color:var(--rojo2); font-weight:700; margin-right:5px}
+  main{max-width:980px; margin:0 auto; padding:10px 20px 70px}
+  section{margin-top:40px}
+  .banda{display:flex; align-items:center; gap:14px; margin:34px 0 8px;
+    border-left:7px solid var(--rojo); padding:10px 0 10px 16px;}
+  .banda .num{font-size:1.5rem; font-weight:800; color:#fff; background:var(--rojo);
+    min-width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:10px;}
+  .banda h2{margin:0; font-size:1.45rem}
+  .banda small{display:block; color:var(--suave); font-weight:400; font-size:.86rem; margin-top:2px}
+  h3{color:var(--rojo); margin:26px 0 8px; font-size:1.16rem}
+  .caja{background:var(--caja); border:1px solid var(--borde); border-radius:12px; padding:18px 22px; margin:14px 0;
+        box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .dato{border-left:4px solid var(--azul); background:#eef3fb}
+  .clave{border-left:4px solid var(--verde); background:#eef7f1}
+  .ojo{border-left:4px solid var(--rojo); background:#fbeef0}
+  .caja h4{margin:0 0 8px; font-size:1rem}
+  ul,ol{margin:8px 0 8px; padding-left:22px} li{margin:5px 0}
+  code{background:#eee7db; padding:1px 6px; border-radius:4px; font-family:"SF Mono",Consolas,monospace; font-size:.87em}
+  pre{background:var(--code); color:var(--codeTxt); padding:16px 18px; border-radius:10px; overflow-x:auto;
+      font-family:"SF Mono",Consolas,monospace; font-size:.82rem; line-height:1.5}
+  pre .c{color:#6272a4} pre .k{color:#ff79c6} pre .r{color:#8be9fd} pre .s{color:#f1fa8c}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:.9rem; background:#fff}
+  th,td{border:1px solid var(--borde); padding:8px 11px; text-align:left; vertical-align:top}
+  th{background:var(--rojo); color:#fff; font-weight:600}
+  tr:nth-child(even) td{background:#faf8f3}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin:14px 0}
+  .card{background:#fff; border:1px solid var(--borde); border-radius:10px; padding:14px 16px}
+  .card .big{font-size:1.8rem; font-weight:800; color:var(--rojo)}
+  .card .lbl{color:var(--suave); font-size:.8rem; text-transform:uppercase; letter-spacing:.5px}
+  /* contrato recibe/retorna */
+  .io{display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--borde); border-radius:10px; overflow:hidden; margin:10px 0}
+  .io>div{padding:12px 16px}
+  .io .in{background:#eef3fb; border-right:1px solid var(--borde)}
+  .io .out{background:#eef7f1}
+  .io .et{font-size:.74rem; text-transform:uppercase; letter-spacing:.6px; font-weight:700; display:block; margin-bottom:4px}
+  .io .in .et{color:var(--azul)} .io .out .et{color:var(--verde)}
+  .flujo{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:14px 0; font-size:.86rem}
+  .flujo .paso{background:#fff; border:2px solid var(--rojo); color:var(--rojo); border-radius:8px; padding:6px 11px; font-weight:600}
+  .flujo .art{background:#eee7db; border:1px dashed var(--suave); color:var(--tinta); border-radius:8px; padding:6px 11px; font-family:monospace; font-size:.8rem}
+  .flujo .fl{color:var(--rojo); font-weight:800}
+  .mod{border-top:4px solid var(--rojo)}
+  .mod .chip{display:inline-block; background:var(--rojo); color:#fff; font-size:.72rem; padding:2px 9px; border-radius:999px; margin-left:8px; vertical-align:middle}
+  .q{font-style:italic; color:var(--suave); border-top:1px dashed var(--borde); margin-top:12px; padding-top:10px}
+  .q b{color:var(--rojo); font-style:normal}
+  footer{text-align:center; color:var(--suave); font-size:.85rem; padding:30px 20px}
+  @media (max-width:620px){.io{grid-template-columns:1fr} .io .in{border-right:none; border-bottom:1px solid var(--borde)}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="tag">Lenguajes de Programación · 2025966</div>
+  <h1>Taller 1 · Sistema de Procesamiento del Lenguaje (SPL)</h1>
+  <p>Fase 1 del SPL del DJ-64 — Material de apoyo para la Sustentación 2</p>
+  <div>
+    <span class="tag">Hunza DJ Systems · Grupo 2</span>
+    <span class="tag">FLEX + C</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#s1"><span class="n">1</span>Lo fundamental</a>
+  <a href="#s2"><span class="n">2</span>Fundamento teórico</a>
+  <a href="#s3"><span class="n">3</span>Los 4 módulos (recibe/retorna)</a>
+  <a href="#s4"><span class="n">4</span>El flujo completo</a>
+  <a href="#s5"><span class="n">?</span>Preguntas</a>
+</nav>
+
+<main>
+
+<!-- ============================ SECCIÓN 1 ============================ -->
+<section id="s1">
+  <div class="banda"><div class="num">1</div>
+    <div><h2>Lo absolutamente fundamental</h2>
+    <small>Qué es el Taller 1, qué entrega y por qué existe</small></div></div>
+
+  <h3>¿Qué es el Taller 1?</h3>
+  <div class="caja">
+    <p>El Taller 1 es la <strong>primera fase del Sistema de Procesamiento del Lenguaje (SPL)</strong> del
+    DJ-64. El SPL es toda la cadena de software que convierte un texto fuente en algo que la máquina
+    DJ-64 puede ejecutar. El Taller 1 construye <strong>cuatro módulos independientes escritos en FLEX</strong>
+    (metalenguaje de análisis léxico) y compilados con C:</p>
+    <div class="grid">
+      <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">Preprocesador</h4>
+        Resuelve <code>#include</code> y <code>#define</code> (nivel texto).</div>
+      <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">Analizador léxico</h4>
+        Parte el programa DJL en tokens y arma tablas de símbolos y constantes.</div>
+      <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">Ensamblador</h4>
+        Traduce ensamblador DJ-64 a módulo objeto <code>.obj</code> reubicable.</div>
+      <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">Enlazador-Cargador</h4>
+        Coloca el <code>.obj</code> en memoria desde una dirección base y genera el <code>.hex</code>.</div>
+    </div>
+  </div>
+
+  <h3>¿Por qué existe? (su papel en el curso)</h3>
+  <div class="caja clave">
+    <p>El Taller 1 construye <strong>la infraestructura sobre la que corre todo lo demás</strong>. Sin él,
+    el lenguaje de alto nivel del Taller 2 no tendría cómo llegar al código máquina del DJ-64, y el
+    proyecto no tendría cómo cargar sus programas.</p>
+  </div>
+  <table>
+    <tr><th>Taller 1 aporta…</th><th>…que el Taller 2 / Proyecto usan para…</th></tr>
+    <tr><td>El <strong>analizador léxico</strong> de DJL</td><td>acoplarlo al analizador sintáctico (YACC/Bison): el léxico entrega los tokens que la gramática consume.</td></tr>
+    <tr><td>El <strong>ensamblador</strong></td><td>traducir el <code>.asm</code> que <em>genera</em> el compilador a código máquina.</td></tr>
+    <tr><td>El <strong>enlazador-cargador</strong></td><td>poner el programa en RAM y ejecutarlo en el emulador.</td></tr>
+    <tr><td>El <strong>preprocesador</strong></td><td>resolver <code>#include</code>/<code>#define</code> antes de compilar, y <strong>unir librerías</strong> en un solo módulo.</td></tr>
+  </table>
+
+  <h3>El objetivo del lenguaje (DJL)</h3>
+  <div class="caja">
+    <p>El SPL se concibe bajo el <strong>paradigma imperativo con Tipos de Datos Abstractos (TDA)</strong>.
+    El lenguaje DJL soporta secuencia, selección (<code>if/else</code>) e iteración (<code>while</code>,
+    <code>do</code>, <code>for</code>), variables, arreglos y matrices, registros (<code>struct</code>),
+    funciones y aritmética en punto flotante IEEE 754 (que el DJ-64 hace por software).</p>
+  </div>
+</section>
+
+<!-- ============================ SECCIÓN 2 ============================ -->
+<section id="s2">
+  <div class="banda"><div class="num">2</div>
+    <div><h2>Fundamento teórico</h2>
+    <small>Qué conceptos de la asignatura encarna cada módulo</small></div></div>
+
+  <h3>Las fases de un procesador de lenguaje</h3>
+  <div class="caja">
+    <p>La teoría clásica (Aho, Lam, Sethi, Ullman) divide la traducción en fases. El Taller 1 implementa
+    las <strong>primeras</strong> de esa cadena; el Taller 2 completa el resto.</p>
+    <div class="flujo">
+      <span class="paso">Preprocesado</span><span class="fl">→</span>
+      <span class="paso">Análisis léxico</span><span class="fl">→</span>
+      <span class="paso" style="opacity:.55">Sintáctico</span><span class="fl">→</span>
+      <span class="paso" style="opacity:.55">Semántico</span><span class="fl">→</span>
+      <span class="paso" style="opacity:.55">Gen. código</span><span class="fl">→</span>
+      <span class="paso">Ensamblado</span><span class="fl">→</span>
+      <span class="paso">Enlace-Carga</span>
+    </div>
+    <p style="font-size:.88rem;color:var(--suave)">En gris, las fases del Taller 2 (YACC/Bison). El léxico
+    es el puente: lo construye el Taller 1 y lo consume el Taller 2.</p>
+  </div>
+
+  <h3>Por qué FLEX y qué es un analizador léxico</h3>
+  <div class="caja dato">
+    <h4>El concepto central: expresiones regulares → autómata finito</h4>
+    <p>Un <strong>analizador léxico</strong> lee un flujo de caracteres y lo agrupa en <strong>tokens</strong>
+    (unidades con significado: una palabra reservada, un número, un operador). La teoría dice que los
+    patrones de los tokens se describen con <strong>expresiones regulares</strong>, y que toda expresión
+    regular equivale a un <strong>autómata finito</strong> que reconoce esas cadenas.</p>
+    <p><strong>FLEX</strong> automatiza justamente eso: uno escribe las expresiones regulares de cada token
+    y FLEX genera el autómata en C que las reconoce. Por eso los cuatro módulos del Taller 1 están en
+    FLEX: todos parten su entrada en piezas reconocibles por patrones.</p>
+  </div>
+
+  <h3>Conceptos teóricos que aparecen, módulo por módulo</h3>
+  <table>
+    <tr><th>Concepto teórico</th><th>Dónde aparece en el Taller 1</th></tr>
+    <tr><td><strong>Expresión regular / definición regular</strong></td><td>Patrones de token en los cuatro <code>.l</code> (identificadores, números, cadenas…).</td></tr>
+    <tr><td><strong>Token, lexema, patrón</strong></td><td>El léxico: un <em>patrón</em> reconoce un <em>lexema</em> y lo clasifica como un <em>token</em> de cierta categoría.</td></tr>
+    <tr><td><strong>Tabla de símbolos</strong></td><td>El léxico registra cada identificador una vez (índice, nombre, usos, líneas).</td></tr>
+    <tr><td><strong>Tabla de constantes / literales</strong></td><td>El léxico registra cada literal distinto (entero, real, carácter, cadena) con su valor en 64 bits.</td></tr>
+    <tr><td><strong>Ensamblador de dos pasadas</strong></td><td>1ª pasada asigna direcciones a etiquetas; 2ª pasada resuelve y codifica.</td></tr>
+    <tr><td><strong>Código reubicable y dirección base (LAD)</strong></td><td>El cargador suma la dirección base a las palabras marcadas <code>R</code>.</td></tr>
+    <tr><td><strong>Resolución de símbolos / enlace</strong></td><td>El enlazador une módulos con tablas de símbolos importados/exportados (capacidad opcional).</td></tr>
+  </table>
+</section>
+
+<!-- ============================ SECCIÓN 3 ============================ -->
+<section id="s3">
+  <div class="banda"><div class="num">3</div>
+    <div><h2>Nuestra implementación: los 4 módulos</h2>
+    <small>Para cada uno: qué RECIBE, qué RETORNA y cómo lo hace</small></div></div>
+  <p>Cada módulo es un programa FLEX+C independiente. Esta es su interfaz exacta, tal como está en los
+  archivos <code>.l</code> del repositorio.</p>
+
+  <!-- MÓDULO 1 -->
+  <div class="caja mod">
+    <h3 style="margin-top:4px">Módulo 1 · Preprocesador <span class="chip">preprocesador.l</span></h3>
+    <div class="io">
+      <div class="in"><span class="et">▶ Recibe</span>
+        Un archivo fuente <code>.asm</code> o <code>.djl</code> (texto plano), más carpetas de búsqueda
+        opcionales con <code>-I</code>.</div>
+      <div class="out"><span class="et">◀ Retorna</span>
+        El mismo texto con las macros resueltas: <code>.pp.asm</code> / <code>.pp.djl</code>. Código de
+        salida 0 si todo bien, ≠0 si hubo error.</div>
+    </div>
+    <h4>Qué hace</h4>
+    <ul>
+      <li><strong><code>#include "archivo"</code>:</strong> lo reemplaza por el contenido del archivo (con
+        inclusiones anidadas, usando una pila de buffers de FLEX). La ruta es <strong>relativa al archivo
+        que incluye</strong>.</li>
+      <li><strong><code>#define NOMBRE valor</code>:</strong> desde esa línea sustituye cada aparición de
+        <code>NOMBRE</code> por <code>valor</code>. El valor se expande al definirlo (permite
+        <code>#define DOBLE (N*2)</code>). No sustituye dentro de cadenas <code>"…"</code> ni comentarios <code>//</code>.</li>
+      <li><strong>Guarda de inclusión:</strong> cada archivo se copia <strong>una sola vez</strong> por
+        ejecución (lista persistente de rutas reales). Clave para unir un programa con sus librerías sin
+        duplicar rutinas ni etiquetas.</li>
+      <li><strong>Errores que detecta:</strong> archivo inexistente, inclusión circular, profundidad &gt;16, directiva desconocida.</li>
+    </ul>
+    <p style="font-size:.86rem;color:var(--suave)">Conserva la numeración de líneas (emite un <code>\n</code>
+    por cada directiva) para que los errores de fases posteriores apunten a la línea correcta.</p>
+  </div>
+
+  <!-- MÓDULO 2 -->
+  <div class="caja mod">
+    <h3 style="margin-top:4px">Módulo 2 · Analizador léxico de DJL <span class="chip">lexico.l</span></h3>
+    <div class="io">
+      <div class="in"><span class="et">▶ Recibe</span>
+        El programa DJL <strong>ya preprocesado</strong> (<code>.pp.djl</code>).</div>
+      <div class="out"><span class="et">◀ Retorna</span>
+        La secuencia de <strong>tokens</strong> (categoría + código), la <strong>tabla de símbolos</strong>,
+        la <strong>tabla de constantes</strong> y un resumen de conteos. En el Taller 2, además, devuelve
+        tokens a Bison vía <code>yylval</code> (compilado con <code>-DCOMPILADOR</code>).</div>
+    </div>
+    <h4>Las 11 categorías léxicas (centenas)</h4>
+    <table>
+      <tr><th>Código</th><th>Categoría</th><th>Código</th><th>Categoría</th></tr>
+      <tr><td>100</td><td>Palabra reservada (101–127)</td><td>700</td><td>Operador aritmético (701–705)</td></tr>
+      <tr><td>200</td><td>Identificador</td><td>800</td><td>Operador relacional (801–806)</td></tr>
+      <tr><td>300</td><td>Constante entera</td><td>900</td><td>Operador lógico (901–903)</td></tr>
+      <tr><td>400</td><td>Constante real</td><td>1000</td><td>Asignación (1001)</td></tr>
+      <tr><td>500</td><td>Constante carácter</td><td>1100</td><td>Delimitador (1101–1109)</td></tr>
+      <tr><td>600</td><td>Constante cadena</td><td>0</td><td>Error léxico</td></tr>
+    </table>
+    <h4>Las dos tablas (corrección principal del Taller 1)</h4>
+    <div class="grid">
+      <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">Tabla de símbolos</h4>
+        Solo identificadores, sin repetir. Campos: <code>índice</code>, <code>nombre</code>,
+        <code>categoría</code>, <code>longitud</code>, <code>usos</code>, <code>líneas</code>.
+        <code>tipo</code>, <code>ámbito</code> y <code>dirección</code> quedan <strong>reservados</strong>
+        (los llenan las fases del Taller 2).</div>
+      <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">Tabla de constantes</h4>
+        Literales (entero/real/carácter/cadena), una entrada por valor distinto. Campos: <code>índice</code>,
+        <code>tipo</code>, <code>lexema</code>, <code>palabra</code> (valor en 64 bits: complemento a 2,
+        IEEE 754 o código del carácter), <code>palabras</code>, <code>usos</code>, <code>líneas</code>.</div>
+    </div>
+    <p style="font-size:.86rem;color:var(--suave)">Cada token referencia su entrada por índice
+    (<code>S3</code> para símbolos, <code>C1</code> para constantes), para que las fases siguientes lleguen
+    a la tabla desde el token.</p>
+  </div>
+
+  <!-- MÓDULO 3 -->
+  <div class="caja mod">
+    <h3 style="margin-top:4px">Módulo 3 · Ensamblador <span class="chip">ensamblador.l</span></h3>
+    <div class="io">
+      <div class="in"><span class="et">▶ Recibe</span>
+        Un programa en ensamblador del DJ-64 ya preprocesado (<code>.pp.asm</code>): mnemónicos en
+        CamelCase en español, etiquetas, <code>.equ</code>, <code>.datos</code>.</div>
+      <div class="out"><span class="et">◀ Retorna</span>
+        Un <strong>módulo objeto reubicable <code>.obj</code></strong> con secciones <code>H/D/C/R/E</code>
+        (palabras de 64 bits en hex, direcciones relativas).</div>
+    </div>
+    <h4>Cómo lo hace: dos pasadas</h4>
+    <ol>
+      <li><strong>1ª pasada:</strong> parte cada línea en tokens, guarda instrucciones y datos, y asigna una
+        <strong>dirección a cada etiqueta</strong>.</li>
+      <li><strong>2ª pasada:</strong> codifica cada instrucción en su palabra de 64 bits, <strong>resolviendo
+        las etiquetas</strong> con la tabla de símbolos.</li>
+    </ol>
+    <h4>El módulo objeto <code>.obj</code> (formato contiguo H/D/C/R/E)</h4>
+    <pre><span class="c">H nombre n_cod n_dat</span>   <span class="c">encabezado: nº palabras de código y de datos</span>
+<span class="r">D</span>                      <span class="c">inicio de la sección de datos</span>
+  <span class="s">dir palabra</span>          <span class="c">palabra fija</span>
+<span class="r">R</span> <span class="s">dir palabra</span>        <span class="c">palabra reubicable (el cargador le suma LAD)</span>
+<span class="r">C</span>                      <span class="c">inicio de la sección de código</span>
+  <span class="s">dir palabra</span>          <span class="c">instrucción</span>
+<span class="r">E</span> entrada              <span class="c">punto de entrada relativo + fin del módulo</span></pre>
+    <div class="caja dato" style="margin:10px 0 0">
+      <strong>Decisión de diseño clave:</strong> se abandonó el formato antiguo <code>H/T/M/E</code> (que
+      dejaba un salto fijo a <code>0x1000</code> entre código y datos y una tabla de reubicación <code>M</code>
+      al final). El formato nuevo pone <strong>datos contiguos tras el código</strong> y marca cada palabra
+      reubicable <strong>en línea con <code>R</code></strong>, para reubicar en una sola pasada.
+    </div>
+  </div>
+
+  <!-- MÓDULO 4 -->
+  <div class="caja mod">
+    <h3 style="margin-top:4px">Módulo 4 · Enlazador-Cargador <span class="chip">enlazador.l</span></h3>
+    <div class="io">
+      <div class="in"><span class="et">▶ Recibe</span>
+        Uno o varios <code>.obj</code> y una <strong>dirección base de carga (LAD)</strong> de 32 bits
+        (opción <code>-l</code>). La opción <code>-x</code> activa el modo cargador.</div>
+      <div class="out"><span class="et">◀ Retorna</span>
+        La <strong>imagen <code>.hex</code></strong> con direcciones absolutas, lista para el emulador; fija
+        el punto de entrada <code>CP = LAD + entrada</code>.</div>
+    </div>
+    <h4>Dos funciones separadas</h4>
+    <ul>
+      <li><strong>Cargador (flujo principal):</strong> aplica la LAD, reubica en una pasada las palabras
+        marcadas <code>R</code> sumando LAD a sus 32 bits bajos
+        (<code>nuevo = (actual &amp; ~MASCARA_DIR) | ((actual + LAD) &amp; MASCARA_DIR)</code>), y escribe el <code>.hex</code>.</li>
+      <li><strong>Enlazador de varios módulos (opcional):</strong> une varios <code>.obj</code> resolviendo
+        referencias entre ellos con tablas de símbolos. <em>Fuera del flujo principal</em> (ver nota abajo).</li>
+    </ul>
+    <div class="caja ojo" style="margin:10px 0 0">
+      <strong>Decisión de diseño clave (correcciones Taller 1):</strong> el modelo elegido es
+      <strong>unir todos los <code>.asm</code> antes de ensamblar</strong>, para producir <strong>un único
+      <code>.obj</code> autocontenido, sin registros <code>;G</code> (global) ni <code>;X</code> (externo)</strong>.
+      Por eso, en el flujo normal el enlazador <strong>solo actúa como cargador</strong>; el enlace por
+      módulos separados queda como capacidad opcional, probada aparte.
+    </div>
+  </div>
+</section>
+
+<!-- ============================ SECCIÓN 4 ============================ -->
+<section id="s4">
+  <div class="banda"><div class="num">4</div>
+    <div><h2>El flujo completo (orquestador <code>spl.sh</code>)</h2>
+    <small>Cómo encajan los cuatro módulos, con los artefactos que pasan entre ellos</small></div></div>
+
+  <h3>Camino de un programa en ensamblador (<code>.asm</code>)</h3>
+  <div class="flujo">
+    <span class="art">programa.asm</span><span class="fl">→</span>
+    <span class="paso">Preprocesador</span><span class="fl">→</span>
+    <span class="art">programa.pp.asm</span><span class="fl">→</span>
+    <span class="paso">Unión</span><span class="fl">→</span>
+    <span class="paso">Ensamblador</span><span class="fl">→</span>
+    <span class="art">programa.obj</span><span class="fl">→</span>
+    <span class="paso">Cargador (+LAD)</span><span class="fl">→</span>
+    <span class="art">programa.hex</span><span class="fl">→</span>
+    <span class="paso">DJ-64</span>
+  </div>
+  <div class="caja">
+    <p>El paso de <strong>Unión</strong> es parte de la decisión de diseño: <code>spl.sh</code> deja vacías
+    las líneas <code>.global</code>/<code>.externo</code> antes de ensamblar, porque con todas las librerías
+    ya en el mismo texto el ensamblador ve todas las etiquetas y las resuelve solo. Resultado: un
+    <code>.obj</code> sin <code>;G</code>/<code>;X</code> (y <code>spl.sh</code> lo verifica).</p>
+    <p style="font-size:.88rem;color:var(--suave)">Uso: <code>./spl.sh [-l LAD] [-o carpeta] [-e] programa.asm</code>.
+    Con <code>-e</code> ejecuta en el emulador.</p>
+  </div>
+
+  <h3>Camino de un programa de alto nivel (<code>.djl</code>, Taller 2)</h3>
+  <div class="flujo">
+    <span class="art">programa.djl</span><span class="fl">→</span>
+    <span class="paso">Preprocesador</span><span class="fl">→</span>
+    <span class="art">.pp.djl</span><span class="fl">→</span>
+    <span class="paso" style="border-color:var(--azul);color:var(--azul)">Compilador (Taller 2)</span><span class="fl">→</span>
+    <span class="art">programa.asm</span><span class="fl">→</span>
+    <span class="paso">…mismo camino de arriba…</span>
+  </div>
+  <div class="caja clave">
+    <p>Aquí se ve <strong>por qué el Taller 1 es la base del Taller 2</strong>: el compilador solo produce
+    <code>.asm</code>; de ahí en adelante reutiliza <strong>exactamente</strong> el preprocesador,
+    ensamblador y cargador del Taller 1. El <code>.asm</code> generado incluye <code>djl.asm</code>, que
+    trae la FPU por software.</p>
+  </div>
+</section>
+
+<!-- ============================ SECCIÓN 5 ============================ -->
+<section id="s5">
+  <div class="banda"><div class="num">?</div>
+    <div><h2>Preguntas probables del jurado</h2>
+    <small>Para practicar la defensa</small></div></div>
+  <div class="caja">
+    <div class="q"><b>¿Qué recibe y qué retorna el preprocesador?</b> Recibe un <code>.asm</code>/<code>.djl</code>
+      con directivas; retorna el mismo texto con <code>#include</code> y <code>#define</code> resueltos, cada archivo copiado una vez.</div>
+    <div class="q"><b>¿Por qué el léxico tiene dos tablas separadas?</b> La de símbolos guarda
+      identificadores; la de constantes guarda literales. Son conceptos distintos: un identificador nombra
+      algo, un literal es un valor. Fue la corrección principal del léxico en el Taller 1.</div>
+    <div class="q"><b>¿Por qué el ensamblador es de dos pasadas?</b> Porque una etiqueta puede usarse antes
+      de definirse (salto hacia adelante). La 1ª pasada fija todas las direcciones; la 2ª ya puede resolver cualquier referencia.</div>
+    <div class="q"><b>¿Qué significa que el <code>.obj</code> sea reubicable?</b> Las palabras que dependen de
+      la posición llevan <code>R</code>; el cargador les suma la LAD. Así el mismo <code>.obj</code> corre en cualquier dirección.</div>
+    <div class="q"><b>¿Por qué quitaron <code>;G</code>/<code>;X</code> del flujo normal?</b> Porque se eligió
+      unir los <code>.asm</code> antes de ensamblar y producir un <code>.obj</code> autocontenido. El enlace
+      por módulos separados sigue existiendo como capacidad opcional.</div>
+    <div class="q"><b>¿Dónde se conecta el Taller 1 con el Taller 2?</b> El léxico se acopla a la gramática
+      YACC/Bison, y el <code>.asm</code> que genera el compilador entra al mismo preprocesador→ensamblador→cargador.</div>
+    <div class="q"><b>¿Por qué FLEX y no escribir el analizador a mano?</b> FLEX convierte expresiones
+      regulares en el autómata finito que las reconoce, automáticamente; es la herramienta estándar para la fase léxica.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Material de apoyo · Sustentación 2 · Taller 1 (SPL del DJ-64) — Hunza DJ Systems<br>
+  Basado en <code>spl/preprocesador.l</code>, <code>lexico.l</code>, <code>ensamblador.l</code>,
+  <code>enlazador.l</code>, <code>spl.sh</code> y las correcciones del Taller 1.
+</footer>
+
+</body>
+</html>

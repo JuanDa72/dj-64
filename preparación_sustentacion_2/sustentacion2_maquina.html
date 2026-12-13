@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sustentación 2 · El computador DJ-64</title>
+<style>
+  :root{
+    --rojo:#a51c30; --rojo2:#c9324a; --tinta:#1b1d22; --papel:#f6f4ef;
+    --caja:#ffffff; --borde:#e2ddd3; --code:#282a36; --codeTxt:#f8f8f2;
+    --suave:#6b6f76; --verde:#1f7a4d; --azul:#2b5fa5;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--tinta); background:var(--papel); line-height:1.6; font-size:17px;
+  }
+  header.hero{
+    background:linear-gradient(135deg,var(--rojo),#7a1322); color:#fff;
+    padding:46px 24px 38px; text-align:center;
+  }
+  header.hero h1{margin:0 0 6px; font-size:2.3rem; letter-spacing:.5px}
+  header.hero p{margin:4px 0; opacity:.92}
+  .tag{display:inline-block; background:rgba(255,255,255,.17); border:1px solid rgba(255,255,255,.35);
+       padding:3px 12px; border-radius:999px; font-size:.82rem; margin:8px 4px 0}
+  nav{
+    position:sticky; top:0; z-index:20; background:var(--tinta); display:flex; flex-wrap:wrap;
+    justify-content:center; gap:4px; padding:8px; box-shadow:0 2px 10px rgba(0,0,0,.2);
+  }
+  nav a{color:#e9e6df; text-decoration:none; padding:7px 14px; border-radius:6px; font-size:.9rem}
+  nav a:hover{background:rgba(255,255,255,.12)}
+  nav a .n{color:var(--rojo2); font-weight:700; margin-right:5px}
+  main{max-width:960px; margin:0 auto; padding:10px 20px 70px}
+  section{margin-top:40px}
+  .banda{
+    display:flex; align-items:center; gap:14px; margin:34px 0 8px;
+    border-left:7px solid var(--rojo); padding:10px 0 10px 16px;
+  }
+  .banda .num{
+    font-size:1.5rem; font-weight:800; color:#fff; background:var(--rojo);
+    min-width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:10px;
+  }
+  .banda h2{margin:0; font-size:1.5rem}
+  .banda small{display:block; color:var(--suave); font-weight:400; font-size:.86rem; margin-top:2px}
+  h3{color:var(--rojo); margin:26px 0 8px; font-size:1.18rem}
+  .caja{background:var(--caja); border:1px solid var(--borde); border-radius:12px; padding:18px 22px; margin:14px 0;
+        box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .dato{border-left:4px solid var(--azul); background:#eef3fb}
+  .clave{border-left:4px solid var(--verde); background:#eef7f1}
+  .ojo{border-left:4px solid var(--rojo); background:#fbeef0}
+  .caja h4{margin:0 0 8px; font-size:1rem}
+  ul,ol{margin:8px 0 8px; padding-left:22px}
+  li{margin:5px 0}
+  code{background:#eee7db; padding:1px 6px; border-radius:4px; font-family:"SF Mono",Consolas,monospace; font-size:.88em}
+  pre{background:var(--code); color:var(--codeTxt); padding:16px 18px; border-radius:10px; overflow-x:auto;
+      font-family:"SF Mono",Consolas,monospace; font-size:.85rem; line-height:1.5}
+  pre .c{color:#6272a4}
+  pre .k{color:#ff79c6}
+  pre .r{color:#8be9fd}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:.92rem; background:#fff}
+  th,td{border:1px solid var(--borde); padding:8px 11px; text-align:left; vertical-align:top}
+  th{background:var(--rojo); color:#fff; font-weight:600}
+  tr:nth-child(even) td{background:#faf8f3}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin:14px 0}
+  .card{background:#fff; border:1px solid var(--borde); border-radius:10px; padding:14px 16px}
+  .card .big{font-size:1.9rem; font-weight:800; color:var(--rojo)}
+  .card .lbl{color:var(--suave); font-size:.82rem; text-transform:uppercase; letter-spacing:.5px}
+  .flujo{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:14px 0; font-size:.9rem}
+  .flujo .paso{background:#fff; border:2px solid var(--rojo); color:var(--rojo); border-radius:8px; padding:7px 12px; font-weight:600}
+  .flujo .fl{color:var(--rojo); font-weight:800}
+  .pill{display:inline-block; background:#eee7db; border-radius:6px; padding:2px 9px; font-size:.82rem; margin:2px}
+  .q{font-style:italic; color:var(--suave); border-top:1px dashed var(--borde); margin-top:12px; padding-top:10px}
+  .q b{color:var(--rojo); font-style:normal}
+  footer{text-align:center; color:var(--suave); font-size:.85rem; padding:30px 20px}
+  @media (max-width:560px){header.hero h1{font-size:1.7rem} .banda h2{font-size:1.2rem}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="tag">Lenguajes de Programación · 2025966</div>
+  <h1>Computador DJ-64</h1>
+  <p>Material de apoyo para la Sustentación 2 — Conceptos de nuestra máquina</p>
+  <div>
+    <span class="tag">Hunza DJ Systems · Grupo 2</span>
+    <span class="tag">Universidad Nacional de Colombia</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#s1"><span class="n">1</span>Lo fundamental</a>
+  <a href="#s2"><span class="n">2</span>Fundamento teórico</a>
+  <a href="#s3"><span class="n">3</span>Nuestra implementación</a>
+</nav>
+
+<main>
+
+<!-- ============================ SECCIÓN 1 ============================ -->
+<section id="s1">
+  <div class="banda">
+    <div class="num">1</div>
+    <div><h2>Lo absolutamente fundamental</h2>
+    <small>Qué es, cómo se llama, por qué existe y cuál es su arquitectura</small></div>
+  </div>
+
+  <h3>¿Qué es y cómo se llama?</h3>
+  <div class="caja">
+    <p><strong>DJ-64</strong> es un <strong>computador emulado de 64 bits</strong>, diseñado por nuestro
+    grupo (Hunza DJ Systems) en la <strong>Tarea 9</strong> e implementado en software en la
+    <strong>Tarea 10</strong>. No es un programa cualquiera: es un modelo completo de un computador
+    (procesador, memoria, buses y periféricos) que ejecuta su propio código máquina.</p>
+    <p>Está escrito en <strong>Python</strong> usando solo la biblioteca estándar (incluye una
+    interfaz gráfica en <code>tkinter</code>), por lo que corre sin instalar dependencias externas.</p>
+  </div>
+
+  <h3>¿Por qué fue necesario crearla? El hilo conductor del curso</h3>
+  <div class="caja clave">
+    <h4>Una sola máquina sostiene TODO el curso</h4>
+    <p>La máquina no es un ejercicio aislado: es la base física sobre la que se construye cada entrega
+    posterior. Todo lo que diseñamos después tiene que terminar ejecutándose aquí.</p>
+  </div>
+  <table>
+    <tr><th>Entrega</th><th>Qué se construyó</th><th>Por qué necesita la máquina</th></tr>
+    <tr><td><strong>Tareas 9–10</strong></td><td>Diseño e implementación del DJ-64</td>
+      <td>Es el punto de partida: define la ISA, los registros y la memoria que todo lo demás debe respetar.</td></tr>
+    <tr><td><strong>Taller 1</strong></td><td>SPL en FLEX/C: preprocesador, ensamblador, enlazador-cargador y léxico</td>
+      <td>El ensamblador traduce <code>.asm</code> al <strong>código máquina del DJ-64</strong>; el cargador lo coloca en <strong>su memoria</strong> para ejecutarlo.</td></tr>
+    <tr><td><strong>Taller 2</strong></td><td>Compilador DJL (FLEX + Bison/YACC + C)</td>
+      <td>Traduce un lenguaje de alto nivel a <strong>ensamblador del DJ-64</strong>; sin la máquina no habría destino para el código generado.</td></tr>
+    <tr><td><strong>Proyecto</strong></td><td>Modelo de actores distribuido y móvil</td>
+      <td>Se ejecuta sobre <strong>dos instancias del DJ-64</strong> comunicadas por sus puertos de red; reutiliza su ISA, su pila y su memoria sin cambiarlas.</td></tr>
+  </table>
+  <div class="caja ojo">
+    <p><strong>Idea para defender en la sustentación:</strong> el compilador y el proyecto no inventan
+    un computador nuevo cada vez. Son <strong>capas de software que apuntan siempre al mismo blanco</strong>:
+    el código máquina del DJ-64. Por eso la máquina tenía que existir primero y mantenerse estable.</p>
+  </div>
+
+  <h3>¿Cuál es su arquitectura? (en una tabla)</h3>
+  <div class="grid">
+    <div class="card"><div class="big">64</div><div class="lbl">bits por palabra</div></div>
+    <div class="card"><div class="big">8</div><div class="lbl">registros (R0–R7)</div></div>
+    <div class="card"><div class="big">41</div><div class="lbl">instrucciones</div></div>
+    <div class="card"><div class="big">5</div><div class="lbl">formatos (F1–F5)</div></div>
+    <div class="card"><div class="big">32</div><div class="lbl">bits de dirección (bus)</div></div>
+    <div class="card"><div class="big">3</div><div class="lbl">banderas: Z · N · P</div></div>
+  </div>
+  <table>
+    <tr><th>Componente</th><th>Detalle en el DJ-64</th></tr>
+    <tr><td>Registros generales</td><td>8 registros de 64 bits (<code>R0</code>–<code>R7</code>). <strong>R7 es el puntero de pila (SP)</strong>, arranca en <code>0xF000</code> y la pila crece hacia direcciones menores.</td></tr>
+    <tr><td>Registros de control</td><td><strong>CP</strong> (contador de programa) e <strong>IC</strong> (registro de instrucción), ambos de 32 bits.</td></tr>
+    <tr><td>Banderas (ALU)</td><td><strong>Z</strong> (cero), <strong>N</strong> (negativo), <strong>P</strong> (positivo). Las fija la ALU; <code>Copiar</code>, <code>Cargar</code>, <code>Almacenar</code>, <code>Lea</code>, <code>Push</code>, <code>Pop</code> y los saltos <em>no</em> las tocan.</td></tr>
+    <tr><td>Memoria</td><td>Direccionada por palabras, jerarquía <em>registros → caché → RAM → disco</em>. Espacio de 2³² palabras.</td></tr>
+    <tr><td>Punto flotante</td><td>IEEE 754 de doble precisión <strong>por software</strong> (<code>fpu.asm</code>). La máquina <em>no</em> tiene FPU en hardware.</td></tr>
+    <tr><td>Entrada/Salida</td><td>Mapeada en memoria (MMIO): teclado, pantalla, disco y red en <code>0xFFFF0000</code>–<code>0xFFFF0034</code>.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ SECCIÓN 2 ============================ -->
+<section id="s2">
+  <div class="banda">
+    <div class="num">2</div>
+    <div><h2>Fundamento teórico</h2>
+    <small>Qué conceptos de la asignatura encarna la máquina y por qué</small></div>
+  </div>
+
+  <h3>Arquitectura de Von Neumann</h3>
+  <div class="caja">
+    <p>El DJ-64 sigue el modelo de <strong>Von Neumann</strong>: <strong>código y datos conviven en la
+    misma memoria</strong> y se accede a ambos por el mismo bus. El procesador no distingue de antemano
+    qué celda es instrucción y cuál es dato; lo decide según lo que el CP esté apuntando.</p>
+    <h4>El ciclo de instrucción (las 4 fases clásicas)</h4>
+    <div class="flujo">
+      <span class="paso">1 · Búsqueda</span><span class="fl">→</span>
+      <span class="paso">2 · Decodificación</span><span class="fl">→</span>
+      <span class="paso">3 · Ejecución</span><span class="fl">→</span>
+      <span class="paso">4 · Actualizar CP</span>
+    </div>
+    <ol>
+      <li><strong>Búsqueda:</strong> se lee la palabra apuntada por el CP y se carga en el IC.</li>
+      <li><strong>Decodificación:</strong> se identifica el formato (F1–F5) y el código de operación.</li>
+      <li><strong>Ejecución:</strong> accesos a registros, memoria y/o ALU según el formato.</li>
+      <li><strong>Actualización del CP:</strong> +1 normalmente; en saltos, llamadas y retornos se carga la dirección destino.</li>
+    </ol>
+    <p>Esto es exactamente lo que hace el método <code>paso()</code> de la CPU: la teoría de Von Neumann
+    traducida línea por línea a código.</p>
+  </div>
+
+  <h3>¿Por qué hay un ensamblador y un lenguaje máquina?</h3>
+  <div class="caja">
+    <p>El procesador solo entiende <strong>palabras de 64 bits</strong> (código máquina): un número donde
+    cada grupo de bits significa algo. Para un humano, escribir programas así es inviable.</p>
+    <p>El <strong>ensamblador</strong> es la primera capa de abstracción: da un <strong>nombre legible</strong>
+    (mnemónico) a cada instrucción. Es una correspondencia prácticamente <strong>uno a uno</strong> con el
+    código máquina, así que el programador controla la máquina al detalle pero sin manejar bits.</p>
+    <table>
+      <tr><th>Nivel</th><th>Ejemplo</th><th>Quién lo lee</th></tr>
+      <tr><td>Alto nivel (DJL)</td><td><code>x = a + b;</code></td><td>Compilador (Taller 2)</td></tr>
+      <tr><td>Ensamblador</td><td><code>Sumar R0, R1</code></td><td>Ensamblador (Taller 1)</td></tr>
+      <tr><td>Código máquina</td><td><code>0x80000000...09</code> (64 bits)</td><td>La CPU del DJ-64</td></tr>
+    </table>
+    <p>Esta cadena es la razón de ser del curso: cada taller añade una capa que <strong>baja</strong> hasta
+    el código máquina del DJ-64.</p>
+  </div>
+
+  <h3>Conceptos de arquitectura que la máquina pone en práctica</h3>
+  <div class="grid">
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">ISA (repertorio)</h4>
+      Conjunto fijo de 41 instrucciones en 5 formatos: es el "contrato" entre el hardware y el software.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">Palabra de ancho fijo</h4>
+      Toda instrucción mide 64 bits exactos; simplifica la búsqueda y la decodificación.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">Pila y subrutinas</h4>
+      <code>Push</code>/<code>Pop</code>/<code>Llamar</code>/<code>Ret</code> sobre R7 permiten funciones y recursión.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">Jerarquía de memoria</h4>
+      Caché entre CPU y RAM: el concepto de localidad y aciertos/fallos, medible en la máquina.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">E/S mapeada en memoria</h4>
+      No hay instrucciones especiales de E/S: los periféricos son direcciones. Menos opcodes, más simple.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 6px">Código reubicable</h4>
+      El cargador suma la dirección base (LAD) a las palabras marcadas <code>R</code>: el programa corre en cualquier posición.</div>
+  </div>
+  <div class="caja ojo">
+    <p><strong>Decisión de diseño defendible:</strong> el punto flotante se hizo <strong>por software</strong>
+    (en <code>fpu.asm</code>, IEEE 754 de doble precisión) en vez de añadir hardware. Demuestra que con una
+    ISA entera mínima se puede construir aritmética real completa — un argumento de poder expresivo.</p>
+  </div>
+</section>
+
+<!-- ============================ SECCIÓN 3 ============================ -->
+<section id="s3">
+  <div class="banda">
+    <div class="num">3</div>
+    <div><h2>Cómo funciona nuestra implementación</h2>
+    <small>Los detalles concretos del código que escribimos</small></div>
+  </div>
+
+  <h3>El procesador (<code>cpu.py</code>)</h3>
+  <div class="caja">
+    <p>La CPU guarda el banco <code>R[0..7]</code>, el <code>CP</code>, el <code>IC</code> y el diccionario de
+    banderas. Su núcleo es <code>paso()</code>, que ejecuta <strong>una</strong> instrucción siguiendo las 4 fases,
+    y <code>correr()</code>, que repite hasta encontrar <code>Parar</code>.</p>
+    <ul>
+      <li><strong>ALU con signo:</strong> las operaciones aritméticas interpretan los 64 bits como entero con
+        signo (complemento a dos) y luego fijan Z/N/P según el resultado.</li>
+      <li><strong>Comparación:</strong> <code>Comparar</code> y <code>CmpInm</code> comparan con signo y activan
+        Z si son iguales, N si el primero es menor, P si es mayor.</li>
+      <li><strong>Pila en R7:</strong> <code>_apilar</code> decrementa R7 y escribe; <code>_desapilar</code> lee e incrementa.</li>
+      <li><strong>Protecciones:</strong> división por cero e instrucción inválida <strong>detienen</strong> la máquina con un mensaje, no la cuelgan.</li>
+      <li><strong>Interrupciones:</strong> <code>generar_interrupcion</code> guarda banderas y CP en la pila y salta a una rutina que termina con <code>IRet</code>.</li>
+    </ul>
+  </div>
+
+  <h3>La ISA en bits (<code>isa.py</code>)</h3>
+  <div class="caja dato">
+    <h4>Cómo se reparten los 64 bits</h4>
+    <p>Los <strong>3 bits más altos</strong> son el <strong>selector de formato</strong>; justo después va el
+    <strong>índice</strong> de la instrucción dentro de su formato (su longitud se calcula según cuántas
+    instrucciones tiene ese formato). El resto son los operandos.</p>
+  </div>
+  <table>
+    <tr><th>Formato</th><th>Selector</th><th>Operandos</th><th>Para qué</th><th>N.º instr.</th></tr>
+    <tr><td><strong>F1</strong></td><td><code>000</code></td><td>ninguno</td><td>Control: <code>Parar</code>, <code>Nop</code>, <code>Ret</code>, <code>IRet</code></td><td>4</td></tr>
+    <tr><td><strong>F2</strong></td><td><code>001</code></td><td>R (3b) + M (32b)</td><td>Registro ↔ memoria: <code>Cargar</code>, <code>Almacenar</code>, <code>Lea</code></td><td>3</td></tr>
+    <tr><td><strong>F3</strong></td><td><code>010</code></td><td>R (3b) + V (32b)</td><td>Registro + inmediato: <code>CargarValor</code>, <code>SumarInm</code>…</td><td>7</td></tr>
+    <tr><td><strong>F4</strong></td><td><code>011</code></td><td>M (32b)</td><td>Saltos y llamadas: <code>Saltar</code>, <code>SaltarSiCero</code>, <code>Llamar</code>…</td><td>10</td></tr>
+    <tr><td><strong>F5</strong></td><td><code>100</code></td><td>R (3b) + R' (3b)</td><td>ALU entre registros: <code>Sumar</code>, <code>Mult</code>, <code>Push</code>, <code>Neg</code>…</td><td>17</td></tr>
+  </table>
+  <p style="font-size:.9rem;color:var(--suave)">La codificación y decodificación son simétricas:
+  <code>codificar()</code> arma la palabra y <code>decodificar()</code> la desarma, validando que los
+  <em>bits reservados estén en cero</em> (si no, la instrucción es inválida).</p>
+
+  <h3>La jerarquía de memoria (<code>memoria.py</code>)</h3>
+  <div class="caja">
+    <ul>
+      <li><strong>RAM dispersa:</strong> un diccionario; una celda nunca escrita vale 0. Así se simula un
+        espacio de 2³² palabras sin reservarlo todo.</li>
+      <li><strong>Caché de correspondencia directa</strong> con política <em>write-through</em>
+        (16 líneas × 4 palabras por defecto). Cuenta aciertos y fallos de lectura/escritura.</li>
+      <li><strong>Dos vías de acceso:</strong> por el <em>bus</em> (lo que hace la CPU, pasa por caché y
+        periféricos) y <em>directa</em> (lo que usa el cargador para poner código en RAM, manteniendo la caché coherente).</li>
+      <li><strong>MMIO:</strong> si la dirección está mapeada a un periférico, el acceso va al dispositivo
+        en vez de a la caché/RAM.</li>
+    </ul>
+  </div>
+
+  <h3>Entrada/salida: periféricos mapeados (<code>perifericos.py</code>)</h3>
+  <table>
+    <tr><th>Dirección</th><th>Periférico</th><th>Función</th></tr>
+    <tr><td><code>0xFFFF0000/01</code></td><td>Teclado</td><td>dato leído / hay datos esperando</td></tr>
+    <tr><td><code>0xFFFF0010/11</code></td><td>Pantalla</td><td>carácter / número con salto de línea</td></tr>
+    <tr><td><code>0xFFFF0020/21</code></td><td>Disco</td><td>posición / dato (avanza el puntero)</td></tr>
+    <tr><td><code>0xFFFF0030–34</code></td><td>Red (NIC)</td><td>enviar / recibir / estado / nodo / espera — <em>añadidos para el proyecto de actores</em></td></tr>
+  </table>
+
+  <h3>El camino de un programa (del texto a la ejecución)</h3>
+  <div class="flujo">
+    <span class="paso">.asm / .djl</span><span class="fl">→</span>
+    <span class="paso">Ensamblador / Compilador</span><span class="fl">→</span>
+    <span class="paso">.obj reubicable</span><span class="fl">→</span>
+    <span class="paso">Cargador (+LAD)</span><span class="fl">→</span>
+    <span class="paso">RAM del DJ-64</span><span class="fl">→</span>
+    <span class="paso">CPU ejecuta</span>
+  </div>
+  <div class="caja">
+    <p>El <strong>módulo objeto</strong> <code>.obj</code> es autocontenido y tiene secciones
+    <strong>H</strong> (encabezado), <strong>D</strong> (datos), <strong>C</strong> (código) y
+    <strong>E</strong> (punto de entrada). Las palabras que dependen de dónde se cargue el programa llevan
+    la marca <strong>R</strong>; el <strong>cargador</strong> les suma la dirección base de carga (LAD) en
+    una sola pasada. Por eso el mismo <code>.obj</code> corre en cualquier posición de memoria.</p>
+  </div>
+
+  <h3>Un ejemplo mínimo en ensamblador del DJ-64</h3>
+  <pre><span class="c">; suma dos numeros y los muestra en pantalla</span>
+<span class="k">.equ</span> PANTALLA_NUMERO, 0xFFFF0011
+inicio:  <span class="r">CargarValor</span> R0, 7
+         <span class="r">CargarValor</span> R1, 5
+         <span class="r">Sumar</span>       R0, R1      <span class="c">; R0 = 12, fija banderas Z/N/P</span>
+         <span class="r">Almacenar</span>   R0, PANTALLA_NUMERO
+         <span class="r">Parar</span></pre>
+
+  <div class="caja clave">
+    <h4>Lo que la máquina nos dio "gratis" para el proyecto</h4>
+    <p>El proyecto de actores <strong>no modificó</strong> la CPU, las 41 instrucciones, el formato
+    <code>.obj</code>, el ensamblador ni el cargador. Solo añadió <strong>dos registros MMIO de red</strong>
+    y software encima (la biblioteca <code>actores.asm</code> y el enlace TCP entre dos emuladores). Esa
+    estabilidad es la mejor prueba de que la arquitectura estaba bien diseñada desde la Tarea 9.</p>
+  </div>
+</section>
+
+<!-- ======================= PREGUNTAS PROBABLES ======================= -->
+<section>
+  <div class="banda">
+    <div class="num">?</div>
+    <div><h2>Preguntas probables del jurado</h2>
+    <small>Para practicar la defensa</small></div>
+  </div>
+  <div class="caja">
+    <div class="q"><b>¿Por qué 64 bits?</b> Palabra uniforme que cabe un entero grande, un doble IEEE 754
+      completo y una instrucción entera; simplifica el diseño al no mezclar anchos.</div>
+    <div class="q"><b>¿Por qué el bus es de 32 bits si la palabra es de 64?</b> El espacio de direcciones
+      (2³² palabras) ya es enorme; CP y las direcciones en F2/F4 caben en 32 bits, ahorrando espacio en la palabra de instrucción.</div>
+    <div class="q"><b>¿Por qué no hay instrucciones de E/S?</b> Usamos E/S mapeada en memoria: los
+      periféricos son direcciones reservadas y se acceden con <code>Cargar</code>/<code>Almacenar</code>. Menos opcodes y un modelo uniforme.</div>
+    <div class="q"><b>¿Cómo hacen punto flotante sin FPU?</b> Por software, en <code>fpu.asm</code>, implementando
+      IEEE 754 de doble precisión con las instrucciones enteras y de desplazamiento.</div>
+    <div class="q"><b>¿Qué significa que el código sea reubicable?</b> El <code>.obj</code> usa direcciones
+      relativas marcadas con <code>R</code>; el cargador les suma la dirección base, así el programa corre en cualquier posición.</div>
+    <div class="q"><b>¿Es Von Neumann o Harvard?</b> Von Neumann: código y datos comparten memoria y bus;
+      en el <code>.obj</code> los datos van contiguos tras el código.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Material de apoyo · Sustentación 2 · Computador DJ-64 — Hunza DJ Systems<br>
+  Generado a partir del código real del repositorio (<code>core/dj64/</code>) y la documentación técnica.
+</footer>
+
+</body>
+</html>

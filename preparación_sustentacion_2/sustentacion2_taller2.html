@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sustentación 2 · Taller 2 — El Compilador de DJL</title>
+<style>
+  :root{
+    --rojo:#a51c30; --rojo2:#c9324a; --tinta:#1b1d22; --papel:#f6f4ef;
+    --caja:#ffffff; --borde:#e2ddd3; --code:#282a36; --codeTxt:#f8f8f2;
+    --suave:#6b6f76; --verde:#1f7a4d; --azul:#2b5fa5; --morado:#6d4aa5; --ambar:#8a6d1f;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--tinta); background:var(--papel); line-height:1.65; font-size:17px;}
+  header.hero{background:linear-gradient(135deg,var(--rojo),#6d0f1d); color:#fff;
+    padding:48px 24px 40px; text-align:center;}
+  header.hero h1{margin:0 0 6px; font-size:2.25rem; letter-spacing:.3px}
+  header.hero p{margin:4px 0; opacity:.92}
+  header.hero .lead{max-width:640px; margin:12px auto 0; font-size:1rem; opacity:.95}
+  .tag{display:inline-block; background:rgba(255,255,255,.17); border:1px solid rgba(255,255,255,.35);
+       padding:3px 12px; border-radius:999px; font-size:.82rem; margin:8px 4px 0}
+  nav{position:sticky; top:0; z-index:20; background:var(--tinta); display:flex; flex-wrap:wrap;
+    justify-content:center; gap:3px; padding:8px; box-shadow:0 2px 10px rgba(0,0,0,.2);}
+  nav a{color:#e9e6df; text-decoration:none; padding:7px 12px; border-radius:6px; font-size:.86rem}
+  nav a:hover{background:rgba(255,255,255,.12)}
+  nav a .n{color:var(--rojo2); font-weight:700; margin-right:5px}
+  main{max-width:1000px; margin:0 auto; padding:10px 20px 80px}
+  section{margin-top:44px}
+  .banda{display:flex; align-items:center; gap:14px; margin:36px 0 10px;
+    border-left:7px solid var(--rojo); padding:10px 0 10px 16px;}
+  .banda .num{font-size:1.5rem; font-weight:800; color:#fff; background:var(--rojo);
+    min-width:48px; height:48px; display:flex; align-items:center; justify-content:center; border-radius:10px;}
+  .banda h2{margin:0; font-size:1.5rem}
+  .banda small{display:block; color:var(--suave); font-weight:400; font-size:.88rem; margin-top:2px}
+  h3{color:var(--rojo); margin:28px 0 8px; font-size:1.2rem}
+  h4.sub{color:var(--tinta); margin:18px 0 6px; font-size:1.02rem; border-bottom:2px solid var(--borde); padding-bottom:3px}
+  .caja{background:var(--caja); border:1px solid var(--borde); border-radius:12px; padding:18px 22px; margin:14px 0;
+        box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .dato{border-left:4px solid var(--azul); background:#eef3fb}
+  .clave{border-left:4px solid var(--verde); background:#eef7f1}
+  .ojo{border-left:4px solid var(--rojo); background:#fbeef0}
+  .idea{border-left:4px solid var(--ambar); background:#fbf6e8}
+  .caja h4{margin:0 0 8px; font-size:1rem}
+  ul,ol{margin:8px 0 8px; padding-left:22px} li{margin:6px 0}
+  code{background:#eee7db; padding:1px 6px; border-radius:4px; font-family:"SF Mono",Consolas,monospace; font-size:.87em}
+  pre{background:var(--code); color:var(--codeTxt); padding:16px 18px; border-radius:10px; overflow-x:auto;
+      font-family:"SF Mono",Consolas,monospace; font-size:.82rem; line-height:1.5}
+  pre .c{color:#6272a4} pre .k{color:#ff79c6} pre .r{color:#8be9fd} pre .s{color:#f1fa8c} pre .g{color:#50fa7b}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:.9rem; background:#fff}
+  th,td{border:1px solid var(--borde); padding:8px 11px; text-align:left; vertical-align:top}
+  th{background:var(--rojo); color:#fff; font-weight:600}
+  tr:nth-child(even) td{background:#faf8f3}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:14px 0}
+  .card{background:#fff; border:1px solid var(--borde); border-radius:10px; padding:14px 16px}
+  .card .big{font-size:1.8rem; font-weight:800; color:var(--rojo)}
+  .card .lbl{color:var(--suave); font-size:.8rem; text-transform:uppercase; letter-spacing:.5px}
+  .io{display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--borde); border-radius:10px; overflow:hidden; margin:10px 0}
+  .io>div{padding:12px 16px}
+  .io .in{background:#eef3fb; border-right:1px solid var(--borde)}
+  .io .out{background:#eef7f1}
+  .io .et{font-size:.74rem; text-transform:uppercase; letter-spacing:.6px; font-weight:700; display:block; margin-bottom:4px}
+  .io .in .et{color:var(--azul)} .io .out .et{color:var(--verde)}
+  /* pipeline de 5 fases */
+  .fases{display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:16px 0}
+  .fase{flex:1; min-width:150px; background:#fff; border:1px solid var(--borde); border-top:5px solid var(--rojo); border-radius:9px; padding:12px 13px}
+  .fase .ph{font-size:.72rem; color:var(--suave); text-transform:uppercase; letter-spacing:.5px}
+  .fase b{display:block; font-size:1rem; margin:2px 0 6px; color:var(--rojo)}
+  .fase .io2{font-size:.8rem; color:var(--tinta)}
+  .fase .io2 .a{color:var(--azul)} .fase .io2 .z{color:var(--verde)}
+  .flujo{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:14px 0; font-size:.85rem}
+  .flujo .paso{background:#fff; border:2px solid var(--rojo); color:var(--rojo); border-radius:8px; padding:6px 11px; font-weight:600}
+  .flujo .art{background:#eee7db; border:1px dashed var(--suave); color:var(--tinta); border-radius:8px; padding:6px 11px; font-family:monospace; font-size:.78rem}
+  .flujo .fl{color:var(--rojo); font-weight:800}
+  .tree{font-family:"SF Mono",Consolas,monospace; font-size:.84rem; background:#fff; border:1px solid var(--borde); border-radius:10px; padding:14px 18px; white-space:pre; overflow-x:auto; line-height:1.5}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:12px 0}
+  .q{font-style:italic; color:var(--suave); border-top:1px dashed var(--borde); margin-top:12px; padding-top:10px}
+  .q b{color:var(--rojo); font-style:normal}
+  .term{display:inline-block; background:var(--morado); color:#fff; font-size:.7rem; padding:1px 7px; border-radius:4px; vertical-align:middle; margin-left:4px}
+  footer{text-align:center; color:var(--suave); font-size:.85rem; padding:30px 20px}
+  @media (max-width:640px){.io,.cols{grid-template-columns:1fr} .io .in{border-right:none; border-bottom:1px solid var(--borde)}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="tag">Lenguajes de Programación · 2025966</div>
+  <h1>Taller 2 · El Compilador de DJL</h1>
+  <p class="lead">Cómo un programa escrito en texto de alto nivel se convierte, paso a paso, en
+  ensamblador que ejecuta el DJ-64. Explicado desde cero.</p>
+  <div>
+    <span class="tag">FLEX + Bison (YACC) + C</span>
+    <span class="tag">Hunza DJ Systems · Grupo 2</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#s1"><span class="n">1</span>Lo fundamental</a>
+  <a href="#s2"><span class="n">2</span>Teoría: las 5 fases</a>
+  <a href="#s3"><span class="n">3</span>Análisis léxico</a>
+  <a href="#s4"><span class="n">4</span>Análisis sintáctico</a>
+  <a href="#s5"><span class="n">5</span>Análisis semántico</a>
+  <a href="#s6"><span class="n">6</span>Generación de código</a>
+  <a href="#s7"><span class="n">7</span>Ejemplo completo</a>
+  <a href="#s8" style="background:var(--rojo2)"><span class="n" style="color:#fff">★</span>Preguntas del profe</a>
+  <a href="#s9"><span class="n">?</span>Más preguntas</a>
+</nav>
+
+<main>
+
+<!-- ======================= SECCIÓN 1: FUNDAMENTAL ======================= -->
+<section id="s1">
+  <div class="banda"><div class="num">1</div>
+    <div><h2>Lo absolutamente fundamental</h2>
+    <small>Empieza aquí: qué es un compilador y qué hace el nuestro</small></div></div>
+
+  <h3>¿Qué es un compilador? (la idea en una frase)</h3>
+  <div class="caja idea">
+    <p style="font-size:1.08rem;margin:0"><strong>Un compilador es un programa que traduce un programa
+    escrito en un lenguaje a otro lenguaje equivalente.</strong> El nuestro traduce de <strong>DJL</strong>
+    (un lenguaje de alto nivel, parecido a C, que diseñamos) a <strong>ensamblador del DJ-64</strong> (el
+    lenguaje de bajo nivel que la máquina entiende).</p>
+  </div>
+  <div class="flujo" style="justify-content:center">
+    <span class="art" style="font-size:.95rem">programa.djl<br><small>texto que escribe el humano</small></span>
+    <span class="fl">→</span>
+    <span class="paso" style="font-size:1rem; padding:12px 20px">COMPILADOR DJL</span>
+    <span class="fl">→</span>
+    <span class="art" style="font-size:.95rem">programa.asm<br><small>ensamblador del DJ-64</small></span>
+  </div>
+
+  <h3>¿Qué es DJL y cómo se ve?</h3>
+  <div class="caja">
+    <p>DJL es un <strong>lenguaje imperativo con tipos de datos</strong>. Tiene lo que esperarías de un
+    lenguaje tipo C: tipos (<code>int</code>, <code>float</code>, <code>bool</code>, <code>char</code>),
+    variables, arreglos y matrices, registros (<code>struct</code>), funciones, condicionales
+    (<code>if/else</code>), ciclos (<code>while</code>, <code>do</code>, <code>for</code>) y entrada/salida
+    (<code>read</code>, <code>print</code>).</p>
+    <pre><span class="k">int</span> mcd(<span class="k">int</span> a, <span class="k">int</span> b) {
+    <span class="k">while</span> (b != <span class="s">0</span>) {
+        <span class="k">int</span> t = b;
+        b = a % b;
+        a = t;
+    }
+    <span class="k">return</span> a;
+}
+<span class="k">int</span> main() {
+    print(<span class="s">"mcd = "</span>, mcd(<span class="s">48</span>, <span class="s">36</span>), <span class="s">'\n'</span>);
+    <span class="k">return</span> <span class="s">0</span>;
+}</pre>
+  </div>
+
+  <h3>¿Por qué es necesario? El eslabón que faltaba</h3>
+  <div class="caja clave">
+    <p>Sin el Taller 2, para programar el DJ-64 había que escribir <strong>ensamblador a mano</strong>
+    (instrucción por instrucción, manejando registros y la pila). El compilador <strong>sube el nivel de
+    abstracción</strong>: el humano escribe ideas (<code>a % b</code>, <code>while</code>, llamar una
+    función) y el compilador se encarga de convertirlas en las decenas de instrucciones de máquina
+    necesarias.</p>
+  </div>
+  <table>
+    <tr><th>Taller 2 se apoya en…</th><th>…que ya existía de antes</th></tr>
+    <tr><td>El <strong>analizador léxico</strong></td><td>es el <code>lexico.l</code> del Taller 1, recompilado en modo <code>-DCOMPILADOR</code>.</td></tr>
+    <tr><td>El <strong>ensamblador, preprocesador y cargador</strong></td><td>son los del Taller 1: el <code>.asm</code> que generamos sigue su camino hasta el <code>.hex</code>.</td></tr>
+    <tr><td>La <strong>máquina DJ-64</strong></td><td>es el destino final: ejecuta el código generado.</td></tr>
+    <tr><td>La <strong>FPU por software</strong> (<code>fpu.asm</code>)</td><td>el compilador llama sus rutinas para los <code>float</code> (el DJ-64 no tiene FPU en hardware).</td></tr>
+  </table>
+
+  <h3>¿Con qué herramientas está construido?</h3>
+  <div class="grid">
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">FLEX</h4>
+      Genera el <strong>analizador léxico</strong> (parte el texto en tokens). Archivo <code>lexico.l</code>.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">Bison (YACC)</h4>
+      Genera el <strong>analizador sintáctico</strong> a partir de la gramática. Archivo <code>compilador.y</code>.</div>
+    <div class="card"><h4 style="color:var(--rojo);margin:0 0 4px">C</h4>
+      El <strong>análisis semántico</strong> (<code>semantico.c</code>) y la <strong>generación de código</strong> (<code>generador.c</code>).</div>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 2: TEORÍA ======================= -->
+<section id="s2">
+  <div class="banda"><div class="num">2</div>
+    <div><h2>La teoría: un compilador tiene fases</h2>
+    <small>El concepto más importante de la sustentación</small></div></div>
+
+  <div class="caja idea">
+    <p>La teoría clásica de compiladores (Aho, Lam, Sethi, Ullman — el "libro del dragón") dice que la
+    traducción <strong>no se hace de golpe</strong>, sino en <strong>fases</strong>, cada una con una
+    responsabilidad clara. Cada fase recibe la salida de la anterior y la transforma en algo más cercano a
+    la máquina. Nuestro compilador implementa estas cinco:</p>
+  </div>
+
+  <div class="fases">
+    <div class="fase"><div class="ph">Fase 1</div><b>Léxico</b>
+      <div class="io2"><span class="a">in:</span> caracteres<br><span class="z">out:</span> tokens</div></div>
+    <div class="fase"><div class="ph">Fase 2</div><b>Sintáctico</b>
+      <div class="io2"><span class="a">in:</span> tokens<br><span class="z">out:</span> árbol</div></div>
+    <div class="fase"><div class="ph">Fase 3</div><b>Semántico</b>
+      <div class="io2"><span class="a">in:</span> árbol<br><span class="z">out:</span> árbol validado+tipos</div></div>
+    <div class="fase"><div class="ph">Fase 4</div><b>Gen. código</b>
+      <div class="io2"><span class="a">in:</span> árbol<br><span class="z">out:</span> ensamblador</div></div>
+    <div class="fase" style="border-top-color:var(--suave)"><div class="ph">(Taller 1)</div><b style="color:var(--suave)">Ensamblar+Cargar</b>
+      <div class="io2"><span class="a">in:</span> .asm<br><span class="z">out:</span> ejecutable</div></div>
+  </div>
+
+  <div class="caja dato">
+    <h4>La analogía para entenderlo (traducir una frase de un idioma a otro)</h4>
+    <table>
+      <tr><th>Fase del compilador</th><th>Equivalente al traducir "El gato come pescado"</th></tr>
+      <tr><td><strong>Léxico</strong></td><td>Separar en palabras: <em>["El", "gato", "come", "pescado"]</em>. Reconocer cada palabra.</td></tr>
+      <tr><td><strong>Sintáctico</strong></td><td>Ver la estructura gramatical: sujeto (<em>el gato</em>) + verbo (<em>come</em>) + objeto (<em>pescado</em>).</td></tr>
+      <tr><td><strong>Semántico</strong></td><td>Comprobar que tiene sentido: un gato <em>puede</em> comer, pescado <em>es</em> comestible. "El pescado come gato" es gramatical pero raro.</td></tr>
+      <tr><td><strong>Generación</strong></td><td>Escribir la frase equivalente en el otro idioma: <em>"The cat eats fish"</em>.</td></tr>
+    </table>
+  </div>
+
+  <div class="caja clave">
+    <h4>Dos grandes mitades</h4>
+    <p>Las fases se agrupan en dos: el <strong>Front-end (análisis)</strong> entiende el programa fuente
+    — léxico, sintáctico, semántico. El <strong>Back-end (síntesis)</strong> construye el programa destino
+    — generación de código. Entre ambos está la pieza central: el <strong>árbol sintáctico</strong>, que es
+    cómo el compilador "piensa" el programa por dentro.</p>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 3: LÉXICO ======================= -->
+<section id="s3">
+  <div class="banda"><div class="num">3</div>
+    <div><h2>Fase 1 · Análisis léxico <span class="term">lexico.l · FLEX</span></h2>
+    <small>De caracteres sueltos a "palabras" con significado</small></div></div>
+
+  <div class="io">
+    <div class="in"><span class="et">▶ Recibe</span> El programa DJL ya preprocesado, como un flujo de
+      <strong>caracteres</strong>.</div>
+    <div class="out"><span class="et">◀ Retorna</span> Una secuencia de <strong>tokens</strong>: cada uno
+      con su <strong>categoría</strong> (código numérico) y su <strong>lexema</strong> (el texto exacto).</div>
+  </div>
+
+  <h4 class="sub">El concepto: token, lexema, patrón</h4>
+  <div class="caja">
+    <ul>
+      <li><strong>Lexema:</strong> el trozo de texto concreto. Ej.: <code>mcd</code>, <code>48</code>, <code>%</code>.</li>
+      <li><strong>Token:</strong> la categoría a la que pertenece ese lexema. Ej.: <em>identificador</em>, <em>constante entera</em>, <em>operador aritmético</em>.</li>
+      <li><strong>Patrón:</strong> la expresión regular que describe qué lexemas caen en cada token.</li>
+    </ul>
+    <p>El analizador léxico lee el texto y, por cada lexema, decide qué token es y se lo entrega al
+    analizador sintáctico. Nuestro léxico usa <strong>códigos por centenas</strong>: 100 = palabra
+    reservada, 200 = identificador, 300 = constante entera, 700 = operador aritmético, etc. Esos mismos
+    códigos son los que la gramática de Bison espera (por eso el Taller 1 y el Taller 2 encajan).</p>
+  </div>
+
+  <h4 class="sub">Ejemplo concreto</h4>
+  <div class="caja dato">
+    <p>El texto <code>a % b</code> se convierte en esta secuencia de tokens:</p>
+    <table>
+      <tr><th>Lexema</th><th>Token (categoría)</th><th>Código</th></tr>
+      <tr><td><code>a</code></td><td>identificador</td><td>200</td></tr>
+      <tr><td><code>%</code></td><td>operador aritmético (módulo)</td><td>705</td></tr>
+      <tr><td><code>b</code></td><td>identificador</td><td>200</td></tr>
+    </table>
+    <p style="font-size:.86rem;color:var(--suave)">El léxico también construye la <strong>tabla de
+    símbolos</strong> (los identificadores) y la <strong>tabla de constantes</strong> (los literales), que
+    documentamos en el Taller 1. En modo compilador entrega cada token a Bison por la variable
+    <code>yylval</code>.</p>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 4: SINTÁCTICO ======================= -->
+<section id="s4">
+  <div class="banda"><div class="num">4</div>
+    <div><h2>Fase 2 · Análisis sintáctico <span class="term">compilador.y · Bison</span></h2>
+    <small>De tokens sueltos a una estructura con forma de árbol</small></div></div>
+
+  <div class="io">
+    <div class="in"><span class="et">▶ Recibe</span> La secuencia de <strong>tokens</strong> del léxico.</div>
+    <div class="out"><span class="et">◀ Retorna</span> Un <strong>árbol sintáctico</strong> que representa
+      la estructura del programa (y reporta errores de sintaxis).</div>
+  </div>
+
+  <h4 class="sub">El concepto: gramática y reglas de producción</h4>
+  <div class="caja">
+    <p>Una <strong>gramática</strong> es un conjunto de <strong>reglas</strong> que dicen cómo se combinan
+    los tokens para formar construcciones válidas. Cada regla tiene la forma
+    <code>A ::= ...</code>: "un <code>A</code> se compone de…". El analizador sintáctico comprueba que la
+    secuencia de tokens <strong>encaja</strong> en estas reglas; si no encaja, es un error de sintaxis
+    (como un paréntesis sin cerrar).</p>
+    <p>Ejemplo de reglas reales de nuestra gramática (versión simplificada):</p>
+    <pre><span class="c">sentencia ::= "while" "(" expresion ")" sentencia</span>
+<span class="c">suma      ::= suma "+" termino | termino</span>
+<span class="c">termino   ::= termino "*" factor | factor</span></pre>
+  </div>
+
+  <h4 class="sub">Por qué Bison, y qué es LALR(1)</h4>
+  <div class="caja dato">
+    <p><strong>Bison</strong> (la versión GNU de YACC) toma nuestra gramática y <strong>genera
+    automáticamente</strong> el analizador sintáctico en C. Usa un método llamado <strong>LALR(1)</strong>:
+    lee los tokens <strong>de izquierda a derecha</strong>, mirando <strong>un solo token por adelantado</strong>
+    para decidir qué hacer. En cada paso elige entre dos acciones:</p>
+    <ul>
+      <li><strong>Desplazar (shift):</strong> meter el siguiente token en una pila.</li>
+      <li><strong>Reducir (reduce):</strong> cuando los símbolos de la cima de la pila forman el lado
+        derecho de una regla, reemplazarlos por el símbolo de la izquierda.</li>
+    </ul>
+    <p>Nuestra gramática tiene <strong>0 conflictos</strong> en Bison: no hay ambigüedad sobre qué acción
+    tomar. Eso es un punto fuerte que conviene mencionar.</p>
+  </div>
+
+  <h4 class="sub">La precedencia de operadores (por qué <code>2 + 3 * 4</code> da 14 y no 20)</h4>
+  <div class="caja">
+    <p>La gramática está escrita en <strong>niveles</strong>, uno por cada precedencia. Cada nivel solo
+    puede contener niveles de mayor precedencia, así que la multiplicación "queda más abajo" que la suma y
+    se evalúa primero. De menor a mayor: <code>||</code> → <code>&amp;&amp;</code> → <code>== !=</code> →
+    <code>&lt; &lt;= &gt; &gt;=</code> → <code>+ -</code> → <code>* / %</code> → <code>- !</code> (unarios).</p>
+  </div>
+
+  <h4 class="sub">El resultado: el árbol sintáctico</h4>
+  <div class="caja">
+    <p>El analizador no solo valida: mientras reconoce las reglas, va <strong>construyendo un árbol</strong>
+    (cada regla tiene una "acción semántica" que crea un nodo). Para <code>a % b + 1</code>:</p>
+    <div class="tree">        <span style="color:#a51c30">+</span>
+       / \
+      <span style="color:#a51c30">%</span>   <span style="color:#2b5fa5">1</span>
+     / \
+    <span style="color:#2b5fa5">a</span>   <span style="color:#2b5fa5">b</span></div>
+    <p style="font-size:.86rem;color:var(--suave);margin-top:8px">El árbol captura el orden de evaluación:
+    primero <code>a % b</code>, luego sumar <code>1</code>. En nuestro código, cada nodo es una
+    <code>struct Nodo</code> con su tipo de operación, sus hijos y su tipo de dato.</p>
+  </div>
+
+  <div class="caja idea">
+    <h4>Detalle que da puntos: errores de sintaxis en español</h4>
+    <p>Personalizamos los mensajes de Bison para que digan, en español, <strong>qué se encontró y qué se
+    esperaba</strong> (ej.: <em>"se encontró '+' y se esperaba una expresión"</em>), y el compilador
+    <strong>se recupera</strong> del error (regla <code>error ";"</code>) para seguir y reportar varios de
+    una sola pasada, en vez de parar en el primero. La opción <code>-d</code> muestra una
+    <strong>prueba de escritorio</strong>: cada desplazamiento y reducción paso a paso.</p>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 5: SEMÁNTICO ======================= -->
+<section id="s5">
+  <div class="banda"><div class="num">5</div>
+    <div><h2>Fase 3 · Análisis semántico <span class="term">semantico.c · C</span></h2>
+    <small>Comprobar que el programa, además de bien escrito, tiene sentido</small></div></div>
+
+  <div class="io">
+    <div class="in"><span class="et">▶ Recibe</span> El <strong>árbol</strong> que arma el sintáctico
+      (las acciones semánticas se ejecutan mientras se analiza).</div>
+    <div class="out"><span class="et">◀ Retorna</span> El árbol <strong>validado y anotado con tipos</strong>,
+      con conversiones insertadas; o reporta errores semánticos.</div>
+  </div>
+
+  <div class="caja">
+    <p>La sintaxis solo mira la <em>forma</em>. El semántico mira el <em>significado</em>:
+    ¿existe esa variable?, ¿se puede sumar un <code>int</code> con un <code>float</code>?,
+    ¿esa función recibe los argumentos correctos? Hace tres trabajos grandes.</p>
+  </div>
+
+  <h4 class="sub">Trabajo 1 · La tabla de símbolos con ámbitos</h4>
+  <div class="caja dato">
+    <p>La <strong>tabla de símbolos</strong> guarda cada nombre declarado (variables, parámetros,
+    funciones) con su información: tipo, si es constante, si es global o local, su dirección, la línea…</p>
+    <p>Lo importante es el <strong>ámbito (scope)</strong>: se maneja como una <strong>pila</strong>. Cada
+    bloque <code>{ }</code> <strong>abre un ámbito</strong> (<code>abrir_ambito()</code>) y al cerrarlo
+    (<code>cerrar_ambito()</code>) sus nombres dejan de verse. Al buscar un nombre, se mira del ámbito más
+    interno hacia afuera. Así una variable <code>i</code> dentro de un <code>for</code> no choca con otra
+    <code>i</code> de afuera. El compilador detecta:</p>
+    <ul>
+      <li>Usar una variable <strong>no declarada</strong>.</li>
+      <li>Declarar <strong>dos veces</strong> el mismo nombre en el mismo ámbito.</li>
+      <li>Asignar a una <code>const</code>.</li>
+    </ul>
+  </div>
+
+  <h4 class="sub">Trabajo 2 · Comprobación y cálculo de tipos</h4>
+  <div class="caja">
+    <p>A cada expresión le calcula su <strong>tipo</strong> y verifica que las operaciones sean válidas.
+    Algunos ejemplos reales de nuestro código:</p>
+    <table>
+      <tr><th>Situación</th><th>Qué hace el semántico</th></tr>
+      <tr><td><code>a + b</code> con ambos <code>int</code></td><td>el resultado es <code>int</code>.</td></tr>
+      <tr><td><code>a + b</code> con uno <code>float</code></td><td>el resultado es <code>float</code>; convierte el <code>int</code> a <code>float</code>.</td></tr>
+      <tr><td><code>a % b</code> con <code>float</code></td><td><strong>error</strong>: "'%' solo se aplica a enteros".</td></tr>
+      <tr><td>índice de arreglo que es <code>float</code></td><td><strong>error</strong>: el índice debe ser entero.</td></tr>
+      <tr><td>condición de un <code>if</code> que es un <code>struct</code></td><td><strong>error</strong>: debe ser un valor simple.</td></tr>
+      <tr><td>función con número/tipo de argumentos equivocado</td><td><strong>error</strong>: no coincide con la firma.</td></tr>
+    </table>
+  </div>
+
+  <h4 class="sub">Trabajo 3 · Coerciones automáticas (int → float)</h4>
+  <div class="caja clave">
+    <p>Cuando mezclas <code>int</code> y <code>float</code>, el compilador <strong>inserta en el árbol un
+    nodo de conversión</strong> (<code>N_CONVERSION</code>) para que la generación de código sepa que debe
+    convertir. Si la conversión pierde información (<code>float</code> → <code>int</code>, se trunca), emite
+    un <strong>aviso</strong>, no un error. Esto es lo que hace la función <code>convertir()</code>.</p>
+  </div>
+
+  <div class="caja idea">
+    <h4>Detalle que da puntos: evaluación de constantes en tiempo de compilación</h4>
+    <p>El tamaño de un arreglo (<code>int v[N]</code>) tiene que conocerse al compilar. El semántico
+    <strong>evalúa expresiones constantes</strong> (<code>evaluar_constante</code>), calculando el valor de
+    literales, <code>const</code> y operaciones entre ellos, en 64 bits y <strong>sin desbordar</strong>
+    (uno de los cuatro arreglos del compilador que hicimos).</p>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 6: GENERACIÓN ======================= -->
+<section id="s6">
+  <div class="banda"><div class="num">6</div>
+    <div><h2>Fase 4 · Generación de código <span class="term">generador.c · C</span></h2>
+    <small>Del árbol a instrucciones reales del DJ-64</small></div></div>
+
+  <div class="io">
+    <div class="in"><span class="et">▶ Recibe</span> El <strong>árbol validado</strong> (solo si no hubo
+      ningún error).</div>
+    <div class="out"><span class="et">◀ Retorna</span> El programa en <strong>ensamblador del DJ-64</strong>
+      (<code>.asm</code>), que incluye <code>djl.asm</code> (runtime + FPU).</div>
+  </div>
+
+  <div class="caja">
+    <p>El generador <strong>recorre el árbol</strong> y, por cada nodo, escribe las instrucciones de máquina
+    que lo realizan. Para esto fija un <strong>convenio de uso de registros</strong> que no se rompe nunca:</p>
+    <table>
+      <tr><th>Registro</th><th>Papel en el código generado</th></tr>
+      <tr><td><code>R0</code></td><td><strong>Acumulador:</strong> toda expresión deja su resultado aquí.</td></tr>
+      <tr><td><code>R1</code>–<code>R5</code></td><td>Temporales (R1 = segundo operando de una operación binaria).</td></tr>
+      <tr><td><code>R6</code></td><td><strong>Puntero de marco (FP):</strong> base de las variables locales de la función actual.</td></tr>
+      <tr><td><code>R7</code></td><td><strong>Puntero de pila (SP):</strong> crece hacia direcciones menores.</td></tr>
+    </table>
+  </div>
+
+  <h4 class="sub">Cómo se traduce una expresión: <code>a + b</code></h4>
+  <div class="cols">
+    <div class="caja" style="margin:0">
+      <strong>Árbol</strong>
+      <div class="tree" style="font-size:.8rem">   <span style="color:#a51c30">+</span>
+  / \
+ <span style="color:#2b5fa5">a</span>   <span style="color:#2b5fa5">b</span></div>
+    </div>
+    <div class="caja" style="margin:0">
+      <strong>Ensamblador generado</strong>
+      <pre style="margin:6px 0 0"><span class="c">; evaluar a → R0, b → R1</span>
+<span class="r">Cargar</span>  R0, a
+<span class="r">Cargar</span>  R1, b
+<span class="r">Sumar</span>   R0, R1   <span class="c">; R0 = a+b</span></pre>
+    </div>
+  </div>
+  <p style="font-size:.88rem;color:var(--suave)">Si fueran <code>float</code>, en vez de <code>Sumar</code>
+  el generador emite <code>Llamar fpu_sumar</code> (la suma IEEE 754 por software de la Tarea 17).</p>
+
+  <h4 class="sub">Cómo se traduce el control: <code>while</code>, <code>if</code></h4>
+  <div class="caja">
+    <p>Las estructuras de control se traducen a <strong>saltos con etiquetas</strong> (<code>L1</code>,
+    <code>L2</code>…). Un <code>while (cond) cuerpo</code> se vuelve: saltar a la condición; etiqueta de
+    cuerpo; cuerpo; etiqueta de condición; evaluar la condición y saltar al cuerpo si es verdadera. Los
+    <code>&amp;&amp;</code> y <code>||</code> se evalúan en <strong>cortocircuito</strong> (no calculan el
+    segundo operando si ya se sabe el resultado).</p>
+  </div>
+
+  <h4 class="sub">Cómo funcionan las funciones: el marco de pila</h4>
+  <div class="caja dato">
+    <p>Cada llamada a función crea un <strong>marco (stack frame)</strong> en la pila. El <strong>prólogo</strong>
+    (al entrar) guarda el R6 anterior, apunta R6 al marco nuevo y reserva espacio para las locales; el
+    <strong>epílogo</strong> (al salir) lo deshace. Los argumentos se pasan por la pila (<code>Push</code>) y
+    el resultado vuelve en R0. Esto permite <strong>recursión</strong>: cada llamada tiene su propio marco.</p>
+    <pre>f_mcd:   <span class="r">Push</span>  R6              <span class="c">; prólogo: guarda el marco anterior</span>
+         <span class="r">Copiar</span> R6, R7
+         <span class="r">RestarInm</span> R7, N        <span class="c">; reserva N locales</span>
+         ...  <span class="c">cuerpo de la función</span>  ...
+r_mcd:   <span class="r">Copiar</span> R7, R6          <span class="c">; epílogo: libera el marco</span>
+         <span class="r">Pop</span>   R6
+         <span class="r">Ret</span></pre>
+    <p style="font-size:.86rem;color:var(--suave)">El prólogo además comprueba que no se desbordó la pila
+    (otro de los cuatro arreglos que hicimos: si la pila se agota, el programa se detiene con un mensaje en
+    vez de corromperse).</p>
+  </div>
+
+  <div class="caja clave">
+    <h4>Qué NO genera el compilador (y por qué está bien)</h4>
+    <p>El generador no reinventa la aritmética de punto flotante ni la E/S: <strong>llama a rutinas de una
+    biblioteca</strong> escrita en ensamblador (<code>djl.asm</code>, que a su vez incluye la FPU
+    <code>fpu.asm</code>). El <code>.asm</code> generado termina con <code>#include "djl.asm"</code>. Así el
+    código generado queda compacto y reutiliza lo ya probado.</p>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 7: EJEMPLO COMPLETO ======================= -->
+<section id="s7">
+  <div class="banda"><div class="num">7</div>
+    <div><h2>Todo junto: el viaje de un programa</h2>
+    <small>Una línea de DJL recorriendo las cinco fases</small></div></div>
+
+  <div class="caja">
+    <p>Seguimos la expresión <code>x = a % b;</code> a través del compilador:</p>
+    <table>
+      <tr><th>Fase</th><th>Qué entra</th><th>Qué sale</th></tr>
+      <tr><td><strong>1. Léxico</strong></td><td><code>x = a % b ;</code> (caracteres)</td><td>tokens: <code>id(x) = id(a) %(705) id(b) ;</code></td></tr>
+      <tr><td><strong>2. Sintáctico</strong></td><td>esos tokens</td><td>árbol: asignación( x , %( a , b ) )</td></tr>
+      <tr><td><strong>3. Semántico</strong></td><td>el árbol</td><td>valida: x, a, b existen y son <code>int</code>; <code>%</code> es válido; tipo = int</td></tr>
+      <tr><td><strong>4. Generación</strong></td><td>el árbol validado</td><td>instrucciones DJ-64 (abajo)</td></tr>
+    </table>
+    <pre><span class="c">; x = a % b   (a%b = a - (a/b)*b, porque la ISA no tiene instrucción de módulo)</span>
+<span class="r">Cargar</span>  R0, a
+<span class="r">Cargar</span>  R1, b
+<span class="r">Copiar</span> R2, R0
+<span class="r">Div</span>    R2, R1        <span class="c">; R2 = a / b</span>
+<span class="r">Mult</span>   R2, R1        <span class="c">; R2 = (a/b) * b</span>
+<span class="r">Restar</span> R0, R2        <span class="c">; R0 = a - (a/b)*b = a % b</span>
+<span class="r">Almacenar</span> R0, x</pre>
+    <p style="font-size:.88rem;color:var(--suave)">Fíjate en un detalle importante: el DJ-64
+    <strong>no tiene</strong> una instrucción de módulo, así que el compilador la <strong>sintetiza</strong>
+    con división, multiplicación y resta. Eso es generación de código: traducir una idea de alto nivel a lo
+    que la máquina realmente sabe hacer.</p>
+  </div>
+
+  <h3>El flujo real, de principio a fin (con el SPL del Taller 1)</h3>
+  <div class="flujo">
+    <span class="art">programa.djl</span><span class="fl">→</span>
+    <span class="paso">Preprocesador</span><span class="fl">→</span>
+    <span class="paso" style="border-color:var(--morado);color:var(--morado)">COMPILADOR (fases 1-4)</span><span class="fl">→</span>
+    <span class="art">programa.asm</span><span class="fl">→</span>
+    <span class="paso">Ensamblador</span><span class="fl">→</span>
+    <span class="art">.obj</span><span class="fl">→</span>
+    <span class="paso">Cargador</span><span class="fl">→</span>
+    <span class="art">.hex</span><span class="fl">→</span>
+    <span class="paso">DJ-64</span>
+  </div>
+  <p style="font-size:.9rem;color:var(--suave)">Todo esto lo orquesta <code>spl.sh</code> con un solo
+  comando: <code>./spl.sh -e programa.djl</code> compila, ensambla, carga y ejecuta.</p>
+</section>
+
+<!-- ======================= SECCIÓN 8: PREGUNTAS DEL PROFE ======================= -->
+<section id="s8">
+  <div class="banda" style="border-left-color:var(--rojo2)"><div class="num" style="background:var(--rojo2)">★</div>
+    <div><h2>Las dos preguntas que probablemente hará el profesor</h2>
+    <small>Respuestas preparadas a fondo — estúdialas primero</small></div></div>
+
+  <!-- PREGUNTA A -->
+  <h3>Pregunta A · "Explique los esquemas de traducción dirigida por la sintaxis"</h3>
+
+  <div class="caja idea">
+    <h4>La respuesta en una frase</h4>
+    <p>Un <strong>esquema de traducción dirigida por la sintaxis</strong> (o <em>syntax-directed
+    translation</em>) es una <strong>gramática a la que se le añaden acciones</strong>: a cada regla de
+    producción se le pega un fragmento de código que se ejecuta cuando esa regla se reconoce. Así la
+    traducción queda <em>"dirigida"</em> por la estructura sintáctica: a medida que el analizador reconoce
+    el programa, va construyendo su traducción. <strong>Es exactamente lo que hace nuestro
+    <code>compilador.y</code>.</strong></p>
+  </div>
+
+  <h4 class="sub">Los dos ingredientes de un esquema de traducción</h4>
+  <div class="caja">
+    <ol>
+      <li><strong>Atributos:</strong> cada símbolo de la gramática lleva información asociada. En Bison eso
+        es la unión <code>%union</code>: un <code>Nodo*</code> (trozo de árbol), un <code>Tipo*</code>, un
+        <code>Simbolo*</code>, un lexema… Son los valores que las reglas se pasan entre sí
+        (<code>$1</code>, <code>$2</code>, <code>$$</code>).</li>
+      <li><strong>Acciones semánticas:</strong> el código entre llaves <code>{ ... }</code> al final de cada
+        regla. Calcula el atributo del lado izquierdo (<code>$$</code>) a partir de los de la derecha
+        (<code>$1, $2, ...</code>).</li>
+    </ol>
+  </div>
+
+  <h4 class="sub">Cómo se ve en NUESTRO compilador (ejemplo real)</h4>
+  <div class="caja dato">
+    <p>Esta es una regla de verdad de <code>compilador.y</code>. La parte en rosa es la gramática; la parte
+    entre llaves es la <strong>acción semántica</strong> (el esquema de traducción):</p>
+    <pre>suma : suma <span class="k">"+"</span> termino   { <span class="g">$$ = binario(701, $1, $3, $2.linea);</span> }
+     | termino
+     ;</pre>
+    <p>Léelo así: "cuando reconozcas una <code>suma</code> seguida de <code>+</code> y un
+    <code>termino</code>, <strong>construye</strong> un nodo binario de suma cuyos hijos son la
+    <code>suma</code> (<code>$1</code>) y el <code>termino</code> (<code>$3</code>), y ese nodo pasa a ser el
+    valor de esta <code>suma</code> (<code>$$</code>)". La función <code>binario()</code> (en
+    <code>semantico.c</code>) además <strong>comprueba los tipos</strong> y, si hace falta, inserta la
+    conversión <code>int→float</code>. Es decir, en la misma acción ocurre a la vez el <em>análisis
+    semántico</em> y la <em>construcción del árbol</em>.</p>
+  </div>
+
+  <h4 class="sub">Los dos tipos de atributos (concepto teórico clave)</h4>
+  <div class="caja">
+    <p>La teoría distingue dos formas en que la información fluye por el árbol. Conviene nombrarlas:</p>
+    <table>
+      <tr><th>Tipo</th><th>Qué es</th><th>Dónde aparece en lo nuestro</th></tr>
+      <tr><td><strong>Sintetizado</strong></td><td>El atributo del padre se calcula a partir de los
+        <strong>hijos</strong> (la información sube de abajo hacia arriba).</td><td>El árbol de una expresión:
+        <code>binario()</code> arma el nodo suma <em>con</em> los nodos ya construidos de sus operandos. El
+        <strong>tipo</strong> de <code>a+b</code> se sintetiza de los tipos de <code>a</code> y <code>b</code>.</td></tr>
+      <tr><td><strong>Heredado</strong></td><td>El atributo de un hijo depende del <strong>padre o de los
+        hermanos</strong> (la información baja o fluye de lado).</td><td>El <strong>tipo</strong> en una
+        declaración <code>int a, b, c</code>: el <code>int</code> se "hereda" a cada declarador (en el
+        atributo <code>Declaraciones.tipo</code> que se arrastra por la regla <code>declaradores</code>).</td></tr>
+    </table>
+    <p style="font-size:.88rem;color:var(--suave)">Una <strong>gramática con atributos</strong> es la
+    gramática más las reglas que dicen cómo calcular cada atributo. Un <strong>esquema de traducción</strong>
+    es esa gramática con las acciones ya ubicadas en puntos concretos de las reglas.</p>
+  </div>
+
+  <h4 class="sub">Por qué nuestro caso es un esquema "en una pasada"</h4>
+  <div class="caja clave">
+    <p>Como Bison es <strong>LALR(1)</strong> y reconoce de abajo hacia arriba (reduce), las acciones se
+    ejecutan al <strong>reducir</strong> cada regla. Nuestro compilador aprovecha eso para hacer casi todo
+    en <strong>una sola pasada</strong>: mientras el sintáctico reconoce, las acciones semánticas
+    <strong>ya</strong> declaran nombres, calculan tipos, insertan conversiones y construyen el árbol. Al
+    terminar, el árbol ya está validado y el generador solo tiene que recorrerlo.</p>
+    <p style="margin-bottom:0">Resumen para decir en voz alta: <em>"Un esquema de traducción dirigida por la
+    sintaxis es una gramática con acciones semánticas asociadas a sus producciones. En nuestro compilador
+    cada regla de <code>compilador.y</code> tiene una acción que usa atributos (<code>$1</code>,
+    <code>$$</code>, la <code>%union</code>) para construir el árbol y comprobar los tipos sobre la marcha,
+    en una sola pasada."</em></p>
+  </div>
+
+  <!-- PREGUNTA B -->
+  <h3 style="margin-top:34px">Pregunta B · "Si se cambia la arquitectura de la máquina, ¿qué habría que cambiar?"</h3>
+
+  <div class="caja idea">
+    <h4>La idea que el profe quiere oír: front-end vs. back-end</h4>
+    <p>La respuesta corta y potente: <strong>casi todo el cambio recae en el back-end (la generación de
+    código); el front-end casi no se toca</strong>. Esto es justamente <em>por qué</em> un compilador se
+    divide en fases. El front-end (léxico, sintáctico, semántico) depende del <strong>lenguaje DJL</strong>,
+    no de la máquina; el back-end depende de la <strong>máquina DJ-64</strong>.</p>
+  </div>
+
+  <h4 class="sub">Qué NO habría que cambiar (porque no depende de la arquitectura)</h4>
+  <div class="caja clave">
+    <ul>
+      <li><strong>El analizador léxico</strong> (<code>lexico.l</code>): los tokens de DJL son los mismos
+        aunque cambie la máquina.</li>
+      <li><strong>El analizador sintáctico</strong> (<code>compilador.y</code>): la gramática describe DJL,
+        no la máquina.</li>
+      <li><strong>El análisis semántico</strong> (<code>semantico.c</code>): tipos, ámbitos y conversiones
+        son reglas del lenguaje, independientes del hardware.</li>
+      <li><strong>El árbol sintáctico</strong>: es una representación abstracta, a propósito desligada de la máquina.</li>
+    </ul>
+    <p style="margin-bottom:0">En términos de la teoría: el front-end produce una
+    <strong>representación intermedia</strong> (nuestro árbol) que es independiente de la máquina. Ese es el
+    punto de corte.</p>
+  </div>
+
+  <h4 class="sub">Qué SÍ habría que cambiar (el back-end, <code>generador.c</code>)</h4>
+  <div class="caja ojo">
+    <p>El generador conoce la máquina al detalle. Según el tipo de cambio de arquitectura:</p>
+    <table>
+      <tr><th>Si cambia…</th><th>Hay que cambiar en <code>generador.c</code> / runtime…</th></tr>
+      <tr><td><strong>El repertorio de instrucciones (ISA)</strong></td><td>Los ~26 mnemónicos que emite
+        (<code>Sumar</code>, <code>Cargar</code>, <code>Llamar</code>, <code>SaltarSiCero</code>…). Si la
+        nueva máquina <em>sí</em> tuviera instrucción de módulo, ya no habría que sintetizar
+        <code>a%b</code> con div+mult+resta.</td></tr>
+      <tr><td><strong>El número de registros</strong></td><td>El convenio actual (R0 acumulador, R1–R5
+        temporales, R6 marco, R7 pila). Con más registros se podrían pasar argumentos en registros en vez de
+        por la pila; con menos, habría que apoyarse más en memoria.</td></tr>
+      <tr><td><strong>El tamaño de palabra (ya no 64 bits)</strong></td><td>El manejo de constantes de 64
+        bits (<code>k&lt;n&gt;</code>), el límite <code>cabe_en_32</code> para inmediatos, y el tamaño que el
+        semántico asigna a cada tipo (<code>tamano()</code>, hoy en palabras de 64 bits).</td></tr>
+      <tr><td><strong>La convención de llamada / la pila</strong></td><td>El prólogo y epílogo (marco con R6),
+        cómo se apilan los argumentos y dónde vuelve el resultado (hoy R0).</td></tr>
+      <tr><td><strong>El direccionamiento / la E/S</strong></td><td>Las direcciones MMIO y cómo se cargan
+        (hoy <code>Cargar</code>/<code>Almacenar</code> a direcciones fijas).</td></tr>
+      <tr><td><strong>El soporte de punto flotante</strong></td><td>Si la nueva máquina tuviera FPU en
+        hardware, el generador emitiría instrucciones flotantes en vez de <code>Llamar fpu_sumar</code>; si
+        no, se reescribe <code>fpu.asm</code> para la nueva ISA.</td></tr>
+    </table>
+  </div>
+
+  <h4 class="sub">Y la biblioteca de runtime en ensamblador</h4>
+  <div class="caja">
+    <p>Como el <code>.asm</code> generado incluye <code>djl.asm</code> (y este <code>fpu.asm</code>), esas
+    bibliotecas están <strong>escritas en el ensamblador del DJ-64</strong>, así que también habría que
+    reescribirlas para la nueva ISA. Igual que todo el <strong>SPL del Taller 1</strong>
+    (ensamblador y cargador), que codifica y reubica instrucciones con el formato de palabra del DJ-64.</p>
+  </div>
+
+  <div class="caja dato">
+    <h4>Resumen para decir en voz alta</h4>
+    <p style="margin-bottom:0"><em>"Gracias a la división en fases, cambiar la arquitectura <strong>no toca el
+    front-end</strong>: léxico, sintáctico y semántico siguen igual porque describen el lenguaje DJL, no la
+    máquina. El cambio se concentra en el <strong>back-end</strong>: el generador de código
+    (<code>generador.c</code>), que es el único que conoce los mnemónicos, los registros, el tamaño de
+    palabra y la convención de llamada; y en la <strong>biblioteca de runtime</strong> (<code>djl.asm</code>,
+    <code>fpu.asm</code>) y el <strong>ensamblador/cargador</strong> del Taller 1, que codifican para esa
+    máquina concreta. Esa es precisamente la ventaja de separar análisis de síntesis: para una máquina nueva
+    solo se cambia el back-end."</em></p>
+  </div>
+</section>
+
+<!-- ======================= SECCIÓN 9: MÁS PREGUNTAS ======================= -->
+<section id="s9">
+  <div class="banda"><div class="num">?</div>
+    <div><h2>Más preguntas probables del jurado</h2>
+    <small>Las demás, para completar la defensa</small></div></div>
+  <div class="caja">
+    <div class="q"><b>¿Cuáles son las fases de un compilador?</b> Léxico (caracteres→tokens), sintáctico
+      (tokens→árbol), semántico (valida y pone tipos), generación de código (árbol→ensamblador). Las tres
+      primeras son el front-end (análisis), la última el back-end (síntesis).</div>
+    <div class="q"><b>¿Qué diferencia hay entre análisis sintáctico y semántico?</b> El sintáctico mira la
+      <em>forma</em> (¿está bien escrito según la gramática?); el semántico mira el <em>significado</em>
+      (¿la variable existe?, ¿los tipos son compatibles?).</div>
+    <div class="q"><b>¿Qué es un token?</b> La categoría de un trozo de texto. El lexema <code>48</code> es
+      un token "constante entera"; <code>mcd</code> es un token "identificador".</div>
+    <div class="q"><b>¿Qué hace Bison exactamente?</b> A partir de nuestra gramática genera el analizador
+      sintáctico LALR(1) en C: lee tokens de izquierda a derecha con un token de anticipación, decidiendo
+      entre desplazar y reducir.</div>
+    <div class="q"><b>¿Qué es el árbol sintáctico y para qué sirve?</b> Es la representación interna de la
+      estructura del programa. Es la pieza que conecta el análisis con la generación: el semántico lo valida
+      y el generador lo recorre para emitir código.</div>
+    <div class="q"><b>¿Cómo maneja los tipos mixtos (int y float)?</b> El semántico calcula el tipo
+      resultante y, si hace falta, inserta un nodo de conversión en el árbol. El generador emite entonces
+      la conversión (<code>fpu_desde_entero</code>) o la operación de la FPU.</div>
+    <div class="q"><b>¿Cómo se traduce una función y la recursión?</b> Con un marco de pila: prólogo que
+      reserva espacio y guarda R6, argumentos por la pila, resultado en R0, epílogo que lo libera. Cada
+      llamada tiene su marco, así que la recursión funciona.</div>
+    <div class="q"><b>¿Qué hacen si la ISA no tiene una operación (como el módulo)?</b> El generador la
+      sintetiza con las que sí existen: <code>a % b = a - (a/b)*b</code>.</div>
+    <div class="q"><b>¿Qué es el ámbito y cómo lo manejan?</b> La región donde un nombre es visible. Se
+      maneja con una pila: cada <code>{ }</code> abre un ámbito y al cerrarlo sus nombres se descartan.</div>
+    <div class="q"><b>¿Por qué el compilador no hace el punto flotante él mismo?</b> Porque el DJ-64 no tiene
+      FPU en hardware; el compilador llama a las rutinas IEEE 754 por software de <code>fpu.asm</code> (Tarea 17).</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Material de apoyo · Sustentación 2 · Taller 2 (Compilador de DJL) — Hunza DJ Systems<br>
+  Basado en <code>spl/compilador.y</code>, <code>lexico.l</code>, <code>semantico.c</code>,
+  <code>generador.c</code> y <code>djl.h</code>.
+</footer>
+
+</body>
+</html>
