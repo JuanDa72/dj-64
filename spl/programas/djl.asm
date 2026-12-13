@@ -11,6 +11,7 @@
 ;  R1 a R6 se conservan; R7 es la pila.
 ;     djl_imprimir_caracter  muestra el caracter cuyo codigo esta en R0
 ;     djl_imprimir_bool      muestra "true" si R0 != 0 y "false" si R0 = 0
+;     djl_sin_pila           informa que la pila se desbordo y se detiene
 ;     djl_leer_caracter      R0 = siguiente caracter que no sea un blanco
 ;     djl_leer_entero        R0 = entero escrito como [+-]digitos
 ;     djl_leer_bool          R0 = 1 si el entero leido es distinto de 0
@@ -36,6 +37,16 @@ djl_imprimir_bool:
 djl_ib_texto:
             Llamar  imprimir_texto
             Ret
+
+; ---------------------------------------------------------------------
+; djl_sin_pila: el prologo de cada funcion salta aqui si la pila llego a
+; menos de 64 palabras del programa (recursion sin fin, locales enormes)
+; ---------------------------------------------------------------------
+djl_sin_pila:
+            CargarValor R7, 0xF000          ; pila nueva: la otra ya no sirve
+            Lea     R0, djl_txt_pila
+            Llamar  imprimir_texto
+            Parar
 
 ; ---------------------------------------------------------------------
 ; djl_leer_caracter: salta espacios, tabuladores y fines de linea
@@ -209,5 +220,6 @@ djl_lr_fin: Pop     R5
 .datos
 djl_txt_verdadero:  "true"
 djl_txt_falso:      "false"
+djl_txt_pila:       "\nerror de ejecucion: se acabo la pila\n"
 djl_diez:           10.0
 djl_uno:            1.0

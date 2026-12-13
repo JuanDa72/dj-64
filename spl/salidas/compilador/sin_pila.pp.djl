@@ -1,0 +1,3 @@
+// sin_pila.djl - Error de ejecucion: recursion que no termina
+int hondo(int n) { return 1 + hondo(n + 1); }
+int main() { print("antes\n"); print(hondo(0)); return 0; }

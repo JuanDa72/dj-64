@@ -4,6 +4,9 @@
 ; =====================================================================
 
 inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
             Llamar        f_main
             Parar
 
@@ -13,6 +16,9 @@ inicio:
 f_abs_f:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 7: if
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -44,6 +50,9 @@ f_heron:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 3
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 15: y = ...
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -136,6 +145,9 @@ f_main:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 1
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 27: x = ...
             Cargar        R0, k4
             Copiar        R2, R6
@@ -184,3 +196,6 @@ s2:         41, 32, 61, 32, 0      ; ") = "
 
 ; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
 #include "djl.asm"
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui

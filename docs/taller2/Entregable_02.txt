@@ -1,0 +1,2076 @@
+% =====================================================================
+%  ENTREGABLE 02 - Informe: marco teorico, problema, diseno, implementacion y experimentacion.
+%  Taller 02 - Analisis sintactico, semantico y generacion de codigo en
+%  YACC: compilador de DJL para el DJ-64 - Lenguajes de programacion
+%  (2025966) - Grupo 2 2026-2. Compilar en Overleaf con pdfLaTeX.
+% =====================================================================
+\documentclass[10pt,letterpaper,twoside]{article}
+
+% ---------------------------- Paquetes ------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-tabla,es-noindentfirst]{babel}
+\usepackage[letterpaper,top=2.5cm,bottom=2.5cm,inner=2.54cm,outer=2.54cm,headheight=16pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,babel}
+\usepackage{hyperref}
+
+\raggedbottom
+
+% ---------------------------- Colores -------------------------------
+\definecolor{unalrojo}{RGB}{163,35,58}
+\definecolor{unalverde}{RGB}{79,124,58}
+\definecolor{enlace}{RGB}{0,170,230}
+
+\hypersetup{colorlinks=true, linkcolor=unalrojo, citecolor=blue,
+  urlcolor=enlace, pdftitle={Taller 02 - Compilador de DJL para el DJ-64}}
+
+% ------------------------ Datos del documento -----------------------
+\newcommand{\tituloCorto}{Compilador de DJL para el DJ-64}
+\newcommand{\fecha}{4 de diciembre de 2026}
+
+% ----------------------------- Escudo -------------------------------
+% ===================================================================
+%  AQUI SE DEBE CARGAR LA IMAGEN DEL ESCUDO DE LA UNIVERSIDAD.
+%  1. Suba la imagen al proyecto de Overleaf (p. ej. escudo_unal.png).
+%  2. Descomente la linea \includegraphics y borre la linea \rule.
+% ===================================================================
+\newcommand{\escudo}[1]{%
+  % \includegraphics[height=#1]{escudo_unal.png}%
+  \rule{0pt}{#1}% espacio reservado mientras no se carga la imagen
+}
+
+% ------------------------- Titulos (estilo) -------------------------
+\titleformat{\section}{\centering\Large\bfseries}{\thesection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.4em}{\color{unalrojo}}
+\titleformat{\paragraph}[block]{\normalsize\bfseries\color{unalrojo}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3.0ex plus 1ex}{1.5ex}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex}{1ex}
+
+% ---------------------- Encabezados y pies --------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\escudo{1.1em}\ Universidad Nacional de Colombia}
+\fancyhead[RE]{\textit{Lenguajes de programación}}
+\fancyhead[CO]{\textit{\tituloCorto}}
+\fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unalrojo}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}%
+  \fancyfoot[C]{\textcolor{unalrojo}{--}\quad\thepage\quad\textcolor{unalrojo}{--}}%
+  \renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+
+% ----------------------------- Listas -------------------------------
+\setlist[itemize,1]{label=\textcolor{unalrojo}{\small\textbullet}}
+\setlist[itemize,2]{label=\textcolor{gray}{--}}
+\setlist[enumerate,1]{label=\textcolor{unalrojo}{\bfseries\arabic*.}}
+
+% ----------------------------- Codigo -------------------------------
+\lstset{basicstyle=\ttfamily\small, columns=fixed, basewidth=0.5em, keepspaces=true,
+  tabsize=8, showstringspaces=false, breaklines=true, upquote=true,
+  xleftmargin=1.5em, escapeinside={(*@}{@*)},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\lstdefinestyle{fuente}{basicstyle=\ttfamily\footnotesize, numbers=left,
+  numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2.5em}
+\lstdefinestyle{traza}{basicstyle=\ttfamily\scriptsize, xleftmargin=0pt, breaklines=false}
+\lstdefinestyle{salida}{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{unalverde}, xleftmargin=0pt}
+% Resalta en amarillo lo que escribe el usuario dentro de un listado
+\newcommand{\entrada}[1]{{\setlength{\fboxsep}{1pt}\colorbox{yellow}{\strut #1}}}
+% Barra invertida en el texto
+\newcommand{\bs}{\textbackslash}
+
+% ----------------------- Pseudocodigo en espanol --------------------
+\floatname{algorithm}{Algoritmo}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicprocedure{\textbf{procedimiento}}
+\algrenewcommand\algorithmicreturn{\textbf{retornar}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+
+% ---------------------- Diagramas UML (TikZ) ------------------------
+\tikzset{
+  uml/.style={node distance=0.42cm and 0.9cm, every node/.style={font=\scriptsize}},
+  ini/.style={circle, fill=black, minimum size=7pt, inner sep=0pt},
+  fin/.style={circle, draw=black, line width=0.6pt, minimum size=10pt, inner sep=0pt,
+    path picture={\fill[black] (path picture bounding box.center) circle (2.7pt);}},
+  act/.style={draw=unalrojo, rounded corners=5pt, fill=unalrojo!6, align=center,
+    text width=5.6cm, minimum height=0.6cm, inner sep=3pt},
+  dec/.style={draw=unalrojo, diamond, fill=white, minimum size=0.45cm, inner sep=0pt},
+  err/.style={draw=red!70!black, rounded corners=5pt, fill=red!5, align=center,
+    text width=4.3cm, inner sep=3pt},
+  alt/.style={draw=unalverde, rounded corners=5pt, fill=unalverde!8, align=center,
+    text width=4.3cm, inner sep=3pt},
+  fl/.style={-{Stealth[length=1.8mm]}, thin},
+  gd/.style={font=\scriptsize\itshape, text=black!75, align=center}
+}
+
+% ------------------------------ Autores -----------------------------
+\newcommand{\autor}[2]{\begin{tabular}[t]{c}#1\\[-1pt]
+  {\scriptsize\texttt{\textcolor{unalverde}{#2}}}\end{tabular}}
+
+
+% =====================================================================
+\begin{document}
+\thispagestyle{primera}
+
+% ----------------------------- Portada ------------------------------
+\begin{center}
+\begin{minipage}[c]{0.20\textwidth}
+  \centering\escudo{3.3cm}% <-- AQUI VA EL ESCUDO (ver definicion de \escudo)
+\end{minipage}%
+\begin{minipage}[c]{0.70\textwidth}
+  \centering
+  {\large\bfseries\color{unalrojo} Taller 02: Análisis sintáctico, semántico\\ y generación de código en YACC}\\[4pt]
+  {\LARGE\bfseries Compilador de DJL\\ para el DJ-64\par}\vspace{3pt}
+  {\large Informe\par}
+\end{minipage}
+
+\vspace{1.4em}
+\autor{Julian David Albarracin Galindo}{jalbarracing@unal.edu.co}\hspace{2em}
+\autor{David Eduardo Calderon Parra}{dcalderonpa@unal.edu.co}\\[10pt]
+\autor{Juan David Cruz Giraldo}{jcruzgi@unal.edu.co}\hspace{1.5em}
+\autor{Daniel Mauricio Marquez Cruz}{damarquezc@unal.edu.co}\hspace{1.5em}
+\autor{Julian Andres Melo Bustos}{jumelob@unal.edu.co}\\[10pt]
+\autor{Gabriel Jeronimo Puentes Umbarila}{gpuentesu@unal.edu.co}\hspace{2em}
+\autor{Jorley Snehider Salas Rocha}{jsalasr@unal.edu.co}
+
+\vspace{1.2em}
+[2025966] Lenguajes de programación\\
+Grupo 2 2026-2\\
+Universidad Nacional de Colombia - Sede Bogotá\\[6pt]
+\textit{Fecha de entrega: \fecha}
+\end{center}
+\vspace{1em}
+
+\begin{center}
+\fcolorbox{unalrojo}{white}{\begin{minipage}{0.9\textwidth}\small
+\textbf{Contenido de la entrega.} Este informe contiene el marco teórico, la descripción y justificación del problema, el diseño (la gramática E-BNF, la interpretación semántica de cada producción y el diseño UML de las acciones semánticas), la implementación y la experimentación con sus pruebas de escritorio. El \textbf{manual de usuario} (Entregable 03) explica cómo compilar y ejecutar programas DJL y describe el lenguaje. El \textbf{manual técnico} (Entregable 04) documenta la gramática completa con sus diagramas de sintaxis, las estructuras de datos, la tabla de símbolos, el generador de código y la biblioteca de tiempo de ejecución. El código fuente completo está en la carpeta \texttt{codigo/}; la gramática para el \textit{Railroad Diagram Generator}, en \texttt{codigo/gramatica/djl.ebnf}; las pruebas de escritorio completas, en \texttt{pruebas\_de\_escritorio/}.
+\end{minipage}}
+\end{center}
+% =====================================================================
+\section{Marco teórico}
+
+\subsection{El compilador dentro del sistema de procesamiento del lenguaje}
+Un \textbf{compilador} traduce un programa escrito en un lenguaje fuente a un programa equivalente en un lenguaje objeto \cite{aho}. Se organiza en una etapa de \textbf{análisis}, que descompone el programa y verifica que esté bien formado, y una etapa de \textbf{síntesis}, que construye el programa objeto. El análisis tiene tres fases: la \textbf{léxica} agrupa los caracteres en tokens; la \textbf{sintáctica} agrupa los tokens en estructuras según una gramática; la \textbf{semántica} verifica el significado: que cada nombre esté declarado, que los tipos sean compatibles, que cada sentencia esté en un lugar válido. La síntesis parte de una representación intermedia (aquí, un árbol sintáctico abstracto) y genera el código.
+
+En el Taller 01 construimos el resto del sistema de procesamiento del lenguaje (SPL) del DJ-64: el preprocesador, el ensamblador, el enlazador-cargador y el analizador léxico de DJL \cite{taller1}. Este taller completa el eslabón que faltaba, el compilador de DJL a ensamblador del DJ-64 (Figura~\ref{fig:spl}).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.8cm, every node/.style={font=\small},
+  caja/.style={draw=unalrojo, thick, rounded corners, fill=unalrojo!8, minimum height=0.75cm, align=center, inner sep=3pt},
+  nueva/.style={draw=unalverde, very thick, rounded corners, fill=unalverde!12, minimum height=0.75cm, align=center, inner sep=3pt},
+  arch/.style={font=\scriptsize\ttfamily, align=center},
+  flecha/.style={-{Stealth}, thick}]
+\node[arch] (djl) {prog.djl};
+\node[caja, right=0.5cm of djl] (pp1) {Preprocesador};
+\node[nueva, right=of pp1] (comp) {\textbf{Compilador DJL}\\léxico + sintáctico +\\semántico + generador};
+\node[caja, right=of comp] (pp2) {Preprocesador\\(\texttt{-I programas})};
+\draw[flecha] (djl) -- (pp1);
+\draw[flecha] (pp1) -- node[above, arch]{.pp.djl} (comp);
+\draw[flecha] (comp) -- node[above, arch]{prog.asm} (pp2);
+\node[caja, below=1.1cm of pp2] (ens) {Ensamblador};
+\node[caja, left=of ens] (car) {Enlazador-\\cargador};
+\node[caja, left=of car] (emu) {Emulador\\DJ-64};
+\draw[flecha] (pp2) -- node[right, arch]{.pp.asm (+ djl.asm\\+ fpu.asm)} (ens);
+\draw[flecha] (ens) -- node[above, arch]{.obj} (car);
+\draw[flecha] (car) -- node[above, arch]{.hex} (emu);
+\end{tikzpicture}
+\caption{El SPL del DJ-64 con el compilador del Taller 02 (en verde). Lo demás es del Taller 01.}\label{fig:spl}
+\end{figure}
+
+\subsection{Gramáticas independientes del contexto, BNF y E-BNF}
+Una \textbf{gramática independiente del contexto} es una cuádrupla $G = (N, T, P, S)$: $N$ es el conjunto de no terminales, $T$ el de terminales (los tokens), $P$ el de producciones $A \rightarrow \alpha$ con $A \in N$ y $\alpha \in (N \cup T)^*$, y $S \in N$ el símbolo inicial \cite{aho}. El lenguaje de $G$ son las cadenas de terminales que se derivan de $S$. Un \textbf{árbol de derivación} muestra cómo se obtiene una cadena; si alguna cadena tiene dos árboles distintos, la gramática es \textbf{ambigua}. Los dos casos clásicos en los lenguajes tipo C son las expresiones escritas sin precedencia (\texttt{a - b * c}) y el \textit{else} colgante (\texttt{if (a) if (b) x; else y;}).
+
+La \textbf{BNF} (forma de Backus-Naur) escribe las producciones con \texttt{::=} y separa las alternativas con \texttt{|}. La \textbf{E-BNF} (BNF extendida) agrega los operadores de las expresiones regulares: opcional (\texttt{x?}), repetición (\texttt{x*} cero o más veces, \texttt{x+} una o más) y agrupación con paréntesis. Así las listas se escriben sin recursión y la gramática es más corta y legible. Usamos la notación E-BNF del W3C (la de la especificación de XML \cite{w3c}), que es la que lee el \textit{Railroad Diagram Generator} \cite{rr}.
+
+Un \textbf{diagrama de sintaxis} (o de ferrocarril) dibuja cada producción como una vía que se recorre de izquierda a derecha: los terminales van en cajas redondeadas, los no terminales en cajas rectangulares, una alternativa es una bifurcación, una parte opcional es un desvío que la salta y una repetición es un lazo de regreso. Cada construcción de E-BNF tiene su forma de vía, así que la gramática y sus diagramas son dos vistas del mismo objeto.
+
+\subsection{Análisis sintáctico ascendente: LR y LALR(1)}
+Un analizador \textbf{ascendente} construye el árbol desde las hojas hacia la raíz. Usa una pila y, en cada paso, \textbf{desplaza} el siguiente token a la pila o \textbf{reduce}: reemplaza en la cima el lado derecho $\alpha$ de una producción $A \rightarrow \alpha$ (el \textit{mango}) por $A$. Decide con un autómata finito sobre el contenido de la pila y el token de \textbf{preanálisis} (\textit{lookahead}); el autómata se codifica en las tablas ACCIÓN e IR-A \cite{aho}. La familia LR(1) usa un token de preanálisis. \textbf{LALR(1)} fusiona los estados LR(1) que tienen el mismo núcleo: produce tablas del tamaño de las de LR(0) con casi todo el poder de LR(1), y es el método de YACC y de Bison.
+
+Si en un estado hay dos acciones posibles para el mismo preanálisis hay un \textbf{conflicto} (desplazar/reducir o reducir/reducir), que casi siempre viene de una ambigüedad. Los conflictos de las expresiones se eliminan con un no terminal por nivel de precedencia (o con declaraciones de precedencia y asociatividad), y el del \textit{else} colgante dando prioridad a desplazar el \textit{else}, que así se une al \textit{if} más cercano.
+
+Una \textbf{prueba de escritorio} de un analizador LR registra, paso a paso, el contenido de la pila, el preanálisis y la acción tomada. Si termina en \textit{aceptar}, la cadena de tokens pertenece al lenguaje de la gramática: es la prueba de que un programa es sintácticamente correcto.
+
+\subsection{YACC y Bison}
+YACC (\textit{Yet Another Compiler-Compiler}) \cite{johnson} genera un analizador LALR(1) en C a partir de una gramática con acciones. \textbf{Bison} \cite{bison} es su versión GNU y acepta las mismas gramáticas. Un archivo \texttt{.y} tiene tres partes separadas por \texttt{\%\%}:
+\begin{itemize}
+  \item \textbf{declaraciones}: los tokens (\texttt{\%token}), los tipos de los valores semánticos (\texttt{\%union} y \texttt{\%type}) y las precedencias (\texttt{\%left}, \texttt{\%right}, \texttt{\%nonassoc}, \texttt{\%precedence});
+  \item \textbf{reglas}, con acciones en C entre llaves. En una acción, \texttt{\$\$} es el valor del lado izquierdo y \texttt{\$1}, \texttt{\$2}, \ldots{} los de los símbolos del lado derecho;
+  \item \textbf{código} C de apoyo.
+\end{itemize}
+Una acción escrita en medio de una regla se convierte en un no terminal vacío (\texttt{\$@n}) que se reduce en ese punto. Sirve para actuar antes de leer el resto de la regla, por ejemplo para abrir un ámbito al leer una llave.
+
+La \textbf{recuperación de errores} usa el token especial \texttt{error}. Al encontrar un error, el analizador desapila hasta un estado que pueda desplazar \texttt{error}, lo desplaza y descarta tokens hasta que pueda seguir (\textit{modo de pánico}); \texttt{yyerrok} indica que ya se recuperó. Bison agrega tres opciones que usamos:
+\begin{itemize}
+  \item \texttt{\%define parse.error custom}: los mensajes de error los escribe el programa (en español);
+  \item \texttt{\%define parse.lac full} (\textit{Lookahead Correction}): la lista de tokens esperados es exacta aunque el autómata haga reducciones por omisión;
+  \item \texttt{\%define parse.trace}: la traza de cada desplazamiento y reducción, de la que sale la prueba de escritorio.
+\end{itemize}
+El analizador léxico, hecho con Flex, entrega cada token con \texttt{yylex()} y su valor semántico en \texttt{yylval}.
+
+\subsection{Análisis semántico y traducción dirigida por la sintaxis}
+La semántica estática se describe con una \textbf{gramática de atributos}: cada símbolo tiene atributos y cada producción tiene reglas que los calculan \cite{aho}. Los atributos \textbf{sintetizados} se calculan a partir de los hijos y los \textbf{heredados} a partir del padre o de los hermanos. Una definición con solo atributos sintetizados (S-atribuida) se evalúa de forma natural durante un análisis LR, al reducir. Los atributos heredados de izquierda a derecha se simulan con acciones a mitad de regla, con atributos de un símbolo anterior de la misma regla (\texttt{\$1.tipo} en una lista de declaradores) o con el estado del traductor: la función en curso, el ámbito actual, el número de ciclos abiertos.
+
+Las tareas del análisis semántico son:
+\begin{itemize}
+  \item la \textbf{tabla de símbolos} con ámbitos anidados: una pila en la que se abre y se cierra un nivel por bloque, y se busca desde el nivel más interno;
+  \item la \textbf{verificación de tipos}: cada expresión tiene un tipo y los operandos de cada operador deben ser compatibles;
+  \item las \textbf{conversiones implícitas} (coerciones), como de \texttt{int} a \texttt{float} en \texttt{2 * 3.5};
+  \item las reglas de contexto: variables declaradas antes de usarse, número y tipo de los argumentos, \texttt{return} según el tipo de la función, \texttt{break} dentro de un ciclo, constantes de solo lectura.
+\end{itemize}
+
+\subsection{Generación de código}
+Las acciones semánticas construyen un \textbf{árbol sintáctico abstracto} (AST). El AST conserva la estructura que importa (operadores, operandos, sentencias) y descarta los detalles de la sintaxis concreta (paréntesis, separadores, niveles de precedencia). El generador lo recorre y emite instrucciones.
+
+En una máquina de registros con pila, una expresión se evalúa en un \textbf{acumulador} y los resultados intermedios se guardan en la pila. Las condiciones se traducen con \textbf{código de salto}: en lugar de calcular un 0 o un 1, la condición salta a una etiqueta si es verdadera (o si es falsa). Así \texttt{\&\&} y \texttt{||} se evalúan en \textbf{cortocircuito}: el operando derecho solo se evalúa si hace falta, como exige la semántica de C.
+
+Cada llamada a una función crea en la pila un \textbf{registro de activación} (marco) con los argumentos, la dirección de retorno, el puntero de marco anterior y las variables locales. Un registro, el \textbf{puntero de marco} (FP), da acceso a todos ellos con desplazamientos fijos aunque la pila siga creciendo. Las variables globales y las constantes van a la sección de datos.
+
+\subsection{Punto flotante IEEE 754 en el DJ-64}
+El tipo \texttt{float} de DJL es un doble IEEE 754 \cite{ieee754}: 1 bit de signo, 11 de exponente con sesgo 1023 y 52 de fracción, en una palabra de 64 bits del DJ-64. El DJ-64 no tiene instrucciones de punto flotante. La FPU que diseñamos en la Tarea 11 y que escribimos en ensamblador en la Tarea 17 (\texttt{fpu.asm}) \cite{dj64} emula por software la suma, la resta, la multiplicación, la división, la comparación, el cambio de signo, las conversiones entre entero y real y la impresión con $p$ decimales, con redondeo al par más cercano. El código generado usa esas rutinas en toda operación con \texttt{float}.
+
+\subsection{El algoritmo de Euclides}
+El máximo común divisor de dos enteros cumple $\mathrm{mcd}(a, b) = \mathrm{mcd}(b, a \bmod b)$ y $\mathrm{mcd}(a, 0) = a$ \cite{knuth}. Cada paso reemplaza el par por uno menor, así que el algoritmo termina; por el teorema de Lamé, el número de divisiones no pasa de cinco veces el número de cifras decimales del menor de los dos. La versión \textbf{extendida} devuelve además enteros $s$ y $t$ tales que $s\,a + t\,b = \mathrm{mcd}(a, b)$ (identidad de Bézout), y $\mathrm{mcm}(a, b) = a / \mathrm{mcd}(a, b) \cdot b$. Es el programa de prueba que el enunciado exige (literal f) y ejercita ciclos, recursión, arreglos y aritmética entera de 64 bits.
+
+% =====================================================================
+\section{Descripción y justificación del problema}
+
+El Taller 02 pide construir, sobre el SPL del Taller 01, el análisis sintáctico, el análisis semántico y la generación de código del lenguaje DJL con YACC o una herramienta equivalente:
+\begin{enumerate}[label=\textcolor{unalrojo}{\bfseries\alph*)}]
+  \item una gramática independiente del contexto en E-BNF, tan general y flexible como sea posible y completa (todo no terminal definido);
+  \item el analizador léxico del Taller 01, ajustado si hace falta;
+  \item los diagramas de sintaxis léxicos y sintácticos, hechos con el \textit{Railroad Diagram Generator}, y el archivo \texttt{.ebnf} que ese programa lee;
+  \item la interpretación semántica de cada producción en lenguaje natural y el diseño UML de cada acción semántica, con soporte de punto flotante;
+  \item la implementación en YACC con acciones semánticas reales, que hagan lo que el programa dice;
+  \item al menos cinco programas representativos y complejos, con pruebas de escritorio que muestren que la gramática los acepta (uno de ellos, el algoritmo de Euclides), y su ejecución y análisis;
+  \item los entregables de una tarea automatizada.
+\end{enumerate}
+
+Estas son las decisiones principales del diseño y su justificación:
+\begin{itemize}
+  \item \textbf{Generar código real para el DJ-64.} La forma más directa de mostrar que las acciones semánticas ``hacen lo que el programa dice'' es ejecutar el programa. El compilador produce ensamblador del DJ-64; el resto del SPL (preprocesador, ensamblador y cargador) lo convierte en una imagen de memoria, y el emulador la ejecuta. Así cada resultado se puede comparar con el del mismo algoritmo escrito en Python.
+  \item \textbf{Bison.} Es la versión GNU de YACC: acepta la misma gramática y las mismas acciones, y además ofrece mensajes de error propios, la corrección del preanálisis (LAC) y la traza con la que se hacen las pruebas de escritorio.
+  \item \textbf{Un árbol sintáctico y un generador aparte.} Las acciones semánticas verifican el programa y construyen el árbol; el código se genera al final, cuando ya se conocen todas las funciones, el tamaño de cada marco y todas las variables globales. Generar el código dentro de las acciones obligaría a remendar los saltos hacia adelante y a usar tamaños que todavía no se han leído.
+  \item \textbf{El mismo analizador léxico.} \texttt{lexico.l} se compila en dos modos: el del Taller 01 (listado de tokens y tablas) y, con \texttt{-DCOMPILADOR}, como la función \texttt{yylex} de Bison. Así el compilador reconoce exactamente el vocabulario que documentamos en el Taller 01, con los mismos códigos de token (101 a 1109).
+  \item \textbf{La FPU de la Tarea 17.} El punto flotante no se vuelve a implementar: el código generado llama a las rutinas de \texttt{fpu.asm} a través de una pequeña biblioteca de tiempo de ejecución, \texttt{djl.asm}, que agrega la lectura del teclado y la impresión de caracteres y valores lógicos.
+\end{itemize}
+% =====================================================================
+\section{Diseño de la solución}
+
+\subsection{Arquitectura}
+El compilador es un solo programa, \texttt{./compilador}, hecho de cuatro piezas (Figura~\ref{fig:arquitectura}). El analizador léxico entrega los tokens al sintáctico; en cada reducción, el sintáctico ejecuta una acción semántica que consulta y actualiza la tabla de símbolos, verifica los tipos y construye un nodo del árbol sintáctico. Al aceptar el programa, si no hubo errores, el generador recorre el árbol y escribe el ensamblador.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=0.45cm and 0.7cm, every node/.style={font=\small},
+  caja/.style={draw=unalrojo, thick, rounded corners, fill=unalrojo!8, minimum height=0.8cm, align=center, inner sep=3pt, text width=2.6cm},
+  dato/.style={draw=gray, rounded corners=1pt, fill=gray!8, align=center, font=\scriptsize, inner sep=3pt},
+  arch/.style={font=\scriptsize\ttfamily, align=center},
+  flecha/.style={-{Stealth}, thick}]
+\node[caja] (lex) {Analizador léxico\\\scriptsize\texttt{lexico.l} (Flex,\\\texttt{-DCOMPILADOR})};
+\node[caja, right=1.3cm of lex] (sin) {Analizador sintáctico\\\scriptsize\texttt{compilador.y}\\(Bison, LALR(1))};
+\node[caja, right=1.3cm of sin] (sem) {Acciones semánticas\\\scriptsize\texttt{semantico.c}};
+\node[caja, below=1.3cm of sem] (gen) {Generador de código\\\scriptsize\texttt{generador.c}};
+\node[dato, below=1.25cm of sin] (ts) {tabla de símbolos\\(pila de ámbitos)\\y tipos};
+\node[dato, right=0.5cm of gen] (ast) {árbol sintáctico\\abstracto (AST)};
+\node[arch, left=0.6cm of lex] (in) {prog.pp.djl};
+\node[arch, below=0.6cm of gen] (out) {prog.asm (+ \#include "djl.asm")};
+\draw[flecha] (in) -- (lex);
+\draw[flecha] (lex) -- node[above, arch]{token,\\yylval} (sin);
+\draw[flecha] (sin) -- node[above, arch]{reducir:\\acción} (sem);
+\draw[flecha, <->] (sem) -- (ts);
+\draw[flecha] (sem.east) -| (ast.north);
+\draw[flecha] (ast) -- (gen);
+\draw[flecha] (ts) -- (gen);
+\draw[flecha] (gen) -- (out);
+\node[dato, below=0.5cm of lex] (err) {mensajes de error\\léxicos, sintácticos\\y semánticos};
+\draw[flecha, gray] (lex) -- (err);
+\end{tikzpicture}
+\caption{Arquitectura del compilador de DJL.}\label{fig:arquitectura}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Archivos nuevos y modificados en el Taller 02 (carpeta \texttt{spl/} del repositorio).}\label{tab:archivos}
+\begin{tabular}{|p{4.1cm}|r|p{8.6cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Archivo} & \textbf{Líneas} & \textbf{Contenido} \\ \hline
+\texttt{compilador.y} & 593 & Gramática de DJL para Bison con sus acciones, mensajes de error en español, prueba de escritorio (\texttt{-d}) y programa principal. \\ \hline
+\texttt{semantico.c} & 947 & Tipos, tabla de símbolos con ámbitos, verificaciones y construcción del árbol (las acciones semánticas). \\ \hline
+\texttt{generador.c} & 750 & Árbol $\rightarrow$ ensamblador del DJ-64: marcos, expresiones, código de salto, datos. \\ \hline
+\texttt{djl.h} & 197 & Estructuras compartidas (Tipo, Simbolo, Nodo, atributos) y prototipos. \\ \hline
+\texttt{programas/djl.asm} & 225 & Biblioteca de tiempo de ejecución: lectura de enteros, reales, caracteres y lógicos; impresión de caracteres y lógicos; parada por falta de pila. Incluye \texttt{fpu.asm}. \\ \hline
+\texttt{lexico.l} & 431 & El léxico del Taller 01, ahora también en modo compilador (literal b). \\ \hline
+\texttt{gramatica/djl.ebnf} & 190 & La gramática en E-BNF para el \textit{Railroad Diagram Generator} (literales a y c). \\ \hline
+\texttt{gramatica/verificar\_ebnf.py} & 31 & Verifica que todo no terminal esté definido y sea alcanzable. \\ \hline
+\texttt{pruebas/compilador/} & & Siete programas DJL, sus entradas, la referencia en Python y las pruebas de errores. \\ \hline
+\texttt{spl.sh}, \texttt{correr\_dj64.py}, \texttt{preprocesador.l} & & \texttt{spl.sh} compila programas \texttt{.djl}; el emulador lee el teclado de la entrada estándar; el preprocesador busca los \texttt{\#include} con \texttt{-I}. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{(a) Gramática de DJL en E-BNF}
+La gramática se diseñó para que DJL sea un lenguaje tan general y flexible como un subconjunto real de C:
+\begin{itemize}
+  \item un programa es una secuencia libre de registros, declaraciones globales y funciones (prototipos y definiciones);
+  \item una declaración puede tener varios declaradores, valores iniciales y \texttt{const}, y puede aparecer en cualquier punto de un bloque;
+  \item los arreglos tienen cualquier número de dimensiones, con tamaños que son expresiones enteras constantes (literales, constantes \texttt{const} o macros \texttt{\#define});
+  \item los registros (\texttt{struct}) son tipos abstractos de datos: sus campos pueden ser de cualquier tipo, incluidos arreglos y otros registros; hay arreglos de registros, y los registros se asignan y se pasan por valor completos;
+  \item las funciones admiten prototipos (y con ellos la recursión mutua), parámetros simples y registros por valor, y arreglos por referencia (\texttt{v[]}, \texttt{m[][N]});
+  \item están todas las sentencias estructuradas de C: \texttt{if}/\texttt{else}, \texttt{while}, \texttt{do}-\texttt{while}, \texttt{for} con sus tres partes opcionales, \texttt{break}, \texttt{continue}, \texttt{return}, bloques anidados, y la entrada y salida con listas en \texttt{read} y \texttt{print};
+  \item las expresiones tienen siete niveles de precedencia (Tabla~\ref{tab:precedencia}) y operadores lógicos en cortocircuito.
+\end{itemize}
+
+La gramática completa está en \texttt{spl/gramatica/djl.ebnf} y tiene tres niveles, cada uno con su símbolo inicial: el sintáctico (\texttt{Programa}), el léxico (\texttt{TextoFuente}) y el del preprocesador (\texttt{Directiva}). Este es el nivel sintáctico; el léxico y el del preprocesador están en el manual técnico.
+
+\begin{lstlisting}[style=fuente, firstnumber=26]
+Programa          ::= Elemento*
+
+Elemento          ::= DefinicionStruct
+                    | Declaracion
+                    | Funcion
+
+/* registros (tipo abstracto de datos) */
+DefinicionStruct  ::= 'struct' Identificador '{' Campo+ '}' ';'
+
+Campo             ::= Tipo Identificador Dimension* ';'
+
+/* variables y constantes, globales o locales */
+Declaracion       ::= 'const'? Tipo Declarador ( ',' Declarador )* ';'
+
+Declarador        ::= Identificador Dimension* ( '=' Expresion )?
+
+/* el tamano es una expresion entera constante: literal, const o #define */
+Dimension         ::= '[' Expresion ']'
+
+Tipo              ::= 'int'
+                    | 'float'
+                    | 'bool'
+                    | 'char'
+                    | 'void'
+                    | 'struct' Identificador
+
+/* con ';' es un prototipo; con un bloque, la definicion */
+Funcion           ::= Tipo Identificador '(' Parametros? ')' ( Bloque | ';' )
+
+Parametros        ::= Parametro ( ',' Parametro )*
+
+/* un arreglo se recibe por referencia: v[] o m[][N] */
+Parametro         ::= Tipo Identificador ( '[' ']' Dimension* )?
+
+Bloque            ::= '{' ( Declaracion | Sentencia )* '}'
+
+Sentencia         ::= Bloque
+                    | Asignacion ';'
+                    | Llamada ';'
+                    | SentenciaIf
+                    | SentenciaWhile
+                    | SentenciaDo
+                    | SentenciaFor
+                    | 'break' ';'
+                    | 'continue' ';'
+                    | 'return' Expresion? ';'
+                    | SentenciaPrint
+                    | SentenciaRead
+                    | ';'
+
+/* el else se asocia con el if mas cercano que no tenga else */
+SentenciaIf       ::= 'if' '(' Expresion ')' Sentencia ( 'else' Sentencia )?
+
+SentenciaWhile    ::= 'while' '(' Expresion ')' Sentencia
+
+SentenciaDo       ::= 'do' Sentencia 'while' '(' Expresion ')' ';'
+
+SentenciaFor      ::= 'for' '(' Asignacion? ';' Expresion? ';' Asignacion? ')' Sentencia
+
+SentenciaPrint    ::= 'print' '(' ( Expresion ( ',' Expresion )* )? ')' ';'
+
+SentenciaRead     ::= 'read' '(' Variable ( ',' Variable )* ')' ';'
+
+Asignacion        ::= Variable '=' Expresion
+
+/* expresiones: un nivel por precedencia, de menor a mayor */
+Expresion         ::= Conjuncion ( '||' Conjuncion )*
+
+Conjuncion        ::= Igualdad ( '&&' Igualdad )*
+
+Igualdad          ::= Relacion ( ( '==' | '!=' ) Relacion )?
+
+Relacion          ::= Suma ( ( '<' | '<=' | '>' | '>=' ) Suma )?
+
+Suma              ::= Termino ( ( '+' | '-' ) Termino )*
+
+Termino           ::= Factor ( ( '*' | '/' | '%' ) Factor )*
+
+Factor            ::= ( '-' | '!' )* Primario
+
+Primario          ::= ConstanteEntera
+                    | ConstanteReal
+                    | ConstanteCaracter
+                    | ConstanteCadena
+                    | 'true'
+                    | 'false'
+                    | Variable
+                    | Llamada
+                    | '(' Expresion ')'
+
+Variable          ::= Identificador ( '[' Expresion ']' | '.' Identificador )*
+
+\end{lstlisting}
+
+
+\begin{table}[H]\centering\small
+\caption{Precedencia y asociatividad de los operadores de DJL.}\label{tab:precedencia}
+\begin{tabular}{|c|l|l|l|}\hline
+\rowcolor{unalrojo!15}\textbf{Nivel} & \textbf{Operadores} & \textbf{Asociatividad} & \textbf{No terminal} \\ \hline
+1 (menor) & \texttt{||} & izquierda & \texttt{Expresion} \\ \hline
+2 & \texttt{\&\&} & izquierda & \texttt{Conjuncion} \\ \hline
+3 & \texttt{==} \ \texttt{!=} & no asociativo & \texttt{Igualdad} \\ \hline
+4 & \texttt{<} \ \texttt{<=} \ \texttt{>} \ \texttt{>=} & no asociativo & \texttt{Relacion} \\ \hline
+5 & \texttt{+} \ \texttt{-} & izquierda & \texttt{Suma} \\ \hline
+6 & \texttt{*} \ \texttt{/} \ \texttt{\%} & izquierda & \texttt{Termino} \\ \hline
+7 (mayor) & \texttt{-} \ \texttt{!} (unarios) & derecha & \texttt{Factor} \\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Una gramática sin ambigüedades.} La precedencia queda en la gramática con un no terminal por nivel, y la asociatividad por la izquierda con la repetición (en Bison, con recursión por la izquierda: \texttt{suma : suma "+" termino}). Los relacionales y la igualdad no se encadenan: \texttt{a < b < c} es un error de sintaxis y no la comparación de un \texttt{bool} con \texttt{c}, que en C es una fuente frecuente de errores. El \textit{else} colgante se resuelve con dos declaraciones: \texttt{\%precedence SIN\_ELSE} antes de \texttt{\%precedence "else"}, y la regla del \texttt{if} sin \textit{else} lleva \texttt{\%prec SIN\_ELSE}; así Bison prefiere desplazar el \textit{else}, que se une al \textit{if} más cercano. Con esto, Bison construye un autómata LALR(1) de 203 estados y 109 reglas \textbf{sin ningún conflicto}.
+
+\paragraph{De la E-BNF a Bison.} Bison solo acepta BNF, así que en \texttt{compilador.y} cada repetición se escribe con recursión por la izquierda y cada opcional con un no terminal que puede ser vacío. Las dos gramáticas generan el mismo lenguaje; la de Bison tiene 105 producciones (Sección~\ref{sec:producciones}). La recursión por la izquierda es la adecuada para un analizador LR: la pila no crece con la longitud de la lista.
+
+\subsection{(b) Ajustes al analizador léxico}
+El analizador léxico es el mismo \texttt{lexico.l} del Taller 01 y reconoce el mismo vocabulario. Se compila en dos modos:
+\begin{itemize}
+  \item \textbf{sin opciones}, es el programa \texttt{./lexico} del Taller 01: lista los tokens y escribe la tabla de símbolos y la de constantes. Su salida es idéntica byte por byte a la anterior;
+  \item \textbf{con \texttt{-DCOMPILADOR}}, incluye \texttt{compilador.tab.h} (los códigos de los tokens que genera Bison) y cada regla devuelve su token con \texttt{return}. El valor semántico \texttt{yylval.lex} lleva el lexema, la línea y el número de la entrada en la tabla de símbolos del léxico. Este número aparece en la columna LEXICO de la tabla del compilador y une las dos tablas.
+\end{itemize}
+Los cambios son pocos: la macro \texttt{DEVOLVER(c)}, que en modo compilador devuelve el token y en modo listado no hace nada; la función \texttt{token()}, que además llena \texttt{yylval}; el listado escrito en un \texttt{FILE*}, para que la opción \texttt{-l} del compilador lo guarde en un archivo; y cinco funciones que usa el compilador (\texttt{lex\_linea}, \texttt{lex\_errores}, \texttt{lex\_texto}, \texttt{lex\_listar} y \texttt{lex\_tablas}). Los códigos de los tokens no cambian: Bison declara cada token con su código del Taller 01 (\texttt{\%token TK\_INT 101 "int"}). Un token con un error léxico se informa y se descarta, y el análisis sigue.
+
+\subsection{(c) Diagramas de sintaxis}
+Los 53 diagramas de sintaxis (30 sintácticos, 18 léxicos y 5 del preprocesador) se generaron con el \textit{Railroad Diagram Generator} \cite{rr} a partir de \texttt{djl.ebnf}, el archivo que se entrega. Están en el manual técnico (Entregable~04, sección ``Diagramas de sintaxis''), junto con la forma de volver a generarlos. El script \texttt{verificar\_ebnf.py} comprueba que la gramática está completa: cada no terminal que se usa está definido una sola vez y cada no terminal definido se alcanza desde un símbolo inicial.
+
+\subsection{(d) Interpretación semántica de las producciones}\label{sec:producciones}
+
+\paragraph{Atributos.} Cada símbolo de la gramática tiene un valor semántico (su atributo), declarado en la \texttt{\%union} de \texttt{compilador.y} (Tabla~\ref{tab:atributos}). Casi todos son \textbf{sintetizados}: el tipo de una expresión y su nodo suben por el árbol. Los atributos que en una gramática de atributos serían \textbf{heredados} se simulan de tres formas: en \texttt{declaradores}, el tipo y el \texttt{const} de la primera variable viajan en el atributo de la lista (\texttt{\$1.tipo}, \texttt{\$1.constante}) hacia los declaradores siguientes; las acciones a mitad de regla (\texttt{\$@1}, \texttt{\$@2}, \texttt{\$@3}) actúan antes de leer el cuerpo de un registro, de una función o de un bloque; y el estado del traductor guarda el contexto: la pila de ámbitos, la función en curso, el tamaño de su marco y el número de ciclos abiertos.
+
+\begin{table}[H]\centering\small
+\caption{Atributo (valor semántico) de cada clase de símbolo.}\label{tab:atributos}
+\begin{tabular}{|p{5.2cm}|l|p{6.2cm}|}\hline
+\rowcolor{unalrojo!15}\textbf{Símbolos} & \textbf{Tipo C} & \textbf{Contenido} \\ \hline
+todos los tokens & \texttt{Lexema} & lexema, línea y entrada en la tabla del léxico \\ \hline
+\textit{tipo} & \texttt{Tipo *} & el tipo (\texttt{int}, \ldots, \texttt{struct S}) \\ \hline
+\textit{declarador} & \texttt{Declarador} & nombre, dimensiones y valor inicial \\ \hline
+\textit{declaradores} & \texttt{Declaraciones} & tipo y \texttt{const} comunes (heredados por los declaradores siguientes) y los nodos generados \\ \hline
+\textit{encabezado} & \texttt{Firma *} & tipo de retorno, nombre y parámetros \\ \hline
+\textit{parametros}, \textit{parametros\_opc} & \texttt{ListaParametros} & arreglo de símbolos de parámetros \\ \hline
+\textit{parametro} & \texttt{Simbolo *} & el símbolo del parámetro \\ \hline
+expresiones, sentencias, \textit{dimensiones}, listas & \texttt{Nodo *} & el nodo del árbol (con su tipo) o la lista de nodos \\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Producciones.} La Tabla~\ref{tab:producciones} da, para cada una de las 105 producciones de \texttt{compilador.y}, su significado en lenguaje natural y la acción semántica que lo realiza; la última columna remite al diagrama UML que detalla la acción. Los no terminales van en cursiva y los terminales en letra de máquina; $\varepsilon$ es la cadena vacía y \texttt{\$@n} es el no terminal vacío de una acción a mitad de regla.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|r|p{4.3cm}|p{7.0cm}|p{3.3cm}|}
+\caption{Interpretación semántica de las 105 producciones de \texttt{compilador.y}.}\label{tab:producciones}\\ \hline
+\rowcolor{unalrojo!15}\textbf{N.} & \textbf{Producción} & \textbf{Interpretación semántica} & \textbf{Acción semántica} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{N.} & \textbf{Producción} & \textbf{Interpretación semántica} & \textbf{Acción semántica} \\ \hline\endhead
+\hline\endfoot
+1 & \textit{programa} $\rightarrow$ \textit{elementos} & Un programa es la secuencia de sus definiciones. Al llegar al fin del archivo se verifica el programa completo: debe existir \texttt{main} y toda función usada debe tener cuerpo. Si no hubo errores se genera el código. & \texttt{verificar\_programa()} (Fig.~\ref{fig:programa}) \\ \hline
+2 & \textit{elementos} $\rightarrow$ $\varepsilon$ & El programa vacío: todavía no hay definiciones. & --- \\ \hline
+3 & \textit{elementos} $\rightarrow$ \textit{elementos} \textit{elemento} & Las definiciones se procesan en el orden del texto: un nombre debe declararse antes de usarse. & --- \\ \hline
+4 & \textit{elemento} $\rightarrow$ \textit{definicion\_struct} & Definición de un tipo registro (TDA). & --- \\ \hline
+5 & \textit{elemento} $\rightarrow$ \textit{declaracion} & Declaración de variables o constantes globales: van a la sección de datos. & ya hecha en \texttt{declaradores} \\ \hline
+6 & \textit{elemento} $\rightarrow$ \textit{funcion} & Prototipo o definición de una función. & --- \\ \hline
+7 & \textit{elemento} $\rightarrow$ \texttt{error} \texttt{;} & Recuperación de un error sintáctico fuera de las funciones: se descarta hasta el \texttt{;}. & \texttt{yyerrok}; cerrar ámbitos abiertos \\ \hline
+8 & \textit{elemento} $\rightarrow$ \texttt{error} \textit{bloque} & Recuperación: se descarta hasta un bloque \texttt{\{...\}} completo (p. ej. un encabezado de función mal escrito). & \texttt{yyerrok}; cerrar ámbitos abiertos \\ \hline
+9 & \textit{definicion\_struct} $\rightarrow$ \texttt{struct} \texttt{identificador} \texttt{\{} \textit{campos} \texttt{\}} \texttt{;} & Define el tipo \texttt{struct identificador}; al leer la llave se abre el registro y al cerrarla queda definido. Después se puede usar como tipo. & \texttt{empezar\_struct}, \texttt{terminar\_struct} (Fig.~\ref{fig:struct}) \\ \hline
+10 & \textit{campos} $\rightarrow$ \textit{campo} & Un registro tiene al menos un campo. & --- \\ \hline
+11 & \textit{campos} $\rightarrow$ \textit{campos} \textit{campo} & Los campos se ubican en el orden en que se escriben. & --- \\ \hline
+12 & \textit{campo} $\rightarrow$ \textit{tipo} \texttt{identificador} \textit{dimensiones} \texttt{;} & Un campo con su tipo (que puede ser arreglo o registro); su desplazamiento es el tamaño acumulado del registro. & \texttt{agregar\_campo} (Fig.~\ref{fig:struct}) \\ \hline
+13 & \textit{declaracion} $\rightarrow$ \textit{declaradores} \texttt{;} & Una declaración completa; su valor es la lista de nodos de declaración (solo de variables locales). & \texttt{\$\$ = \$1.nodos} \\ \hline
+14 & \textit{declaradores} $\rightarrow$ \textit{tipo} \textit{declarador} & Primera variable de una declaración: su tipo es \texttt{tipo} con las dimensiones del declarador. & \texttt{declarar\_variable(0, \ldots{})} (Fig.~\ref{fig:declaracion}) \\ \hline
+15 & \textit{declaradores} $\rightarrow$ \texttt{const} \textit{tipo} \textit{declarador} & Primera constante: igual que una variable, pero de solo lectura y con valor inicial obligatorio. & \texttt{declarar\_variable(1, \ldots{})} (Fig.~\ref{fig:declaracion}) \\ \hline
+16 & \textit{declaradores} $\rightarrow$ \textit{declaradores} \texttt{,} \textit{declarador} & Más variables en la misma declaración: heredan el tipo y el \texttt{const} de la primera (atributos \texttt{tipo} y \texttt{constante}). & \texttt{declarar\_variable(\$1.constante, \$1.tipo, \ldots{})} (Fig.~\ref{fig:declaracion}) \\ \hline
+17 & \textit{declarador} $\rightarrow$ \texttt{identificador} \textit{dimensiones} & Nombre de la variable y sus dimensiones, sin valor inicial. & \texttt{\$\$ = (id, dims, NULL)} \\ \hline
+18 & \textit{declarador} $\rightarrow$ \texttt{identificador} \textit{dimensiones} \texttt{=} \textit{expresion} & Nombre, dimensiones y valor inicial. & \texttt{\$\$ = (id, dims, expresion)} \\ \hline
+19 & \textit{dimensiones} $\rightarrow$ $\varepsilon$ & Sin dimensiones: la variable es un valor simple o un registro. & \texttt{\$\$ = NULL} \\ \hline
+20 & \textit{dimensiones} $\rightarrow$ \textit{dimensiones} \texttt{[} \textit{expresion} \texttt{]} & Una dimensión más. El tamaño debe ser una expresión entera constante (literal, \texttt{const} o \texttt{\#define}). & \texttt{dimension} (Fig.~\ref{fig:dimension}) \\ \hline
+21 & \textit{tipo} $\rightarrow$ \texttt{int} & Entero de 64 bits con signo. & \texttt{tipo\_basico(T\_INT)} \\ \hline
+22 & \textit{tipo} $\rightarrow$ \texttt{float} & Real doble IEEE 754 de 64 bits (operado por la FPU). & \texttt{tipo\_basico(T\_FLOAT)} \\ \hline
+23 & \textit{tipo} $\rightarrow$ \texttt{bool} & Valor lógico: 0 es falso y 1 es verdadero. & \texttt{tipo\_basico(T\_BOOL)} \\ \hline
+24 & \textit{tipo} $\rightarrow$ \texttt{char} & Carácter: su código en una palabra. & \texttt{tipo\_basico(T\_CHAR)} \\ \hline
+25 & \textit{tipo} $\rightarrow$ \texttt{void} & Sin valor: solo como tipo de retorno de una función. & \texttt{tipo\_basico(T\_VOID)} \\ \hline
+26 & \textit{tipo} $\rightarrow$ \texttt{struct} \texttt{identificador} & Un registro definido antes. & \texttt{tipo\_struct} (Fig.~\ref{fig:struct}) \\ \hline
+27 & \textit{funcion} $\rightarrow$ \textit{encabezado} \texttt{;} & Prototipo: declara la función para poder llamarla antes de definirla (p. ej. recursión mutua). & \texttt{declarar\_funcion(f, 0)} (Fig.~\ref{fig:funcion}) \\ \hline
+28 & \textit{funcion} $\rightarrow$ \textit{encabezado} \texttt{\$@2} \textit{cuerpo} & Definición. La acción a mitad de regla (\texttt{\$@2}) declara la función y abre su ámbito con los parámetros; al reducir, se guarda el cuerpo y se cierra el ámbito. & \texttt{declarar\_funcion(f, 1)}, \texttt{terminar\_funcion} (Fig.~\ref{fig:funcion}) \\ \hline
+29 & \textit{encabezado} $\rightarrow$ \textit{tipo} \texttt{identificador} \texttt{(} \textit{parametros\_opc} \texttt{)} & La firma: tipo de retorno, nombre y parámetros. & \texttt{firma} (Fig.~\ref{fig:funcion}) \\ \hline
+30 & \textit{parametros\_opc} $\rightarrow$ $\varepsilon$ & Función sin parámetros. & \texttt{\$\$ = (NULL, 0)} \\ \hline
+31 & \textit{parametros\_opc} $\rightarrow$ \textit{parametros} & La lista de parámetros. & --- \\ \hline
+32 & \textit{parametros} $\rightarrow$ \textit{parametro} & Primer parámetro. & \texttt{agregar\_parametro} \\ \hline
+33 & \textit{parametros} $\rightarrow$ \textit{parametros} \texttt{,} \textit{parametro} & Un parámetro más, en orden. & \texttt{agregar\_parametro} \\ \hline
+34 & \textit{parametro} $\rightarrow$ \textit{tipo} \texttt{identificador} & Parámetro por valor (un registro se copia completo). & \texttt{nuevo\_parametro(\ldots{}, 0, NULL)} (Fig.~\ref{fig:funcion}) \\ \hline
+35 & \textit{parametro} $\rightarrow$ \textit{tipo} \texttt{identificador} \texttt{[} \texttt{]} \textit{dimensiones} & Arreglo de primera dimensión abierta (\texttt{v[]}, \texttt{m[][N]}): se recibe por referencia, es decir, su dirección. & \texttt{nuevo\_parametro(\ldots{}, 1, dims)} (Fig.~\ref{fig:funcion}) \\ \hline
+36 & \textit{cuerpo} $\rightarrow$ \texttt{\{} \textit{items} \texttt{\}} & El cuerpo de una función: sus ítems ya están en el ámbito que abrió \texttt{declarar\_funcion}. & \texttt{bloque} \\ \hline
+37 & \textit{bloque} $\rightarrow$ \texttt{\{} \texttt{\$@3} \textit{items} \texttt{\}} & Bloque: la llave abre un ámbito nuevo (acción a mitad de regla) y la llave de cierre lo cierra; sus declaraciones son locales al bloque. & \texttt{abrir\_ambito}, \texttt{cerrar\_ambito}, \texttt{bloque} (Fig.~\ref{fig:bloque}) \\ \hline
+38 & \textit{items} $\rightarrow$ $\varepsilon$ & Bloque vacío. & \texttt{\$\$ = NULL} \\ \hline
+39 & \textit{items} $\rightarrow$ \textit{items} \textit{item} & Declaraciones y sentencias se pueden mezclar; se ejecutan en orden. & \texttt{encadenar} \\ \hline
+40 & \textit{item} $\rightarrow$ \textit{declaracion} & Declaración local. & --- \\ \hline
+41 & \textit{item} $\rightarrow$ \textit{sentencia} & Sentencia ejecutable. & --- \\ \hline
+42 & \textit{item} $\rightarrow$ \texttt{error} \texttt{;} & Recuperación dentro de un bloque: se descarta hasta el \texttt{;}. & \texttt{yyerrok} \\ \hline
+43 & \textit{item} $\rightarrow$ \texttt{error} \textit{bloque} & Recuperación: se descarta hasta un bloque completo, así la \texttt{\}} de un \texttt{if} mal escrito no cierra la función. & \texttt{yyerrok} \\ \hline
+44 & \textit{sentencia} $\rightarrow$ \textit{bloque} & Sentencia compuesta. & --- \\ \hline
+45 & \textit{sentencia} $\rightarrow$ \textit{asignacion} \texttt{;} & Asignación. & --- (Fig.~\ref{fig:asignacion}) \\ \hline
+46 & \textit{sentencia} $\rightarrow$ \textit{llamada} \texttt{;} & Llamada como sentencia: el valor que devuelva se descarta. & \texttt{sentencia\_llamada} (Fig.~\ref{fig:llamada}) \\ \hline
+47 & \textit{sentencia} $\rightarrow$ \texttt{if} \texttt{(} \textit{expresion} \texttt{)} \textit{sentencia} & Si la condición es distinta de 0 se ejecuta la sentencia. \texttt{\%prec SIN\_ELSE} resuelve el else colgante: el \texttt{else} se une al \texttt{if} más cercano. & \texttt{si(c, s, NULL)} (Fig.~\ref{fig:control}) \\ \hline
+48 & \textit{sentencia} $\rightarrow$ \texttt{if} \texttt{(} \textit{expresion} \texttt{)} \textit{sentencia} \texttt{else} \textit{sentencia} & Selección entre dos sentencias según la condición. & \texttt{si(c, s1, s2)} (Fig.~\ref{fig:control}) \\ \hline
+49 & \textit{sentencia} $\rightarrow$ \texttt{while} \texttt{(} \textit{expresion} \texttt{)} \textit{ciclo} \textit{sentencia} & Repite la sentencia mientras la condición sea verdadera (se evalúa antes de cada vuelta). & \texttt{mientras}; \texttt{ciclos\_abiertos--} (Fig.~\ref{fig:control}) \\ \hline
+50 & \textit{sentencia} $\rightarrow$ \texttt{do} \textit{ciclo} \textit{sentencia} \texttt{while} \texttt{(} \textit{expresion} \texttt{)} \texttt{;} & Ejecuta la sentencia y la repite mientras la condición sea verdadera (al menos una vez). & \texttt{hacer}; \texttt{ciclos\_abiertos--} (Fig.~\ref{fig:control}) \\ \hline
+51 & \textit{sentencia} $\rightarrow$ \texttt{for} \texttt{(} \textit{asignacion\_opc} \texttt{;} \textit{expresion\_opc} \texttt{;} \textit{asignacion\_opc} \texttt{)} \textit{ciclo} \textit{sentencia} & Inicio; mientras la condición (si se omite, verdadera) se cumpla: cuerpo y paso. \texttt{continue} salta al paso. & \texttt{para}; \texttt{ciclos\_abiertos--} (Fig.~\ref{fig:control}) \\ \hline
+52 & \textit{sentencia} $\rightarrow$ \texttt{break} \texttt{;} & Termina el ciclo más interno. & \texttt{romper(\ldots{}, 0)} (Fig.~\ref{fig:control}) \\ \hline
+53 & \textit{sentencia} $\rightarrow$ \texttt{continue} \texttt{;} & Pasa a la siguiente vuelta del ciclo más interno. & \texttt{romper(\ldots{}, 1)} (Fig.~\ref{fig:control}) \\ \hline
+54 & \textit{sentencia} $\rightarrow$ \texttt{return} \texttt{;} & Termina una función \texttt{void}. & \texttt{retornar(NULL)} (Fig.~\ref{fig:retorno}) \\ \hline
+55 & \textit{sentencia} $\rightarrow$ \texttt{return} \textit{expresion} \texttt{;} & Termina la función y devuelve el valor, convertido al tipo de retorno. & \texttt{retornar(e)} (Fig.~\ref{fig:retorno}) \\ \hline
+56 & \textit{sentencia} $\rightarrow$ \texttt{print} \texttt{(} \textit{argumentos\_opc} \texttt{)} \texttt{;} & Muestra en la pantalla cada argumento, en orden y sin separadores (el salto de línea se escribe con \texttt{'\textbackslash{}n'}). & \texttt{imprimir} (Fig.~\ref{fig:es}) \\ \hline
+57 & \textit{sentencia} $\rightarrow$ \texttt{read} \texttt{(} \textit{variables} \texttt{)} \texttt{;} & Lee del teclado un valor para cada variable, según su tipo. & \texttt{leer} (Fig.~\ref{fig:es}) \\ \hline
+58 & \textit{sentencia} $\rightarrow$ \texttt{;} & Sentencia vacía. & \texttt{nodo(N\_VACIA)} \\ \hline
+59 & \textit{ciclo} $\rightarrow$ $\varepsilon$ & Marca la entrada al cuerpo de un ciclo para saber si un \texttt{break} o \texttt{continue} es válido. & \texttt{ciclos\_abiertos++} (Fig.~\ref{fig:control}) \\ \hline
+60 & \textit{asignacion} $\rightarrow$ \textit{variable} \texttt{=} \textit{expresion} & Guarda el valor de la expresión en la variable (o elemento, o campo). & \texttt{asignar} (Fig.~\ref{fig:asignacion}) \\ \hline
+61 & \textit{asignacion\_opc} $\rightarrow$ $\varepsilon$ & Parte del \texttt{for} omitida. & \texttt{\$\$ = NULL} \\ \hline
+62 & \textit{asignacion\_opc} $\rightarrow$ \textit{asignacion} & Inicio o paso del \texttt{for}. & --- \\ \hline
+63 & \textit{expresion\_opc} $\rightarrow$ $\varepsilon$ & Condición del \texttt{for} omitida: siempre verdadera. & \texttt{\$\$ = NULL} \\ \hline
+64 & \textit{expresion\_opc} $\rightarrow$ \textit{expresion} & Condición del \texttt{for}. & --- \\ \hline
+65 & \textit{expresion} $\rightarrow$ \textit{expresion} \texttt{||} \textit{conjuncion} & O lógico con cortocircuito: si el izquierdo es verdadero no se evalúa el derecho. Resultado \texttt{bool}. & \texttt{logico(||)} (Fig.~\ref{fig:relacional}) \\ \hline
+66 & \textit{expresion} $\rightarrow$ \textit{conjuncion} & Nivel de precedencia siguiente. & --- \\ \hline
+67 & \textit{conjuncion} $\rightarrow$ \textit{conjuncion} \texttt{\&\&} \textit{igualdad} & Y lógico con cortocircuito. Resultado \texttt{bool}. & \texttt{logico(\&\&)} (Fig.~\ref{fig:relacional}) \\ \hline
+68 & \textit{conjuncion} $\rightarrow$ \textit{igualdad} & Nivel siguiente. & --- \\ \hline
+69 & \textit{igualdad} $\rightarrow$ \textit{relacion} & Nivel siguiente. & --- \\ \hline
+70 & \textit{igualdad} $\rightarrow$ \textit{relacion} \texttt{==} \textit{relacion} & Igualdad de dos valores simples; si uno es \texttt{float} se comparan como \texttt{float}. No se encadena: \texttt{a == b == c} es un error de sintaxis. & \texttt{relacional(==)} (Fig.~\ref{fig:relacional}) \\ \hline
+71 & \textit{igualdad} $\rightarrow$ \textit{relacion} \texttt{!=} \textit{relacion} & Desigualdad. & \texttt{relacional(!=)} (Fig.~\ref{fig:relacional}) \\ \hline
+72 & \textit{relacion} $\rightarrow$ \textit{suma} & Nivel siguiente. & --- \\ \hline
+73 & \textit{relacion} $\rightarrow$ \textit{suma} \texttt{<} \textit{suma} & Menor que (no se encadena). & \texttt{relacional(<)} (Fig.~\ref{fig:relacional}) \\ \hline
+74 & \textit{relacion} $\rightarrow$ \textit{suma} \texttt{<=} \textit{suma} & Menor o igual. & \texttt{relacional(<=)} (Fig.~\ref{fig:relacional}) \\ \hline
+75 & \textit{relacion} $\rightarrow$ \textit{suma} \texttt{>} \textit{suma} & Mayor que. & \texttt{relacional(>)} (Fig.~\ref{fig:relacional}) \\ \hline
+76 & \textit{relacion} $\rightarrow$ \textit{suma} \texttt{>=} \textit{suma} & Mayor o igual. & \texttt{relacional(>=)} (Fig.~\ref{fig:relacional}) \\ \hline
+77 & \textit{suma} $\rightarrow$ \textit{suma} \texttt{+} \textit{termino} & Suma, asociativa por la izquierda: \texttt{a - b - c} es \texttt{(a - b) - c}. Si un operando es \texttt{float}, el resultado es \texttt{float}. & \texttt{binario(+)} (Fig.~\ref{fig:aritmetica}) \\ \hline
+78 & \textit{suma} $\rightarrow$ \textit{suma} \texttt{-} \textit{termino} & Resta. & \texttt{binario(-)} (Fig.~\ref{fig:aritmetica}) \\ \hline
+79 & \textit{suma} $\rightarrow$ \textit{termino} & Nivel siguiente. & --- \\ \hline
+80 & \textit{termino} $\rightarrow$ \textit{termino} \texttt{*} \textit{factor} & Producto (mayor precedencia que la suma). & \texttt{binario(*)} (Fig.~\ref{fig:aritmetica}) \\ \hline
+81 & \textit{termino} $\rightarrow$ \textit{termino} \texttt{/} \textit{factor} & Cociente: entre enteros se trunca hacia 0; con \texttt{float}, división real. & \texttt{binario(/)} (Fig.~\ref{fig:aritmetica}) \\ \hline
+82 & \textit{termino} $\rightarrow$ \textit{termino} \texttt{\%} \textit{factor} & Residuo de la división entera (solo enteros), con el signo del dividendo. & \texttt{binario(\%)} (Fig.~\ref{fig:aritmetica}) \\ \hline
+83 & \textit{termino} $\rightarrow$ \textit{factor} & Nivel siguiente. & --- \\ \hline
+84 & \textit{factor} $\rightarrow$ \texttt{-} \textit{factor} & Cambio de signo (unario, la mayor precedencia). & \texttt{negativo} (Fig.~\ref{fig:aritmetica}) \\ \hline
+85 & \textit{factor} $\rightarrow$ \texttt{!} \textit{factor} & Negación lógica: verdadero si el operando es 0. & \texttt{logico(!)} (Fig.~\ref{fig:relacional}) \\ \hline
+86 & \textit{factor} $\rightarrow$ \textit{primario} & Nivel siguiente. & --- \\ \hline
+87 & \textit{primario} $\rightarrow$ \texttt{constante entera} & Su valor en 64 bits; tipo \texttt{int}. & \texttt{constante\_entera} (Fig.~\ref{fig:constantes}) \\ \hline
+88 & \textit{primario} $\rightarrow$ \texttt{constante real} & Su valor como doble IEEE 754; tipo \texttt{float}. & \texttt{constante\_real} (Fig.~\ref{fig:constantes}) \\ \hline
+89 & \textit{primario} $\rightarrow$ \texttt{constante caracter} & Su código (con escapes); tipo \texttt{char}. & \texttt{constante\_caracter} (Fig.~\ref{fig:constantes}) \\ \hline
+90 & \textit{primario} $\rightarrow$ \texttt{constante cadena} & Texto; solo se acepta como argumento de \texttt{print}. & \texttt{constante\_cadena} (Fig.~\ref{fig:constantes}) \\ \hline
+91 & \textit{primario} $\rightarrow$ \texttt{true} & Valor 1 de tipo \texttt{bool}. & \texttt{constante\_logica(1)} (Fig.~\ref{fig:constantes}) \\ \hline
+92 & \textit{primario} $\rightarrow$ \texttt{false} & Valor 0 de tipo \texttt{bool}. & \texttt{constante\_logica(0)} (Fig.~\ref{fig:constantes}) \\ \hline
+93 & \textit{primario} $\rightarrow$ \textit{variable} & El valor guardado en la variable, elemento o campo. & --- (Fig.~\ref{fig:variable}) \\ \hline
+94 & \textit{primario} $\rightarrow$ \textit{llamada} & El valor que devuelve la función. & --- (Fig.~\ref{fig:llamada}) \\ \hline
+95 & \textit{primario} $\rightarrow$ \texttt{(} \textit{expresion} \texttt{)} & Agrupa: cambia el orden de evaluación. & \texttt{\$\$ = \$2} \\ \hline
+96 & \textit{variable} $\rightarrow$ \texttt{identificador} & Una variable o parámetro visible en este punto (el del ámbito más interno). & \texttt{usar\_variable} (Fig.~\ref{fig:variable}) \\ \hline
+97 & \textit{variable} $\rightarrow$ \textit{variable} \texttt{[} \textit{expresion} \texttt{]} & Un elemento de un arreglo; el índice es entero y empieza en 0. & \texttt{indexar} (Fig.~\ref{fig:variable}) \\ \hline
+98 & \textit{variable} $\rightarrow$ \textit{variable} \texttt{.} \texttt{identificador} & Un campo de un registro. & \texttt{acceder\_campo} (Fig.~\ref{fig:variable}) \\ \hline
+99 & \textit{llamada} $\rightarrow$ \texttt{identificador} \texttt{(} \textit{argumentos\_opc} \texttt{)} & Llama a la función con los argumentos, que se evalúan de izquierda a derecha. & \texttt{llamar} (Fig.~\ref{fig:llamada}) \\ \hline
+100 & \textit{argumentos\_opc} $\rightarrow$ $\varepsilon$ & Llamada sin argumentos. & \texttt{\$\$ = NULL} \\ \hline
+101 & \textit{argumentos\_opc} $\rightarrow$ \textit{argumentos} & La lista de argumentos. & --- \\ \hline
+102 & \textit{argumentos} $\rightarrow$ \textit{expresion} & Primer argumento. & --- \\ \hline
+103 & \textit{argumentos} $\rightarrow$ \textit{argumentos} \texttt{,} \textit{expresion} & Un argumento más. & \texttt{encadenar} \\ \hline
+104 & \textit{variables} $\rightarrow$ \textit{variable} & Primera variable de \texttt{read}. & --- \\ \hline
+105 & \textit{variables} $\rightarrow$ \textit{variables} \texttt{,} \textit{variable} & Una variable más. & \texttt{encadenar} \\ \hline
+\end{longtable}}
+
+
+\paragraph{Diseño UML.} La Figura~\ref{fig:clases} es el diagrama de clases de las estructuras que manejan las acciones semánticas, y la Figura~\ref{fig:secuencia} el diagrama de secuencia de una reducción. Después viene un diagrama de actividad por cada acción semántica (o grupo de acciones de la misma clase): las decisiones que llevan a un error semántico van a la derecha en rojo. Un error no detiene el análisis: la acción informa el error y le da a la expresión el tipo \textit{error}, que no produce mensajes en cascada; al final no se genera código. Los caminos alternos que no son errores van en verde.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}, node distance=0.6cm and 0.9cm,
+  clase/.style={draw=unalrojo, fill=white, inner sep=0pt},
+  rel/.style={-{Stealth[length=2mm]}, thin},
+  comp/.style={{Diamond[length=3mm, width=2mm]}-, thin}]
+\node[clase] (simbolo) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Simbolo}}\\ \hline
+nombre: char*\\ clase: variable | parámetro | función\\ tipo: Tipo*\\ constante, global: int\\ desplazamiento: int (R6 + d)\\ por\_referencia: int\\ ámbito, nivel, línea, usos\\ entrada\_lexica: int\\ valor, con\_valor (const entera)\\ parametros: Simbolo*[ ], marco: int\\ definida: int, cuerpo: Nodo*\\ \hline
+instalar(), buscar()\\ declarar\_variable()\\ declarar\_funcion()\end{tabular}};
+\node[clase, right=1.2cm of simbolo] (tipo) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Tipo}}\\ \hline
+clase: error | void | int | float |\\ \quad bool | char | cadena |\\ \quad struct | arreglo\\ elemento: Tipo* (arreglo)\\ longitud: int (0 = abierta)\\ estructura: Estructura*\\ \hline
+tipo\_basico(), tipo\_arreglo()\\ tamano(), mismo\_tipo()\end{tabular}};
+\node[clase, right=1.0cm of tipo] (estructura) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Estructura}}\\ \hline
+nombre: char*\\ tamano: int (palabras)\\ linea: int\\ \hline
+empezar\_struct()\\ terminar\_struct()\end{tabular}};
+\node[clase, below=0.9cm of estructura] (campo) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Campo}}\\ \hline
+nombre: char*\\ tipo: Tipo*\\ desplazamiento: int\\ \hline
+agregar\_campo()\end{tabular}};
+\node[clase, below=1.0cm of simbolo] (nodo) {\begin{tabular}{l}\multicolumn{1}{c}{\cellcolor{unalrojo!15}\textbf{Nodo}}\\ \hline
+clase: TipoNodo (30 clases)\\ línea: int, tipo: Tipo*\\ op: int (código del operador)\\ entero: int64, bits: IEEE 754\\ texto: char*, etiqueta: int\\ simbolo: Simbolo*, campo: Campo*\\ a, b, c, d: Nodo* (hijos)\\ sig: Nodo* (listas)\\ \hline
+nodo(), encadenar(), convertir()\\ binario(), relacional(), asignar(), \ldots\end{tabular}};
+\draw[rel] (simbolo.east |- tipo.west) -- node[above]{tipo} node[below]{1} (tipo.west);
+\draw[rel] (tipo.east) -- node[above]{estructura} node[below]{0..1} (estructura.west);
+\draw[comp] (estructura.south) -- node[right]{campos 1..*} (campo.north);
+\draw[rel] (campo.west) -| node[pos=0.25, below]{tipo} ([xshift=8mm]tipo.south);
+\draw[rel] (nodo.north) -- node[right]{simbolo 0..1} (simbolo.south);
+\draw[rel] (nodo.east) -| node[pos=0.3, below]{tipo 1} ([xshift=-8mm]tipo.south);
+\draw[rel] (tipo.north) -- ++(0,0.35) -| node[pos=0.25, above]{elemento 0..1} ([xshift=6mm]tipo.north);
+\draw[rel] (nodo.south) -- ++(0,-0.35) -| node[pos=0.25, below]{a, b, c, d, sig 0..1} ([xshift=8mm]nodo.south);
+\draw[rel] (simbolo.west) -- ++(-0.4,0) |- node[pos=0.75, below]{cuerpo} (nodo.west);
+\end{tikzpicture}
+\caption{Diagrama de clases de las estructuras del análisis semántico (\texttt{djl.h}).}\label{fig:clases}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}, x=1cm, y=0.55cm,
+  vida/.style={dashed, gray},
+  obj/.style={draw=unalrojo, fill=unalrojo!8, minimum width=2.3cm, minimum height=0.6cm, align=center},
+  msg/.style={-{Stealth[length=2mm]}, thin},
+  ret/.style={-{Stealth[length=2mm]}, thin, dashed}]
+\foreach \x/\n/\t in {0/p/{main}, 2.7/y/{yyparse\\(Bison)}, 5.4/l/{yylex\\(lexico.l)}, 8.1/s/{acción semántica\\(semantico.c)}, 10.8/t/{tabla de\\símbolos}, 13.5/g/{generar\\(generador.c)}} {
+  \node[obj] (\n) at (\x, 0) {\t};
+  \draw[vida] (\x, -0.8) -- (\x, -15.5);
+}
+\draw[msg] (0,-1.5) -- node[above]{yyparse()} (2.7,-1.5);
+\draw[msg] (2.7,-2.5) -- node[above]{yylex()} (5.4,-2.5);
+\draw[ret] (5.4,-3.5) -- node[above]{token + yylval.lex} (2.7,-3.5);
+\node[align=left, anchor=west] at (2.8,-4.5) {desplazar \ldots{} hasta un mango};
+\draw[msg] (2.7,-5.5) -- node[above]{reducir A $\rightarrow$ $\alpha$: acción(\$1..\$n)} (8.1,-5.5);
+\draw[msg] (8.1,-6.5) -- node[above]{buscar / instalar} (10.8,-6.5);
+\draw[ret] (10.8,-7.5) -- node[above]{Simbolo*} (8.1,-7.5);
+\node[align=left, anchor=west] at (8.2,-8.5) {verificar tipos; convertir;\\ si falla: error\_semantico()};
+\draw[ret] (8.1,-9.8) -- node[above]{\$\$ = nodo con su tipo} (2.7,-9.8);
+\node[align=left, anchor=west] at (2.8,-10.8) {\ldots{} hasta el fin del archivo};
+\draw[msg] (2.7,-11.8) -- node[above]{verificar\_programa()} (8.1,-11.8);
+\draw[ret] (2.7,-12.8) -- node[above]{0 = aceptado} (0,-12.8);
+\draw[msg] (0,-14.0) -- node[above, pos=0.8]{generar(asm) [si no hubo errores]} (13.5,-14.0);
+\end{tikzpicture}
+\caption{Diagrama de secuencia: el analizador sintáctico invoca las acciones semánticas al reducir.}\label{fig:secuencia}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {recibe \texttt{es\_const}, el tipo base (\texttt{\$1}, o \texttt{\$2} con const) y del declarador: \texttt{id}, \texttt{dims} e \texttt{inicial}};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: la variable no puede ser void; su tipo pasa a ser error};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[el tipo base es void]} (s2);
+\node[act, below=0.55cm of d2] (n3) {\texttt{aplicar\_dimensiones}: cada [n] envuelve el tipo en un arreglo; la primera dimensión queda por fuera (\texttt{int m[2][3]} es un arreglo de 2 arreglos de 3 int)};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\draw[fl] (s2) |- (n3);
+\node[act, below=0.42cm of n3] (n4) {crear el símbolo: clase variable, \texttt{constante = es\_const}, \texttt{global} si no hay una función en curso};
+\draw[fl] (n3) -- (n4);
+\node[dec, below=0.42cm of n4] (d5) {};
+\draw[fl] (n4) -- (d5);
+\node[err, right=3.7cm of d5] (s5) {error: la constante necesita un valor inicial};
+\draw[fl] (d5) -- node[above, gd, text width=3.4cm]{[const sin valor inicial]} (s5);
+\node[dec, below=0.55cm of d5] (d6) {};
+\draw[fl] (d5) -- node[right, gd]{[si no]} (d6);
+\draw[fl] (s5) |- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: un arreglo no se inicializa con una expresión};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[arreglo con valor inicial]} (s6);
+\node[dec, below=0.55cm of d6] (d7) {};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (d7);
+\draw[fl] (s6) |- (d7);
+\node[err, right=3.7cm of d7] (s7) {error: solo se inicializa con otro registro del mismo tipo};
+\draw[fl] (d7) -- node[above, gd, text width=3.4cm]{[registro con un valor que no es una variable del mismo registro]} (s7);
+\node[act, below=0.55cm of d7] (n8) {valor inicial simple: \texttt{inicial = convertir(inicial, tipo)}; si es const entera con valor conocido al compilar, se guarda (sirve como dimensión)};
+\draw[fl] (d7) -- node[right, gd]{[si no]} (n8);
+\draw[fl] (s7) |- (n8);
+\node[dec, below=0.42cm of n8] (d9) {};
+\draw[fl] (n8) -- (d9);
+\node[alt, right=3.7cm of d9] (s9) {reservar \texttt{tamano(tipo)} palabras en el marco de la función: \texttt{desplazamiento = -marco} (R6-1, R6-2, ...)};
+\draw[fl] (d9) -- node[above, gd, text width=3.4cm]{[variable local]} (s9);
+\node[dec, below=0.55cm of d9] (d10) {};
+\draw[fl] (d9) -- node[right, gd]{[si no]} (d10);
+\draw[fl] (s9) |- (d10);
+\node[err, right=3.7cm of d10] (s10) {error: ya está declarado en este ámbito (se informa la línea de la primera declaración)};
+\draw[fl] (d10) -- node[above, gd, text width=3.4cm]{[el nombre ya está en el ámbito actual]} (s10);
+\node[act, below=0.55cm of d10] (n11) {\texttt{instalar}: el símbolo queda en la cima de la pila de ámbitos};
+\draw[fl] (d10) -- node[right, gd]{[si no]} (n11);
+\draw[fl] (s10) |- (n11);
+\node[dec, below=0.42cm of n11] (d12) {};
+\draw[fl] (n11) -- (d12);
+\node[alt, right=3.7cm of d12] (s12) {anexar a la lista de globales: va a la sección .datos; \texttt{\$\$} no agrega nodos};
+\draw[fl] (d12) -- node[above, gd, text width=3.4cm]{[variable global]} (s12);
+\node[fin, right=0.35cm of s12] (f12) {};
+\draw[fl] (s12) -- (f12);
+\node[act, below=0.55cm of d12] (n13) {\texttt{\$\$.nodos} += nodo DECLARACION (el generador hace la asignación del valor inicial)};
+\draw[fl] (d12) -- node[right, gd]{[si no]} (n13);
+\node[fin, below=0.42cm of n13] (fin) {};
+\draw[fl] (n13) -- (fin);
+\end{tikzpicture}
+\caption{Declaración de una variable: \texttt{declarar\_variable} (producciones de \texttt{declaradores})}\label{fig:declaracion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {\texttt{evaluar\_constante(expresion)}: literales, constantes \texttt{const} con valor conocido y \texttt{+ - * / \%} entre ellos};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: la dimensión debe ser una constante entera};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[no es entera o no se conoce al compilar]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: dimensión fuera de rango; se usa 1 para seguir};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[valor fuera de 1 .. 1000000]} (s3);
+\node[act, below=0.55cm of d3] (n4) {\texttt{\$\$} = lista de dimensiones con un nodo ENTERO más (la primera escrita queda primero)};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (n4);
+\draw[fl] (s3) |- (n4);
+\node[fin, below=0.42cm of n4] (fin) {};
+\draw[fl] (n4) -- (fin);
+\end{tikzpicture}
+\caption{Dimensión de un arreglo: \texttt{dimension} (\texttt{dimensiones} $\rightarrow$ \texttt{dimensiones [ expresion ]})}\label{fig:dimension}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {\texttt{struct id \{}: \texttt{empezar\_struct(id)} busca el nombre entre los registros};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: el registro ya está definido};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[ya hay un registro con ese nombre]} (s2);
+\node[act, below=0.55cm of d2] (n3) {crear la Estructura vacía (tamaño 0) como registro en curso};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\draw[fl] (s2) |- (n3);
+\node[act, below=0.42cm of n3] (n4) {por cada \texttt{campo}: \texttt{agregar\_campo(tipo, id, dims)} con las dimensiones ya aplicadas al tipo};
+\draw[fl] (n3) -- (n4);
+\node[dec, below=0.42cm of n4] (d5) {};
+\draw[fl] (n4) -- (d5);
+\node[err, right=3.7cm of d5] (s5) {error: el campo no puede ser void};
+\draw[fl] (d5) -- node[above, gd, text width=3.4cm]{[el campo es void]} (s5);
+\node[dec, below=0.55cm of d5] (d6) {};
+\draw[fl] (d5) -- node[right, gd]{[si no]} (d6);
+\draw[fl] (s5) |- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: el registro no puede contenerse a sí mismo};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[el campo es del mismo registro que se define]} (s6);
+\node[dec, below=0.55cm of d6] (d7) {};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (d7);
+\draw[fl] (s6) |- (d7);
+\node[err, right=3.7cm of d7] (s7) {error: el campo está repetido};
+\draw[fl] (d7) -- node[above, gd, text width=3.4cm]{[el nombre del campo ya existe en el registro]} (s7);
+\node[act, below=0.55cm of d7] (n8) {desplazamiento del campo = tamaño actual; \texttt{tamaño += tamano(tipo del campo)}};
+\draw[fl] (d7) -- node[right, gd]{[si no]} (n8);
+\draw[fl] (s7) |- (n8);
+\node[act, below=0.42cm of n8] (n9) {\texttt{\} ;}: \texttt{terminar\_struct()}; desde aquí \texttt{struct id} es un tipo (\texttt{tipo\_struct} lo busca y, si no existe, informa el error y devuelve el tipo error)};
+\draw[fl] (n8) -- (n9);
+\node[fin, below=0.42cm of n9] (fin) {};
+\draw[fl] (n9) -- (fin);
+\end{tikzpicture}
+\caption{Registros: \texttt{empezar\_struct}, \texttt{agregar\_campo}, \texttt{terminar\_struct} y \texttt{tipo\_struct}}\label{fig:struct}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {cada \texttt{parametro}: \texttt{nuevo\_parametro}; \texttt{v[]} o \texttt{m[][N]} es un arreglo de longitud abierta que se recibe por referencia};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: el parámetro no puede ser void};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[parámetro void]} (s2);
+\node[act, below=0.55cm of d2] (n3) {\texttt{encabezado}: \texttt{\$\$ = firma(tipo de retorno, id, parámetros)}};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\draw[fl] (s2) |- (n3);
+\node[dec, below=0.42cm of n3] (d4) {};
+\draw[fl] (n3) -- (d4);
+\node[err, right=3.7cm of d4] (s4) {error: una función solo devuelve valores simples};
+\draw[fl] (d4) -- node[above, gd, text width=3.4cm]{[devuelve un registro o un arreglo]} (s4);
+\node[dec, below=0.55cm of d4] (d5) {};
+\draw[fl] (d4) -- node[right, gd]{[si no]} (d5);
+\draw[fl] (s4) |- (d5);
+\node[err, right=3.7cm of d5] (s5) {error: ya está declarado como variable};
+\draw[fl] (d5) -- node[above, gd, text width=3.4cm]{[el nombre es de una variable global]} (s5);
+\node[dec, below=0.55cm of d5] (d6) {};
+\draw[fl] (d5) -- node[right, gd]{[si no]} (d6);
+\draw[fl] (s5) |- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: no coincide con su declaración};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[hay un prototipo y la firma no coincide]} (s6);
+\node[dec, below=0.55cm of d6] (d7) {};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (d7);
+\draw[fl] (s6) |- (d7);
+\node[err, right=3.7cm of d7] (s7) {error: la función ya está definida};
+\draw[fl] (d7) -- node[above, gd, text width=3.4cm]{[ya tiene cuerpo y esta es otra definición]} (s7);
+\node[act, below=0.55cm of d7] (n8) {instalar la función en el ámbito global (o completar el símbolo del prototipo)};
+\draw[fl] (d7) -- node[right, gd]{[si no]} (n8);
+\draw[fl] (s7) |- (n8);
+\node[dec, below=0.42cm of n8] (d9) {};
+\draw[fl] (n8) -- (d9);
+\node[alt, right=3.7cm of d9] (s9) {queda declarada sin cuerpo: se puede llamar antes de definirla};
+\draw[fl] (d9) -- node[above, gd, text width=3.4cm]{[es solo un prototipo (\texttt{encabezado ;})]} (s9);
+\node[fin, right=0.35cm of s9] (f9) {};
+\draw[fl] (s9) -- (f9);
+\node[act, below=0.55cm of d9] (n10) {\texttt{\$@2}: función en curso = f; marco = 0; \texttt{abrir\_ambito()}; instalar los parámetros en R6+2, R6+3, ... (el último argumento queda en R6+2)};
+\draw[fl] (d9) -- node[right, gd]{[si no]} (n10);
+\node[act, below=0.42cm of n10] (n11) {se analiza el \texttt{cuerpo} en ese ámbito};
+\draw[fl] (n10) -- (n11);
+\node[act, below=0.42cm of n11] (n12) {\texttt{terminar\_funcion(cuerpo)}: guardar el árbol y el tamaño del marco, \texttt{cerrar\_ambito()}, anexar a la lista de funciones};
+\draw[fl] (n11) -- (n12);
+\node[fin, below=0.42cm of n12] (fin) {};
+\draw[fl] (n12) -- (fin);
+\end{tikzpicture}
+\caption{Funciones: \texttt{nuevo\_parametro}, \texttt{firma}, \texttt{declarar\_funcion} y \texttt{terminar\_funcion}}\label{fig:funcion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {\texttt{\{} (\$@3): \texttt{abrir\_ambito()} apila un nivel nuevo};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: demasiados bloques anidados};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[más de 100 niveles anidados]} (s2);
+\node[act, below=0.55cm of d2] (n3) {cada declaración del bloque se instala en este nivel; \texttt{buscar(nombre)} recorre la pila desde la cima: el nombre más interno oculta a los externos};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\draw[fl] (s2) |- (n3);
+\node[act, below=0.42cm of n3] (n4) {\texttt{\}}: \texttt{cerrar\_ambito()} desapila los símbolos del nivel (sus palabras del marco no se reutilizan)};
+\draw[fl] (n3) -- (n4);
+\node[act, below=0.42cm of n4] (n5) {\texttt{\$\$} = nodo BLOQUE con la lista de ítems};
+\draw[fl] (n4) -- (n5);
+\node[fin, below=0.42cm of n5] (fin) {};
+\draw[fl] (n5) -- (fin);
+\end{tikzpicture}
+\caption{Bloques y ámbitos: \texttt{abrir\_ambito}, \texttt{buscar} y \texttt{cerrar\_ambito}}\label{fig:bloque}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {se reduce \texttt{programa} al llegar al fin del archivo};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: el programa no tiene función main()};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[no hay una función main]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: main debe ser int main() o void main()};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[main tiene parámetros o no devuelve int ni void]} (s3);
+\node[dec, below=0.55cm of d3] (d4) {};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (d4);
+\draw[fl] (s3) |- (d4);
+\node[err, right=3.7cm of d4] (s4) {error: la función se usa pero no se define};
+\draw[fl] (d4) -- node[above, gd, text width=3.4cm]{[una función usada no tiene cuerpo]} (s4);
+\node[act, below=0.55cm of d4] (n5) {si no hubo errores léxicos, sintácticos ni semánticos: \texttt{generar()} escribe el ensamblador};
+\draw[fl] (d4) -- node[right, gd]{[si no]} (n5);
+\draw[fl] (s4) |- (n5);
+\node[fin, below=0.42cm of n5] (fin) {};
+\draw[fl] (n5) -- (fin);
+\end{tikzpicture}
+\caption{Verificación final: \texttt{verificar\_programa} (\texttt{programa} $\rightarrow$ \texttt{elementos})}\label{fig:programa}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {\texttt{identificador}: \texttt{buscar(nombre)} desde el ámbito más interno};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: no está declarado; el nodo queda de tipo error};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[no existe]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: es una función; para llamarla se escribe f(...)};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[es una función]} (s3);
+\node[act, below=0.55cm of d3] (n4) {nodo VARIABLE con el símbolo; \texttt{usos++}; \texttt{\$\$.tipo} = tipo del símbolo};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (n4);
+\draw[fl] (s3) |- (n4);
+\node[act, below=0.42cm of n4] (n5) {\texttt{variable [ expresion ]}: indexar};
+\draw[fl] (n4) -- (n5);
+\node[dec, below=0.42cm of n5] (d6) {};
+\draw[fl] (n5) -- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: se indexa algo que no es un arreglo (o sobran índices)};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[la variable no es un arreglo]} (s6);
+\node[dec, below=0.55cm of d6] (d7) {};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (d7);
+\draw[fl] (s6) |- (d7);
+\node[err, right=3.7cm of d7] (s7) {error: el índice debe ser entero};
+\draw[fl] (d7) -- node[above, gd, text width=3.4cm]{[el índice no es entero (int, char o bool)]} (s7);
+\node[act, below=0.55cm of d7] (n8) {nodo INDICE; \texttt{\$\$.tipo} = tipo del elemento};
+\draw[fl] (d7) -- node[right, gd]{[si no]} (n8);
+\draw[fl] (s7) |- (n8);
+\node[act, below=0.42cm of n8] (n9) {\texttt{variable . identificador}: acceder\_campo};
+\draw[fl] (n8) -- (n9);
+\node[dec, below=0.42cm of n9] (d10) {};
+\draw[fl] (n9) -- (d10);
+\node[err, right=3.7cm of d10] (s10) {error: se pide un campo de algo que no es un registro};
+\draw[fl] (d10) -- node[above, gd, text width=3.4cm]{[no es un registro]} (s10);
+\node[dec, below=0.55cm of d10] (d11) {};
+\draw[fl] (d10) -- node[right, gd]{[si no]} (d11);
+\draw[fl] (s10) |- (d11);
+\node[err, right=3.7cm of d11] (s11) {error: el registro no tiene el campo};
+\draw[fl] (d11) -- node[above, gd, text width=3.4cm]{[el registro no tiene ese campo]} (s11);
+\node[act, below=0.55cm of d11] (n12) {nodo CAMPO con el desplazamiento del campo; \texttt{\$\$.tipo} = tipo del campo};
+\draw[fl] (d11) -- node[right, gd]{[si no]} (n12);
+\draw[fl] (s11) |- (n12);
+\node[fin, below=0.42cm of n12] (fin) {};
+\draw[fl] (n12) -- (fin);
+\end{tikzpicture}
+\caption{Uso de variables: \texttt{usar\_variable}, \texttt{indexar} y \texttt{acceder\_campo}}\label{fig:variable}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {\texttt{buscar(nombre)} en la tabla de símbolos};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: la función no está declarada};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[no existe]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: no es una función};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[no es una función]} (s3);
+\node[dec, below=0.55cm of d3] (d4) {};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (d4);
+\draw[fl] (s3) |- (d4);
+\node[err, right=3.7cm of d4] (s4) {error: espera n argumento(s) y recibe m};
+\draw[fl] (d4) -- node[above, gd, text width=3.4cm]{[número de argumentos distinto del de parámetros]} (s4);
+\node[act, below=0.55cm of d4] (n5) {para cada par (argumento, parámetro), en orden:};
+\draw[fl] (d4) -- node[right, gd]{[si no]} (n5);
+\draw[fl] (s4) |- (n5);
+\node[dec, below=0.42cm of n5] (d6) {};
+\draw[fl] (n5) -- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: el argumento debe ser una variable del tipo del parámetro};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[parámetro arreglo o registro y el argumento no es una variable de ese tipo]} (s6);
+\node[act, below=0.55cm of d6] (n7) {parámetro simple: \texttt{argumento = convertir(argumento, tipo del parámetro)}};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (n7);
+\draw[fl] (s6) |- (n7);
+\node[act, below=0.42cm of n7] (n8) {nodo LLAMADA; \texttt{usos++}; \texttt{\$\$.tipo} = tipo de retorno (como sentencia, el valor se descarta)};
+\draw[fl] (n7) -- (n8);
+\node[fin, below=0.42cm of n8] (fin) {};
+\draw[fl] (n8) -- (fin);
+\end{tikzpicture}
+\caption{Llamadas a funciones: \texttt{llamar} (\texttt{llamada} $\rightarrow$ \texttt{identificador ( argumentos\_opc )})}\label{fig:llamada}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[dec, below=0.42cm of n0] (d1) {};
+\draw[fl] (n0) -- (d1);
+\node[alt, right=3.7cm of d1] (s1) {el resultado es de tipo error, sin un mensaje nuevo};
+\draw[fl] (d1) -- node[above, gd, text width=3.4cm]{[algún operando es de tipo error]} (s1);
+\node[fin, right=0.35cm of s1] (f1) {};
+\draw[fl] (s1) -- (f1);
+\node[dec, below=0.55cm of d1] (d2) {};
+\draw[fl] (d1) -- node[right, gd]{[si no]} (d2);
+\node[err, right=3.7cm of d2] (s2) {error: operandos no válidos para el operador};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[algún operando no es numérico (registro, arreglo, cadena)]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: \% solo se aplica a enteros};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[\texttt{\%} con un float]} (s3);
+\node[act, below=0.55cm of d3] (n4) {tipo del resultado: float si algún operando es float; si no, int (char y bool se operan como int)};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (n4);
+\draw[fl] (s3) |- (n4);
+\node[act, below=0.42cm of n4] (n5) {convertir ambos operandos a ese tipo (un int se vuelve float con fpu\_desde\_entero)};
+\draw[fl] (n4) -- (n5);
+\node[act, below=0.42cm of n5] (n6) {nodo BINARIO(op); \texttt{\$\$.tipo} = tipo del resultado};
+\draw[fl] (n5) -- (n6);
+\node[act, below=0.42cm of n6] (n7) {\texttt{- factor} (negativo): un número da un nodo NEGATIVO de su tipo; otro tipo es un error};
+\draw[fl] (n6) -- (n7);
+\node[fin, below=0.42cm of n7] (fin) {};
+\draw[fl] (n7) -- (fin);
+\end{tikzpicture}
+\caption{Operadores aritméticos: \texttt{binario} y \texttt{negativo}}\label{fig:aritmetica}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[dec, below=0.42cm of n0] (d1) {};
+\draw[fl] (n0) -- (d1);
+\node[alt, right=3.7cm of d1] (s1) {el resultado es de tipo error};
+\draw[fl] (d1) -- node[above, gd, text width=3.4cm]{[algún operando es de tipo error]} (s1);
+\node[fin, right=0.35cm of s1] (f1) {};
+\draw[fl] (s1) -- (f1);
+\node[dec, below=0.55cm of d1] (d2) {};
+\draw[fl] (d1) -- node[right, gd]{[si no]} (d2);
+\node[err, right=3.7cm of d2] (s2) {error: no se pueden comparar esos tipos con el operador};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[algún operando no es un valor simple]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[alt, right=3.7cm of d3] (s3) {convertir ambos a float: se comparan con fpu\_comparar};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[algún operando es float]} (s3);
+\node[act, below=0.55cm of d3] (n4) {nodo RELACIONAL; \texttt{\$\$.tipo = bool}};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (n4);
+\draw[fl] (s3) |- (n4);
+\node[act, below=0.42cm of n4] (n5) {\texttt{\&\&}, \texttt{||}, \texttt{!}: cada operando pasa por \texttt{condicion}};
+\draw[fl] (n4) -- (n5);
+\node[dec, below=0.42cm of n5] (d6) {};
+\draw[fl] (n5) -- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: el operando de un operador lógico debe ser un valor simple};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[el operando no es un valor simple]} (s6);
+\node[act, below=0.55cm of d6] (n7) {nodo Y / O / NO; \texttt{\$\$.tipo = bool}; el generador los traduce con cortocircuito};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (n7);
+\draw[fl] (s6) |- (n7);
+\node[fin, below=0.42cm of n7] (fin) {};
+\draw[fl] (n7) -- (fin);
+\end{tikzpicture}
+\caption{Comparaciones y operadores lógicos: \texttt{relacional}, \texttt{logico} y \texttt{condicion}}\label{fig:relacional}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[dec, below=0.42cm of n0] (d1) {};
+\draw[fl] (n0) -- (d1);
+\node[alt, right=3.7cm of d1] (s1) {se devuelve e sin cambios};
+\draw[fl] (d1) -- node[above, gd, text width=3.4cm]{[e o el destino es de tipo error, o son del mismo tipo]} (s1);
+\node[fin, right=0.35cm of s1] (f1) {};
+\draw[fl] (s1) -- (f1);
+\node[dec, below=0.55cm of d1] (d2) {};
+\draw[fl] (d1) -- node[right, gd]{[si no]} (d2);
+\node[alt, right=3.7cm of d2] (s2) {misma representación: e sin cambios};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[e es int, char o bool y el destino es int o char]} (s2);
+\node[fin, right=0.35cm of s2] (f2) {};
+\draw[fl] (s2) -- (f2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\node[err, right=3.7cm of d3] (s3) {error: una cadena solo puede usarse dentro de print};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[e es una cadena]} (s3);
+\node[fin, right=0.35cm of s3] (f3) {};
+\draw[fl] (s3) -- (f3);
+\node[dec, below=0.55cm of d3] (d4) {};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (d4);
+\node[err, right=3.7cm of d4] (s4) {error: no se puede convertir A en B};
+\draw[fl] (d4) -- node[above, gd, text width=3.4cm]{[alguno no es un valor simple]} (s4);
+\node[fin, right=0.35cm of s4] (f4) {};
+\draw[fl] (s4) -- (f4);
+\node[act, below=0.55cm of d4] (n5) {crear un nodo CONVERSION(e) con el tipo destino};
+\draw[fl] (d4) -- node[right, gd]{[si no]} (n5);
+\node[dec, below=0.42cm of n5] (d6) {};
+\draw[fl] (n5) -- (d6);
+\node[alt, right=3.7cm of d6] (s6) {aviso: el valor float se trunca};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[de float a int o char]} (s6);
+\node[act, below=0.55cm of d6] (n7) {el generador emite fpu\_desde\_entero (a float), fpu\_a\_entero (de float) o una comparación con 0 (a bool)};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (n7);
+\draw[fl] (s6) |- (n7);
+\node[fin, below=0.42cm of n7] (fin) {};
+\draw[fl] (n7) -- (fin);
+\end{tikzpicture}
+\caption{Conversiones implícitas: \texttt{convertir(e, destino, contexto)}}\label{fig:convertir}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[dec, below=0.42cm of n0] (d1) {};
+\draw[fl] (n0) -- (d1);
+\node[alt, right=3.7cm of d1] (s1) {nodo ASIGNACION sin más verificaciones};
+\draw[fl] (d1) -- node[above, gd, text width=3.4cm]{[algún lado es de tipo error]} (s1);
+\node[fin, right=0.35cm of s1] (f1) {};
+\draw[fl] (s1) -- (f1);
+\node[dec, below=0.55cm of d1] (d2) {};
+\draw[fl] (d1) -- node[right, gd]{[si no]} (d2);
+\node[err, right=3.7cm of d2] (s2) {error: no se puede asignar a la constante};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[la variable raíz del destino es const]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: los arreglos se asignan elemento por elemento};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[el destino es un arreglo completo]} (s3);
+\node[dec, below=0.55cm of d3] (d4) {};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (d4);
+\draw[fl] (s3) |- (d4);
+\node[err, right=3.7cm of d4] (s4) {error: no se puede asignar A a un B};
+\draw[fl] (d4) -- node[above, gd, text width=3.4cm]{[destino registro y el valor no es una variable del mismo registro]} (s4);
+\node[fin, right=0.35cm of s4] (f4) {};
+\draw[fl] (s4) -- (f4);
+\node[act, below=0.55cm of d4] (n5) {destino simple: \texttt{valor = convertir(valor, tipo del destino)} (un registro se copia palabra por palabra)};
+\draw[fl] (d4) -- node[right, gd]{[si no]} (n5);
+\node[act, below=0.42cm of n5] (n6) {\texttt{\$\$} = nodo ASIGNACION(destino, valor)};
+\draw[fl] (n5) -- (n6);
+\node[fin, below=0.42cm of n6] (fin) {};
+\draw[fl] (n6) -- (fin);
+\end{tikzpicture}
+\caption{Asignación: \texttt{asignar} (\texttt{asignacion} $\rightarrow$ \texttt{variable = expresion})}\label{fig:asignacion}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {if, while, do y for: la condición pasa por \texttt{condicion} (distinto de 0 es verdadero)};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: la condición debe ser int, float, bool o char};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[la condición no es un valor simple]} (s2);
+\node[act, below=0.55cm of d2] (n3) {\texttt{ciclo} (antes del cuerpo): \texttt{ciclos\_abiertos++}; al reducir el ciclo completo: \texttt{ciclos\_abiertos--}};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\draw[fl] (s2) |- (n3);
+\node[act, below=0.42cm of n3] (n4) {\texttt{break ;} y \texttt{continue ;}: \texttt{romper}};
+\draw[fl] (n3) -- (n4);
+\node[dec, below=0.42cm of n4] (d5) {};
+\draw[fl] (n4) -- (d5);
+\node[err, right=3.7cm of d5] (s5) {error: break o continue solo dentro de un ciclo};
+\draw[fl] (d5) -- node[above, gd, text width=3.4cm]{[\texttt{ciclos\_abiertos = 0}]} (s5);
+\node[act, below=0.55cm of d5] (n6) {\texttt{\$\$} = nodo SI(c, s1, s2), MIENTRAS(c, s), HACER(s, c), PARA(inicio, c, paso, s), ROMPER o CONTINUAR};
+\draw[fl] (d5) -- node[right, gd]{[si no]} (n6);
+\draw[fl] (s5) |- (n6);
+\node[fin, below=0.42cm of n6] (fin) {};
+\draw[fl] (n6) -- (fin);
+\end{tikzpicture}
+\caption{Sentencias de control: \texttt{si}, \texttt{mientras}, \texttt{hacer}, \texttt{para} y \texttt{romper}}\label{fig:control}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[dec, below=0.42cm of n0] (d1) {};
+\draw[fl] (n0) -- (d1);
+\node[alt, right=3.7cm of d1] (s1) {nodo RETORNAR sin verificar};
+\draw[fl] (d1) -- node[above, gd, text width=3.4cm]{[no hay función en curso (solo tras un error de sintaxis)]} (s1);
+\node[fin, right=0.35cm of s1] (f1) {};
+\draw[fl] (s1) -- (f1);
+\node[dec, below=0.55cm of d1] (d2) {};
+\draw[fl] (d1) -- node[right, gd]{[si no]} (d2);
+\node[err, right=3.7cm of d2] (s2) {error: una función void no puede devolver un valor};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[función void con un valor]} (s2);
+\node[dec, below=0.55cm of d2] (d3) {};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (d3);
+\draw[fl] (s2) |- (d3);
+\node[err, right=3.7cm of d3] (s3) {error: la función debe devolver un valor};
+\draw[fl] (d3) -- node[above, gd, text width=3.4cm]{[función no void sin valor]} (s3);
+\node[act, below=0.55cm of d3] (n4) {con valor: \texttt{valor = convertir(valor, tipo de retorno)}};
+\draw[fl] (d3) -- node[right, gd]{[si no]} (n4);
+\draw[fl] (s3) |- (n4);
+\node[act, below=0.42cm of n4] (n5) {\texttt{\$\$} = nodo RETORNAR: el valor queda en R0 y se salta al epílogo \texttt{r\_f} de la función};
+\draw[fl] (n4) -- (n5);
+\node[fin, below=0.42cm of n5] (fin) {};
+\draw[fl] (n5) -- (fin);
+\end{tikzpicture}
+\caption{Retorno: \texttt{retornar}}\label{fig:retorno}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {\texttt{print(argumentos)}: cada argumento puede ser un valor simple o una cadena};
+\draw[fl] (n0) -- (n1);
+\node[dec, below=0.42cm of n1] (d2) {};
+\draw[fl] (n1) -- (d2);
+\node[err, right=3.7cm of d2] (s2) {error: print no puede mostrar un valor de ese tipo};
+\draw[fl] (d2) -- node[above, gd, text width=3.4cm]{[un argumento es un registro o un arreglo]} (s2);
+\node[act, below=0.55cm of d2] (n3) {nodo IMPRIMIR: int con imprimir\_entero, float con fpu\_imprimir (p decimales), char, bool (true o false) y cadenas con imprimir\_texto};
+\draw[fl] (d2) -- node[right, gd]{[si no]} (n3);
+\draw[fl] (s2) |- (n3);
+\node[act, below=0.42cm of n3] (n4) {\texttt{read(variables)}: cada destino se verifica como en la asignación};
+\draw[fl] (n3) -- (n4);
+\node[dec, below=0.42cm of n4] (d5) {};
+\draw[fl] (n4) -- (d5);
+\node[err, right=3.7cm of d5] (s5) {error: no se puede leer en la constante};
+\draw[fl] (d5) -- node[above, gd, text width=3.4cm]{[el destino es const]} (s5);
+\node[dec, below=0.55cm of d5] (d6) {};
+\draw[fl] (d5) -- node[right, gd]{[si no]} (d6);
+\draw[fl] (s5) |- (d6);
+\node[err, right=3.7cm of d6] (s6) {error: read solo lee valores simples};
+\draw[fl] (d6) -- node[above, gd, text width=3.4cm]{[el destino no es un valor simple]} (s6);
+\node[act, below=0.55cm of d6] (n7) {nodo LEER: djl\_leer\_entero, djl\_leer\_real, djl\_leer\_caracter o djl\_leer\_bool según el tipo; el valor se guarda como en la asignación};
+\draw[fl] (d6) -- node[right, gd]{[si no]} (n7);
+\draw[fl] (s6) |- (n7);
+\node[fin, below=0.42cm of n7] (fin) {};
+\draw[fl] (n7) -- (fin);
+\end{tikzpicture}
+\caption{Entrada y salida: \texttt{imprimir} y \texttt{leer}}\label{fig:es}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[uml]
+\node[ini] (n0) {};
+\node[act, below=0.42cm of n0] (n1) {constante entera: \texttt{strtoll} del lexema (el léxico ya verificó que cabe en 64 bits); tipo int};
+\draw[fl] (n0) -- (n1);
+\node[act, below=0.42cm of n1] (n2) {constante real: \texttt{strtod}, un doble IEEE 754 de 64 bits; tipo float};
+\draw[fl] (n1) -- (n2);
+\node[act, below=0.42cm of n2] (n3) {constante carácter: su código, con los escapes \textbackslash{}n \textbackslash{}t \textbackslash{}r \textbackslash{}0 \textbackslash{}\textbackslash{} \textbackslash{}' \textbackslash{}"; tipo char};
+\draw[fl] (n2) -- (n3);
+\node[act, below=0.42cm of n3] (n4) {constante cadena: el texto sin comillas y con los escapes decodificados; solo vale en print};
+\draw[fl] (n3) -- (n4);
+\node[act, below=0.42cm of n4] (n5) {true y false: 1 y 0 de tipo bool};
+\draw[fl] (n4) -- (n5);
+\node[fin, below=0.42cm of n5] (fin) {};
+\draw[fl] (n5) -- (fin);
+\end{tikzpicture}
+\caption{Constantes: \texttt{constante\_entera}, \texttt{\_real}, \texttt{\_caracter}, \texttt{\_cadena} y \texttt{\_logica}}\label{fig:constantes}
+\end{figure}
+
+
+\subsection{Sistema de tipos y conversiones}
+DJL tiene los tipos simples \texttt{int} (64 bits con signo), \texttt{float} (doble IEEE 754), \texttt{bool} y \texttt{char}, y los compuestos arreglo y registro; \texttt{void} solo es tipo de retorno y las cadenas solo existen como argumento de \texttt{print}. Los tipos \texttt{int}, \texttt{char} y \texttt{bool} se operan como enteros; si un operando aritmético es \texttt{float}, el otro se convierte y el resultado es \texttt{float}. Las comparaciones y los operadores lógicos dan \texttt{bool}. La Tabla~\ref{tab:conversiones} resume las conversiones implícitas que hace \texttt{convertir} (Figura~\ref{fig:convertir}) en una asignación, una inicialización, un argumento, un \texttt{return} o una operación.
+
+\begin{table}[H]\centering\small
+\caption{Conversiones implícitas: código que se genera para convertir un valor del tipo de la fila al de la columna.}\label{tab:conversiones}
+\begin{tabular}{|l|c|c|c|c|}\hline
+\rowcolor{unalrojo!15}\textbf{de \textbackslash{} a} & \texttt{int} & \texttt{char} & \texttt{bool} & \texttt{float} \\ \hline
+\texttt{int} & -- & sin código & $\neq 0$ (\texttt{CmpInm}) & \texttt{fpu\_desde\_entero} \\ \hline
+\texttt{char} & sin código & -- & $\neq 0$ & \texttt{fpu\_desde\_entero} \\ \hline
+\texttt{bool} & sin código & sin código & -- & \texttt{fpu\_desde\_entero} \\ \hline
+\texttt{float} & \texttt{fpu\_a\_entero} + aviso & \texttt{fpu\_a\_entero} + aviso & $\neq 0.0$ (\texttt{fpu\_comparar}) & -- \\ \hline
+cadena, arreglo, registro & error & error & error & error \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Representación en memoria y convención de llamada}
+Toda variable simple ocupa una palabra de 64 bits; un arreglo ocupa sus elementos seguidos, por filas; un registro, sus campos seguidos. Las variables globales van en la sección \texttt{.datos} con la etiqueta \texttt{g\_nombre}: si su valor inicial es constante se escribe como dato, y si no, se calcula en \texttt{inicio}, antes de llamar a \texttt{main}. Los registros del DJ-64 se usan así: R0 es el acumulador y el valor de retorno, R1 a R5 son temporales, R6 es el puntero de marco (FP) y R7 el de pila (SP), que empieza en \texttt{0xF000} y crece hacia abajo.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}, celda/.style={draw, minimum width=3.6cm, minimum height=0.5cm, fill=white}]
+\node[celda, fill=gray!10] (a1) at (0,0) {argumento 1};
+\node[celda, fill=gray!10, below=0pt of a1] (a2) {\ldots};
+\node[celda, fill=gray!10, below=0pt of a2] (an) {argumento $n$ (el último)};
+\node[celda, fill=unalverde!15, below=0pt of an] (ret) {dirección de retorno};
+\node[celda, fill=unalverde!15, below=0pt of ret] (fp) {R6 anterior};
+\node[celda, fill=unalrojo!10, below=0pt of fp] (l1) {local 1};
+\node[celda, fill=unalrojo!10, below=0pt of l1] (l2) {\ldots};
+\node[celda, fill=unalrojo!10, below=0pt of l2] (lm) {local $m$};
+\node[right=2pt of a1] {R6 + $n$ + 1};
+\node[right=2pt of an] {R6 + 2};
+\node[right=2pt of ret] {R6 + 1};
+\node[right=2pt of fp] {$\leftarrow$ R6 (FP)};
+\node[right=2pt of l1] {R6 $-$ 1};
+\node[right=2pt of lm] {R6 $-$ $m$ \quad $\leftarrow$ R7 (SP)};
+\node[left=4pt of a2, align=right] {apilados por\\quien llama};
+\node[left=4pt of ret, align=right] {\texttt{Llamar}};
+\node[left=4pt of fp, align=right] {prólogo};
+\node[left=4pt of l2, align=right] {marco de la\\función};
+\draw[-{Stealth}] (3.4,0.6) -- node[right]{direcciones mayores} (3.4,0.25);
+\end{tikzpicture}
+\caption{Registro de activación (marco) de una función con $n$ argumentos y $m$ palabras de variables locales.}\label{fig:marco}
+\end{figure}
+
+Quien llama evalúa los argumentos de izquierda a derecha y los apila (de un arreglo se apila su dirección; de un registro, sus palabras), ejecuta \texttt{Llamar f\_nombre} y al volver los saca con \texttt{SumarInm R7, n}. La función ejecuta el prólogo \texttt{Push R6}, \texttt{Copiar R6, R7}, \texttt{RestarInm R7, m} y comprueba que la pila no haya llegado a \texttt{limite\_pila}; su cuerpo deja el resultado en R0, y el epílogo \texttt{r\_nombre} hace \texttt{Copiar R7, R6}, \texttt{Pop R6}, \texttt{Ret}. Como R6 no cambia durante la función, cada parámetro y cada variable local tiene una dirección fija \texttt{R6 + d} (Figura~\ref{fig:marco}), que la tabla de símbolos guarda en el campo \texttt{desplazamiento}. Un parámetro arreglo guarda la dirección del arreglo (\texttt{por\_referencia}). Como cada llamada tiene su propio marco, la recursión funciona sin hacer nada más.
+
+\subsection{Esquemas de traducción}
+La Tabla~\ref{tab:esquemas} muestra el código que genera cada construcción. \textit{salto(c, V, L)} es el código de salto de la condición \textit{c}: salta a \textit{L} si \textit{c} vale \textit{V} y, si no, sigue con la instrucción siguiente.
+
+\begin{longtable}{|p{3.6cm}|p{11.4cm}|}
+\caption{Esquemas de traducción del generador (\texttt{generador.c}).}\label{tab:esquemas}\\ \hline
+\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Código generado} \\ \hline\endfirsthead
+\hline\rowcolor{unalrojo!15}\textbf{Construcción} & \textbf{Código generado} \\ \hline\endhead
+variable local \texttt{x} & \texttt{Copiar R0, R6; SumarInm R0, d; CargarIndR R0, R0} (si es un arreglo por referencia, una carga más) \\ \hline
+variable global \texttt{x} & \texttt{Cargar R0, g\_x} (de un arreglo o un registro se calcula la dirección: \texttt{Lea R0, g\_x}) \\ \hline
+\texttt{v[i]}, \texttt{r.c} & dirección de \texttt{v} + \texttt{i} $\times$ tamaño del elemento (un índice constante se suma con \texttt{SumarInm}); dirección de \texttt{r} + desplazamiento del campo \\ \hline
+\texttt{a + b} (int) & R0 = \texttt{a}; R1 = \texttt{b} (si \texttt{b} no es simple: \texttt{Push R0}, se evalúa \texttt{b}, \texttt{Copiar R1, R0}, \texttt{Pop R0}); \texttt{Sumar R0, R1} (igual con \texttt{Restar}, \texttt{Mult}, \texttt{Div}) \\ \hline
+\texttt{a \% b} & \texttt{Copiar R2, R0; Div R2, R1; Mult R2, R1; Restar R0, R2} (el DJ-64 no tiene residuo) \\ \hline
+\texttt{a + b} (float) & R0 = \texttt{a}; R1 = \texttt{b}; \texttt{Llamar fpu\_sumar} (\texttt{fpu\_restar}, \texttt{fpu\_mult}, \texttt{fpu\_div}) \\ \hline
+\texttt{-a} & \texttt{Neg R0} (int) o \texttt{Llamar fpu\_neg} (float) \\ \hline
+\texttt{a < b} como condición & R0 = \texttt{a}; \texttt{CmpInm R0, k} o \texttt{Comparar R0, R1}; \texttt{SaltarSiMenor L} (o el salto contrario si \textit{V} es falso). En float: \texttt{Llamar fpu\_comparar} y saltos sobre $-1$, 0, 1 o 2 (NaN: toda comparación es falsa salvo \texttt{!=}) \\ \hline
+\texttt{a \&\& b} & salto(\texttt{a}, falso, F); salto(\texttt{b}, falso, F) --- el derecho solo se evalúa si \texttt{a} es verdadero \\ \hline
+\texttt{a || b} & salto(\texttt{a}, verdadero, V); salto(\texttt{b}, verdadero, V) \\ \hline
+condición como valor & salto(\texttt{c}, falso, L1); \texttt{CargarValor R0, 1}; \texttt{Saltar L2}; L1: \texttt{CargarValor R0, 0}; L2: \\ \hline
+\texttt{x = e} & R0 = \texttt{e}; \texttt{Almacenar R0, g\_x} si \texttt{x} es global; si no, dirección de \texttt{x} en R2 y \texttt{AlmacenarIndR R0, R2} (registros: se copian todas sus palabras) \\ \hline
+\texttt{if (c) s1 else s2} & salto(\texttt{c}, falso, L1); \texttt{s1}; \texttt{Saltar L2}; L1: \texttt{s2}; L2: \\ \hline
+\texttt{while (c) s} & \texttt{Saltar Lc}; Li: \texttt{s}; Lc: salto(\texttt{c}, verdadero, Li); Lf: \quad (\texttt{break} $\rightarrow$ Lf, \texttt{continue} $\rightarrow$ Lc) \\ \hline
+\texttt{do s while (c)} & Li: \texttt{s}; Lc: salto(\texttt{c}, verdadero, Li); Lf: \\ \hline
+\texttt{for (i; c; p) s} & \texttt{i}; \texttt{Saltar Lc}; Li: \texttt{s}; Lp: \texttt{p}; Lc: salto(\texttt{c}, verdadero, Li); Lf: \quad (\texttt{continue} $\rightarrow$ Lp) \\ \hline
+\texttt{f(a1, \ldots, an)} & por cada argumento: R0 = \texttt{ai}; \texttt{Push R0}; luego \texttt{Llamar f\_f}; \texttt{SumarInm R7, n}; el resultado queda en R0 \\ \hline
+\texttt{return e} & R0 = \texttt{e} (convertido al tipo de retorno); \texttt{Saltar r\_f} \\ \hline
+\texttt{print(e1, \ldots)} & por cada argumento según su tipo: \texttt{imprimir\_entero}, \texttt{fpu\_imprimir} (con R1 = decimales), \texttt{djl\_imprimir\_caracter}, \texttt{djl\_imprimir\_bool} o \texttt{Lea R0, s<n>} + \texttt{imprimir\_texto} \\ \hline
+\texttt{read(x, \ldots)} & por cada variable: \texttt{Llamar djl\_leer\_entero} (\texttt{\_real}, \texttt{\_caracter}, \texttt{\_bool}) y se guarda R0 como en la asignación \\ \hline
+constantes & enteros de hasta 32 bits con \texttt{CargarValor}; los mayores y los reales, como datos \texttt{k<n>} con \texttt{Cargar}; las cadenas, como datos \texttt{s<n>} (un carácter por palabra y un 0) \\ \hline
+\end{longtable}
+% =====================================================================
+\section{Implementación}
+
+El compilador está escrito en C con Bison 3.8 y Flex 2.6 \cite{bison, levine}, y se compila con tres órdenes, que \texttt{spl.sh} y \texttt{compilar\_y\_probar.sh} ejecutan solas cuando falta el programa o cambió una fuente:
+\begin{lstlisting}
+bison -d -o compilador.tab.c compilador.y
+flex -o lexico.yy.c lexico.l
+gcc -Wall -Wextra -O2 -DCOMPILADOR -o compilador compilador.tab.c lexico.yy.c semantico.c generador.c
+\end{lstlisting}
+
+\paragraph{Declaraciones de Bison.} Los tokens conservan los códigos del Taller 01 y llevan como alias su forma escrita, que es la que aparece en los mensajes de error y en la prueba de escritorio. La \texttt{\%union} reúne los atributos de la Tabla~\ref{tab:atributos}:
+\begin{lstlisting}[style=fuente, firstnumber=43]
+%define parse.error custom
+%define parse.lac full
+%define parse.trace
+
+%union {
+    Lexema lex;
+    Nodo *nodo;
+    Tipo *tipo;
+    Simbolo *simbolo;
+    Firma *firma;
+    Declarador declarador;
+    Declaraciones declaraciones;
+    ListaParametros parametros;
+}
+
+/* ----------------- tokens: los codigos del lexico del Taller 01 ----------------- */
+%token TK_FIN 0 "fin del archivo"
+%token <lex> TK_INT 101 "int" TK_FLOAT 102 "float" TK_BOOL 103 "bool" TK_CHAR 104 "char" TK_VOID 105 "void"
+%token <lex> TK_STRUCT 106 "struct" TK_CONST 107 "const" TK_IF 108 "if" TK_ELSE 109 "else"
+%token <lex> TK_WHILE 110 "while" TK_DO 111 "do" TK_FOR 112 "for" TK_BREAK 113 "break"
+%token <lex> TK_CONTINUE 114 "continue" TK_RETURN 115 "return" TK_READ 116 "read" TK_PRINT 117 "print"
+%token <lex> TK_TRUE 118 "true" TK_FALSE 119 "false"
+%token <lex> TK_ID 200 "identificador"
+%token <lex> TK_CTE_ENTERA 300 "constante entera" TK_CTE_REAL 400 "constante real"
+%token <lex> TK_CTE_CARACTER 500 "constante caracter" TK_CTE_CADENA 600 "constante cadena"
+%token <lex> TK_MAS 701 "+" TK_MENOS 702 "-" TK_POR 703 "*" TK_ENTRE 704 "/" TK_MODULO 705 "%"
+%token <lex> TK_IGUAL 801 "==" TK_DISTINTO 802 "!=" TK_MENOR 803 "<" TK_MENOR_IGUAL 804 "<="
+%token <lex> TK_MAYOR 805 ">" TK_MAYOR_IGUAL 806 ">="
+%token <lex> TK_Y 901 "&&" TK_O 902 "||" TK_NO 903 "!"
+%token <lex> TK_ASIGNAR 1001 "="
+%token <lex> TK_PAR_IZQ 1101 "(" TK_PAR_DER 1102 ")" TK_COR_IZQ 1103 "[" TK_COR_DER 1104 "]"
+\end{lstlisting}
+
+
+\paragraph{Reglas.} Cada regla llama a una función de \texttt{semantico.c}, que hace las verificaciones y devuelve el nodo; así la gramática se lee sin el ruido de las verificaciones. Este es el fragmento de las sentencias de control y de la recuperación de errores:
+\begin{lstlisting}[style=fuente, firstnumber=203]
+item
+    : declaracion
+    | sentencia
+    | error ";"                                     { yyerrok; $$ = NULL; }
+    | error bloque                                  { yyerrok; $$ = NULL; }
+    ;
+
+sentencia
+    : bloque
+    | asignacion ";"
+    | llamada ";"                                   { $$ = sentencia_llamada($1); }
+    | "if" "(" expresion ")" sentencia %prec SIN_ELSE
+                                                    { $$ = si($3, $5, NULL, $1.linea); }
+    | "if" "(" expresion ")" sentencia "else" sentencia
+                                                    { $$ = si($3, $5, $7, $1.linea); }
+    | "while" "(" expresion ")" ciclo sentencia     { ciclos_abiertos--; $$ = mientras($3, $6, $1.linea); }
+    | "do" ciclo sentencia "while" "(" expresion ")" ";"
+                                                    { ciclos_abiertos--; $$ = hacer($3, $6, $1.linea); }
+    | "for" "(" asignacion_opc ";" expresion_opc ";" asignacion_opc ")" ciclo sentencia
+                                                    { ciclos_abiertos--; $$ = para($3, $5, $7, $10, $1.linea); }
+    | "break" ";"                                   { $$ = romper($1.linea, 0); }
+    | "continue" ";"                                { $$ = romper($1.linea, 1); }
+    | "return" ";"                                  { $$ = retornar(NULL, $1.linea); }
+    | "return" expresion ";"                        { $$ = retornar($2, $1.linea); }
+    | "print" "(" argumentos_opc ")" ";"            { $$ = imprimir($3, $1.linea); }
+    | "read" "(" variables ")" ";"                  { $$ = leer($3, $1.linea); }
+    | ";"                                           { $$ = nodo(N_VACIA, $1.linea); }
+    ;
+
+ciclo                                               /* marca: se entra al cuerpo de un ciclo */
+    : %empty                                        { if (++ciclos_abiertos > 256)   /* pila de etiquetas del generador */
+                                                          error_semantico(lex_linea(), "demasiados ciclos anidados (a lo mas 256)"); }
+\end{lstlisting}
+
+
+\paragraph{Recuperación de errores.} Hay dos puntos de sincronización: el \texttt{;} que termina una sentencia o declaración y un bloque completo \texttt{\{\ldots\}}. El segundo existe porque, si un error descarta la llave que abre el bloque de un \texttt{if}, la llave que lo cierra cerraría la función, y todo lo que sigue se analizaría fuera de ella con una cascada de errores falsos. Esto lo encontramos en la experimentación (Escenario~4). Los mensajes los escribe \texttt{yyreport\_syntax\_error}: el token encontrado y la lista exacta de los esperados (gracias a LAC); si son muchos, se resumen (``una expresión'', ``una sentencia o una declaración'', ``\texttt{;} o un operador'').
+
+\paragraph{Prueba de escritorio.} Con la opción \texttt{-d}, el compilador activa la traza de Bison y la redirige (con \texttt{YYFPRINTF}) a una función que la convierte en la tabla de la prueba de escritorio. La función lleva su propia pila de símbolos: al desplazar apila el token, al reducir $A \rightarrow \alpha$ desapila $|\alpha|$ símbolos y apila $A$, y durante la recuperación de un error refleja lo que Bison desapila y descarta. Cada paso muestra la pila (con la cima a la derecha), el preanálisis y la acción.
+
+\paragraph{Código generado.} La Figura~\ref{fig:mcdasm} muestra el ensamblador que genera el compilador para \texttt{mcd.djl}, la versión mínima del algoritmo de Euclides (Apéndice~\ref{ap:mcd}). Se reconocen el prólogo y el epílogo del marco, los accesos a los parámetros (\texttt{R6+3} es \texttt{x} y \texttt{R6+2} es \texttt{y}) y a la variable local \texttt{r} (\texttt{R6-1}), el residuo calculado con \texttt{Div}, \texttt{Mult} y \texttt{Restar}, y el \texttt{while} con la condición al final.
+
+\begin{figure}[H]
+\begin{lstlisting}[style=traza]
+; =====================================================================
+;  Generado por el compilador de DJL (Taller 02) a partir de pruebas/compilador/mcd.djl
+;  R0 acumulador, R1-R5 temporales, R6 marco (FP), R7 pila (SP)
+; =====================================================================
+
+inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
+            Llamar        f_main
+            Parar
+
+; ---------------------------------------------------------------------
+; int mcd(int x [R6+3], int y [R6+2])   linea 3, 1 palabra(s) de locales
+; ---------------------------------------------------------------------
+f_mcd:
+            Push          R6
+            Copiar        R6, R7
+            RestarInm     R7, 1
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
+            ; linea 5: while
+            Saltar        L2
+L1:
+            ; linea 6: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, 3
+            CargarIndR    R0, R0
+            Copiar        R1, R6
+            SumarInm      R1, 2
+            CargarIndR    R1, R1
+            Copiar        R2, R0
+            Div           R2, R1
+            Mult          R2, R1
+            Restar        R0, R2
+            Copiar        R2, R6
+            SumarInm      R2, -1
+            AlmacenarIndR R0, R2
+            ; linea 7: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0
+            Copiar        R2, R6
+            SumarInm      R2, 3
+            AlmacenarIndR R0, R2
+            ; linea 8: asignacion
+            Copiar        R0, R6
+            SumarInm      R0, -1
+            CargarIndR    R0, R0
+            Copiar        R2, R6
+            SumarInm      R2, 2
+            AlmacenarIndR R0, R2
+L2:
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0
+            CmpInm        R0, 0
+            SaltarSiNoCero L1
+L3:
+            ; linea 10: return
+            Copiar        R0, R6
+            SumarInm      R0, 3
+            CargarIndR    R0, R0
+            Saltar        r_mcd
+r_mcd:
+            Copiar        R7, R6
+            Pop           R6
+            Ret
+
+; ---------------------------------------------------------------------
+; int main()   linea 13, 0 palabra(s) de locales
+; ---------------------------------------------------------------------
+f_main:
+            Push          R6
+            Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
+            ; linea 14: print
+            CargarValor   R0, 1071
+            Push          R0
+            CargarValor   R0, 462
+            Push          R0
+            Llamar        f_mcd
+            SumarInm      R7, 2
+            Llamar        imprimir_entero
+            CargarValor   R0, 10
+            Llamar        djl_imprimir_caracter
+            ; linea 15: return
+            CargarValor   R0, 0
+            Saltar        r_main
+r_main:
+            Copiar        R7, R6
+            Pop           R6
+            Ret
+
+.datos
+
+; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
+#include "djl.asm"
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui
+\end{lstlisting}
+
+\caption{Ensamblador del DJ-64 generado para \texttt{mcd.djl} (\texttt{./compilador pruebas/compilador/mcd.djl}).}\label{fig:mcdasm}
+\end{figure}
+
+% =====================================================================
+\section{Experimentación y análisis de resultados}
+
+Toda la experimentación se reproduce con \texttt{./compilar\_y\_probar.sh} (sección 6, unos 45 segundos), que deja los resultados en \texttt{spl/salidas/compilador/}. Para cada programa, el script lo compila, lo ensambla, lo carga y lo ejecuta en el emulador del DJ-64 con \texttt{./spl.sh -e}, y compara la pantalla, carácter por carácter, con la de \texttt{referencia.py}, que tiene los mismos algoritmos escritos en Python. Las 56 verificaciones del script (Talleres 01 y 02) pasan.
+
+\subsection{Escenario 1: programas representativos}
+Escribimos seis programas que cubren entre todos la gramática completa, y uno mínimo para la prueba de escritorio del apéndice (Tabla~\ref{tab:programas}). Las palabras incluyen la biblioteca de tiempo de ejecución (\texttt{djl.asm} con la FPU), que ocupa 710 palabras de código y 114 de datos en todo programa.
+
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Programas de prueba: qué ejercitan, su tamaño y su ejecución en el DJ-64 (Func.: funciones; Instr.: instrucciones ejecutadas; Pasos: de la prueba de escritorio; = Py: pantalla idéntica a la de Python).}\label{tab:programas}
+\begin{tabular}{|l|p{5.2cm}|r|r|r|r|r|c|}\hline
+\rowcolor{unalrojo!15}\textbf{Programa} & \textbf{Qué ejercita} & \textbf{Líneas} & \textbf{Func.} & \textbf{Palabras} & \textbf{Instr.} & \textbf{Pasos} & \textbf{= Py} \\ \hline
+\texttt{euclides} & mcd iterativo y recursivo, Euclides extendido (Bézout), mcm de números de 54 bits, arreglos globales, \texttt{read}, \texttt{\#define} & 91 & 5 & 1657 & 13\,125 & 2\,501 & sí \\ \hline
+\texttt{estadistica} & \texttt{float}: media, varianza, desviación (Newton), mediana; arreglos por referencia; \texttt{do}-\texttt{while}; inserción & 89 & 6 & 1585 & 79\,468 & 2\,095 & sí \\ \hline
+\texttt{matrices} & matrices \texttt{float} por referencia (\texttt{m[][N]}), matriz local, producto, transpuesta, determinante por Gauss con pivoteo & 116 & 6 & 2022 & 126\,959 & 3\,431 & sí \\ \hline
+\texttt{estudiantes} & \texttt{struct}, arreglo de registros, copia y paso por valor de registros, \texttt{read} de \texttt{char}/\texttt{int}/\texttt{float}, \texttt{const}, \texttt{break}, \texttt{continue}, \texttt{||} & 84 & 4 & 1541 & 25\,757 & 1\,697 & sí \\ \hline
+\texttt{primos} & criba de Eratóstenes en \texttt{bool[2001]}, primos gemelos, suma de Brun (\texttt{float}), Goldbach, dimensión \texttt{LIMITE + 1} & 71 & 3 & 3437 & 355\,258 & 1\,622 & sí \\ \hline
+\texttt{recursion} & factorial (20!), Fibonacci, Hanói, Ackermann, potencia rápida, recursión mutua con prototipos, quicksort, búsqueda binaria & 109 & 10 & 2076 & 224\,959 & 3\,735 & sí \\ \hline
+\texttt{mcd} & el algoritmo de Euclides mínimo (prueba de escritorio del Apéndice~\ref{ap:mcd}) & 16 & 2 & 892 & 199 & 228 & sí \\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{El algoritmo de Euclides.} \texttt{euclides.djl} calcula el mcd de seis pares con la versión iterativa, comprueba que la recursiva da lo mismo, calcula el mcm y los coeficientes de Bézout con la versión extendida, y luego muestra la traza de las divisiones para un par que lee del teclado:
+\begin{lstlisting}[style=fuente]
+// euclides.djl - Algoritmo de Euclides: maximo comun divisor (MCD),
+// minimo comun multiplo (MCM) y coeficientes de Bezout (Euclides extendido).
+//   mcd(a, b) = mcd(b, a mod b)   y   mcd(a, 0) = a
+// Taller 02 - programa de prueba 1 (secuencia, iteracion, recursion, arreglos)
+#define PARES 6
+
+int a[PARES];
+int b[PARES];
+int bezout[2];          // coeficientes s y t del Euclides extendido
+
+// version iterativa: se repite r = x mod y hasta que el residuo es 0
+int mcd(int x, int y) {
+    int r;
+    if (x < 0) { x = -x; }
+    if (y < 0) { y = -y; }
+    while (y != 0) {
+        r = x % y;
+        x = y;
+        y = r;
+    }
+    return x;
+}
+
+// version recursiva: la misma definicion, escrita tal cual
+int mcd_rec(int x, int y) {
+    if (y == 0) {
+        return x;
+    }
+    return mcd_rec(y, x % y);
+}
+
+// Euclides extendido: devuelve d = mcd(x, y) y deja en bezout[0] y
+// bezout[1] los enteros s y t tales que s*x + t*y = d
+int extendido(int x, int y) {
+    int d, s, t;
+    if (y == 0) {
+        bezout[0] = 1;
+        bezout[1] = 0;
+        return x;
+    }
+    d = extendido(y, x % y);
+    s = bezout[1];
+    t = bezout[0] - (x / y) * bezout[1];
+    bezout[0] = s;
+    bezout[1] = t;
+    return d;
+}
+
+int mcm(int x, int y) {
+    if (x == 0 || y == 0) {
+        return 0;
+    }
+    return x / mcd(x, y) * y;
+}
+
+int main() {
+    int i, d, x, y, pasos;
+    a[0] = 48;          b[0] = 18;
+    a[1] = 1071;        b[1] = 462;
+    a[2] = 270;         b[2] = 192;
+    a[3] = 17;          b[3] = 5;
+    a[4] = 0;           b[4] = 9;
+    a[5] = 123456789;   b[5] = 987654321;
+
+    print("Algoritmo de Euclides\n");
+    for (i = 0; i < PARES; i = i + 1) {
+        d = mcd(a[i], b[i]);
+        print("mcd(", a[i], ", ", b[i], ") = ", d);
+        if (mcd_rec(a[i], b[i]) != d) {
+            print("  ERROR: la version recursiva no coincide");
+        }
+        print("   mcm = ", mcm(a[i], b[i]));
+        d = extendido(a[i], b[i]);
+        print("   ", bezout[0], " * ", a[i], " + ", bezout[1], " * ", b[i], " = ",
+              bezout[0] * a[i] + bezout[1] * b[i], '\n');
+    }
+
+    // un par leido del teclado y la traza de sus divisiones
+    read(x, y);
+    print("\nmcd(", x, ", ", y, ") paso a paso:\n");
+    pasos = 0;
+    while (y != 0) {
+        pasos = pasos + 1;
+        print("  ", x, " = ", x / y, " * ", y, " + ", x % y, '\n');
+        d = x % y;
+        x = y;
+        y = d;
+    }
+    print("mcd = ", x, " en ", pasos, " divisiones\n");
+    return 0;
+}
+\end{lstlisting}
+
+Con la entrada \texttt{1071 462}, la pantalla del DJ-64 es:
+\begin{lstlisting}[style=salida]
+Algoritmo de Euclides
+mcd(48, 18) = 6   mcm = 144   -1 * 48 + 3 * 18 = 6
+mcd(1071, 462) = 21   mcm = 23562   -3 * 1071 + 7 * 462 = 21
+mcd(270, 192) = 6   mcm = 8640   5 * 270 + -7 * 192 = 6
+mcd(17, 5) = 1   mcm = 85   -2 * 17 + 7 * 5 = 1
+mcd(0, 9) = 9   mcm = 0   0 * 0 + 1 * 9 = 9
+mcd(123456789, 987654321) = 9   mcm = 13548070123626141   -8 * 123456789 + 1 * 987654321 = 9
+
+mcd(1071, 462) paso a paso:
+  1071 = 2 * 462 + 147
+  462 = 3 * 147 + 21
+  147 = 7 * 21 + 0
+mcd = 21 en 3 divisiones
+\end{lstlisting}
+
+\textbf{Análisis.} Todos los resultados son correctos: cada identidad de Bézout se cumple (por ejemplo, $-3 \cdot 1071 + 7 \cdot 462 = -3213 + 3234 = 21$), la versión recursiva nunca difiere de la iterativa y $\mathrm{mcd}(0, 9) = 9$ trata bien el cero. El mcm de $123\,456\,789$ y $987\,654\,321$ es $13\,548\,070\,123\,626\,141$, que necesita 54 bits: confirma la aritmética entera de 64 bits del DJ-64 y que \texttt{x / mcd(x, y) * y} se evalúa de izquierda a derecha (dividir primero evita el desbordamiento). El par leído se resuelve en 3 divisiones, muy por debajo de la cota de Lamé ($5 \times 3 = 15$). La pantalla es idéntica a la de \texttt{referencia.py}.
+
+\paragraph{Los demás programas.} Sus salidas completas están en \texttt{salidas/compilador/<programa>.txt} y todas coinciden con Python. Algunos resultados que verifican partes concretas del compilador:
+\begin{itemize}
+  \item \texttt{recursion}: $20! = 2\,432\,902\,008\,176\,640\,000$ (cabe justo en 63 bits), \texttt{ackermann(3, 3) = 61} (miles de marcos de pila anidados), Hanói con 5 discos hace $2^5 - 1 = 31$ movimientos, y \texttt{es\_par} / \texttt{es\_impar} se llaman entre sí gracias a los prototipos;
+  \item \texttt{estudiantes}: la burbuja intercambia registros completos (\texttt{tmp = grupo[i]}), \texttt{mostrar} recibe cada registro por valor, y \texttt{continue} y \texttt{break} saltan a la etiqueta correcta en ciclos \texttt{for};
+  \item \texttt{primos}: el arreglo \texttt{bool compuesto[LIMITE + 1]} usa una dimensión que es una expresión constante; hay 303 primos hasta 2000 y 61 pares de primos gemelos;
+  \item \texttt{matrices}: la función \texttt{determinante} copia la matriz en una matriz local de su marco y la triangula; $\det(A) = -3$ y $\det(A^T) = \det(A)$.
+\end{itemize}
+
+\subsection{Escenario 2: pruebas de escritorio}
+La opción \texttt{-d} del compilador escribe la prueba de escritorio del análisis sintáctico LALR(1) de un programa: un paso por cada desplazamiento y cada reducción, con la pila, el preanálisis y la acción. Los siete programas terminan en \texttt{aceptar}; la Tabla~\ref{tab:programas} da el número de pasos de cada uno, y las trazas completas están en la carpeta \texttt{pruebas\_de\_escritorio/} de la entrega. Este es el comienzo de la de \texttt{euclides.djl}, que analiza \texttt{int a[PARES];} (después del preprocesador, \texttt{int a[6];}):
+\begin{lstlisting}[style=traza]
+PRUEBA DE ESCRITORIO: analisis sintactico LALR(1) de salidas/compilador/euclides.pp.djl
+La pila tiene la cima a la derecha ($ es el fondo); de una pila larga se
+muestra solo la parte de arriba. Preanalisis: el siguiente token (- si no
+hizo falta leerlo para decidir la accion).
+
+  paso  pila                                      preanalisis     accion
+     1  $                                         -               reducir   elementos -> (vacio)
+     2  $ elementos                               int             desplazar int
+     3  $ elementos int                           -               reducir   tipo -> int
+     4  $ elementos tipo                          a               desplazar identificador
+     5  $ elementos tipo identificador            [               reducir   dimensiones -> (vacio)
+     6  ...mentos tipo identificador dimensiones  [               desplazar [
+     7  ...ntos tipo identificador dimensiones [  6               desplazar constante entera
+     8  ...icador dimensiones [ constante entera  -               reducir   primario -> constante entera
+     9  ... identificador dimensiones [ primario  -               reducir   factor -> primario
+    10  ...po identificador dimensiones [ factor  -               reducir   termino -> factor
+    11  ...o identificador dimensiones [ termino  ]               reducir   suma -> termino
+    12  ...tipo identificador dimensiones [ suma  ]               reducir   relacion -> suma
+    13  ... identificador dimensiones [ relacion  ]               reducir   igualdad -> relacion
+    14  ... identificador dimensiones [ igualdad  ]               reducir   conjuncion -> igualdad
+    15  ...dentificador dimensiones [ conjuncion  ]               reducir   expresion -> conjuncion
+    16  ...identificador dimensiones [ expresion  ]               desplazar ]
+    17  ...entificador dimensiones [ expresion ]  -               reducir   dimensiones -> dimensiones [ expresion ]
+    18  ...mentos tipo identificador dimensiones  ;               reducir   declarador -> identificador dimensiones
+    19  $ elementos tipo declarador               ;               reducir   declaradores -> tipo declarador
+    20  $ elementos declaradores                  ;               desplazar ;
+    21  $ elementos declaradores ;                -               reducir   declaracion -> declaradores ;
+    22  $ elementos declaracion                   -               reducir   elemento -> declaracion
+    23  $ elementos elemento                      -               reducir   elementos -> elementos elemento
+\end{lstlisting}
+
+Se ve cómo la constante \texttt{6} sube por todos los niveles de precedencia (\texttt{primario}, \texttt{factor}, \ldots, \texttt{expresion}) antes de completar la dimensión, y cómo las reducciones por omisión (preanálisis \texttt{-}) no necesitan leer el siguiente token. La prueba de escritorio completa de \texttt{mcd.djl} está en el Apéndice~\ref{ap:mcd}: 228 pasos, el último es \texttt{aceptar}.
+
+\subsection{Escenario 3: punto flotante}
+Los programas \texttt{estadistica}, \texttt{matrices} y \texttt{primos} hacen toda su aritmética real con la FPU por software:
+\begin{lstlisting}[style=salida]
+muestra: 2.500000 3.750000 -1.250000 8.000000 0.500000 4.000000 6.250000 10.000000 3.000000 7.500000
+media      = 4.425000
+varianza   = 12.292361
+desviacion = 3.506046
+ordenada: -1.250000 0.500000 2.500000 3.000000 3.750000 4.000000 6.250000 7.500000 8.000000 10.000000
+minimo     = -1.250000
+maximo     = 10.000000
+mediana    = 3.875000
+raiz(2)    = 1.414214
+\end{lstlisting}
+\begin{lstlisting}[style=salida]
+  1.000000  0.500000  0.333333
+  0.500000  0.333333  0.250000
+  0.333333  0.250000  0.200000
+C = A * B =
+  3.000000  1.916667  1.433333
+  8.500000  5.166667  3.783333
+  14.333333  8.666667  6.333333
+transpuesta de A =
+  1.000000  4.000000  7.000000
+  2.000000  5.000000  8.000000
+  3.000000  6.000000  10.000000
+det(A)     = -3.000000
+det(A^T)   = -3.000000
+det(B)     = 0.000463
+det(A * B) = -0.001389
+det(A) * det(B) = -0.001389
+\end{lstlisting}
+\begin{lstlisting}[style=salida]
+primos hasta 2000: 303 (el mayor es 1999)
+primeros 15: 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47
+pares de primos gemelos: 61
+suma parcial de Brun B(2000) = 1.554881
+Goldbach se cumple para los pares de 4 a 100
+\end{lstlisting}
+
+\textbf{Análisis.} Los valores son los exactos con seis decimales: la varianza muestral es $12.292361$ y su raíz por el método de Newton $3.506046$ (en Python, \texttt{statistics.stdev} da $3.5060463\ldots$); el determinante de la matriz de Hilbert de orden 3 es $1/2160 = 0.000463$ y el de $A \cdot B$ coincide con $\det(A)\det(B)$, aunque se calcula por otro camino; la suma parcial de Brun es $1.554881$. Las conversiones implícitas también funcionan: \texttt{a[i][j] = i * N + j + 1} convierte un \texttt{int} a \texttt{float}, \texttt{1.0 / (i + j + 1)} convierte el divisor, y en \texttt{suma / n} la división es real. El costo del punto flotante es visible: \texttt{matrices} ejecuta 126\,959 instrucciones, casi diez veces más que \texttt{euclides}, porque cada operación real es una subrutina de decenas o cientos de instrucciones.
+
+\subsection{Escenario 4: detección de errores y recuperación}
+\paragraph{Errores sintácticos.} \texttt{errores\_sintacticos.djl} tiene siete líneas con errores típicos: falta un \texttt{;}, falta un paréntesis, un \texttt{if} sin paréntesis, \texttt{a++}, un \texttt{else} sin \texttt{if}, una coma que falta y un operador sin operando. El compilador informa exactamente un error por línea. (A la línea 6 le falta además un paréntesis, que no se informa hasta corregir la 5: al recuperarse, el analizador descarta los tokens hasta el siguiente \texttt{;}.)
+\begin{lstlisting}[style=traza]
+linea 6: error sintactico: se encontro identificador b y se esperaba ";" o un operador
+linea 7: error sintactico: se encontro identificador a y se esperaba "("
+linea 9: error sintactico: se encontro "+" y se esperaba "=", "[" o "."
+linea 10: error sintactico: se encontro "else" y se esperaba una sentencia o una declaracion
+linea 11: error sintactico: se encontro identificador b y se esperaba "(", ")", "[", ",", "." o un operador
+linea 12: error sintactico: se encontro "=" y se esperaba identificador
+linea 13: error sintactico: se encontro "/" y se esperaba una expresion
+compilador: pruebas/compilador/errores_sintacticos.djl: 0 error(es) lexico(s), 7 sintactico(s) y 0 semantico(s); no se genera codigo
+\end{lstlisting}
+
+En la primera versión del compilador solo se recuperaba en el \texttt{;}, y el \texttt{if a > b \{ a = b; \}} de la línea 7 producía ocho errores falsos: la recuperación descartaba la llave que abre el bloque, la que lo cierra terminaba la función \texttt{main} y el resto del programa se analizaba fuera de ella. La regla \texttt{item : error bloque} lo resolvió. La opción LAC de Bison mejoró la lista de tokens esperados: sin ella, la línea 6 decía ``se esperaba \texttt{;}'' y no ``\texttt{;} o un operador'', porque el autómata ya había hecho una reducción por omisión.
+
+\paragraph{Errores semánticos.} \texttt{errores\_semanticos.djl} es correcto en lo léxico y en lo sintáctico, pero tiene 20 errores semánticos y una conversión que pierde información. El compilador encuentra los 20 errores, con la línea y la causa, y da el aviso de truncamiento; no genera código:
+\begin{lstlisting}[style=traza]
+linea 8: error semantico: 'tabla' ya esta declarado en este ambito (linea 7)
+linea 11: error semantico: la funcion 'mitad' debe devolver un valor
+linea 17: error semantico: 'sin_declarar' no esta declarado
+linea 18: error semantico: no se puede asignar a la constante 'MAXIMO'
+linea 19: error semantico: 'doble' espera 1 argumento(s) y recibe 2
+linea 20: error semantico: en la asignacion no se puede convertir int[10] a int
+linea 21: error semantico: el indice de un arreglo debe ser entero, no float
+linea 22: error semantico: '%' solo se aplica a enteros
+linea 23: error semantico: 'struct Punto' no tiene el campo 'z'
+linea 24: error semantico: en la asignacion no se puede convertir struct Punto a int
+linea 25: error semantico: en la asignacion no se puede convertir void a bool
+linea 26: error semantico: una cadena solo puede usarse dentro de print (en la asignacion)
+linea 27: error semantico: la funcion 'desconocida' no esta declarada
+linea 28: error semantico: se indexa algo que no es un arreglo (o sobran indices)
+linea 29: error semantico: 'break' solo puede usarse dentro de un ciclo
+linea 30: error semantico: la funcion void 'pruebas' no puede devolver un valor
+linea 31: error semantico: no se puede leer en la constante 'MAXIMO'
+linea 32: error semantico: la condicion del if debe ser un valor simple (int, float, bool o char), no struct Punto
+linea 33: error semantico: 'doble' es una funcion: para llamarla escriba doble(...)
+linea 40: aviso: en la inicializacion el valor float se trunca a int
+linea 37: error semantico: la funcion 'prototipo' se usa pero no se define
+compilador: pruebas/compilador/errores_semanticos.djl: 0 error(es) lexico(s), 0 sintactico(s) y 20 semantico(s); no se genera codigo
+\end{lstlisting}
+
+La función \texttt{prototipo} se informa al final (con la línea de su declaración) porque solo al terminar el programa se sabe que nunca se definió. El tipo \textit{error} evita las cascadas: en \texttt{i = sin\_declarar + 1}, la suma con un operando de tipo error no produce un segundo mensaje.
+
+\paragraph{Errores léxicos.} El programa \texttt{errores.djl} del Taller 01 tiene al menos un error léxico en cada línea marcada. El compilador informa los 13 errores léxicos (una de las líneas tiene dos) con el mismo texto que \texttt{./lexico}, descarta cada token erróneo y sigue; los errores sintácticos que aparecen después son consecuencia de los tokens descartados (por ejemplo, sin \texttt{2valor}, la línea \texttt{int 2valor = 10;} queda \texttt{int = 10;}).
+
+\subsection{Escenario 5: tamaño y calidad del código generado}
+El código de \texttt{mcd.djl} (Figura~\ref{fig:mcdasm}) ocupa 68 palabras más las 710 de la biblioteca; ejecutar \texttt{mcd(1071, 462)} y mostrar el resultado toma 199 instrucciones. El código es correcto pero no está optimizado:
+\begin{itemize}
+  \item cada acceso a una variable local o a un parámetro cuesta tres instrucciones (\texttt{Copiar}, \texttt{SumarInm}, \texttt{CargarIndR}), porque el DJ-64 no tiene direccionamiento base más desplazamiento y el generador no guarda variables en registros;
+  \item un \texttt{return} al final de la función genera un \texttt{Saltar r\_f} a la instrucción siguiente;
+  \item las expresiones constantes solo se evalúan al compilar en las dimensiones de los arreglos.
+\end{itemize}
+Una asignación de registros a variables (por ejemplo, los parámetros en R1 a R5) y una mirilla (\textit{peephole}) que quite los saltos a la instrucción siguiente reducirían el código a cerca de la mitad. No las hicimos porque el objetivo del taller era la corrección de las fases de análisis y de las acciones semánticas.
+
+\subsection{Escenario 6: casos límite y comparación con gcc}
+Después de la primera versión buscamos fallos en los bordes del lenguaje. Encontramos y corregimos cuatro; los tres primeros tienen ahora una prueba en la sección 6i de \texttt{compilar\_y\_probar.sh}:
+\begin{itemize}
+  \item \textbf{El entero $-2^{63}$} se calculaba bien pero se mostraba mal: \texttt{imprimir\_entero} le cambiaba el signo y ese número no tiene positivo en 64 bits. Ahora muestra aparte su primera cifra.
+  \item \textbf{La constante $-2^{63} / -1$} detenía al compilador, porque esa división no cabe en 64 bits y la hacía el procesador real. Las constantes se calculan ahora con la misma aritmética circular del DJ-64.
+  \item \textbf{La falta de pila} (una recursión sin fin o un arreglo local muy grande) escribía sobre el programa y terminaba en una instrucción inválida. El prólogo de cada función comprueba ahora que queden al menos 64 palabras libres; si no, el programa se detiene con un mensaje. Cuesta tres instrucciones por llamada: en \texttt{recursion}, el caso más desfavorable, un 12\,\% más.
+  \item \textbf{Un \texttt{break}} dentro de un ciclo con la condición mal escrita daba un segundo error, falso. Después de un error de sintaxis ya no se informa.
+\end{itemize}
+Además generamos 420 programas al azar, con funciones, ciclos, arreglos, registros y expresiones anidadas de enteros y reales, y comparamos su pantalla con la del mismo programa compilado con \texttt{gcc}: todas coinciden con seis decimales. En esos programas las funciones no modifican variables globales ni escriben en pantalla, porque C no define en qué orden se evalúan los operandos (DJL sí: de izquierda a derecha).
+
+Queda una diferencia conocida: al mostrar un real cuya séptima cifra es un empate exacto, \texttt{fpu\_imprimir} redondea alejándose de cero y C lo hace al par ($-0.8203125$ se ve como $-0.820313$ y no $-0.820312$). Afecta solo a lo que se muestra, no a las cuentas.
+
+% =====================================================================
+\section{Conclusiones}
+\begin{itemize}
+  \item La gramática de DJL en E-BNF describe un subconjunto amplio de C (registros, arreglos de varias dimensiones, prototipos, recursión, punto flotante y todas las sentencias estructuradas) y es LALR(1) sin conflictos: la precedencia está en la gramática y el \textit{else} colgante se resuelve con una declaración de precedencia.
+  \item Las acciones semánticas hacen lo que el programa dice: los siete programas de prueba se compilan, se ejecutan en el DJ-64 y producen exactamente la misma pantalla que los mismos algoritmos en Python, incluido el algoritmo de Euclides en sus versiones iterativa, recursiva y extendida.
+  \item El soporte de punto flotante reutiliza la FPU de la Tarea 17 y da resultados exactos con seis decimales; su costo en instrucciones es la principal diferencia entre los programas enteros y los reales.
+  \item La prueba de escritorio sale del propio analizador (la traza de Bison convertida en una tabla de pila, preanálisis y acción), así que lo que muestra es exactamente lo que hace el autómata.
+  \item La recuperación de errores necesita más de un punto de sincronización: con \texttt{;} y con bloques completos, cada error se informa una vez y sin cascadas.
+  \item El SPL del DJ-64 quedó completo: de un programa en DJL a su ejecución, pasando por el preprocesador, el compilador, el ensamblador y el cargador, con un solo comando (\texttt{./spl.sh -e programa.djl}).
+\end{itemize}
+
+% =====================================================================
+\begin{thebibliography}{9}
+\bibitem{aho} A. V. Aho, M. S. Lam, R. Sethi y J. D. Ullman. \textit{Compilers: Principles, Techniques, and Tools}, 2.\textsuperscript{a} ed. Addison-Wesley, 2006.
+\bibitem{johnson} S. C. Johnson. \textit{Yacc: Yet Another Compiler-Compiler}. Computing Science Technical Report 32, Bell Laboratories, 1975.
+\bibitem{bison} C. Donnelly y R. Stallman. \textit{GNU Bison --- The Yacc-compatible Parser Generator}, versión 3.8. Free Software Foundation, 2021. \url{https://www.gnu.org/software/bison/manual/}
+\bibitem{levine} J. Levine. \textit{flex \& bison}. O'Reilly, 2009.
+\bibitem{w3c} W3C. \textit{Extensible Markup Language (XML) 1.0 (Fifth Edition)}, sección 6: Notation. 2008. \url{https://www.w3.org/TR/xml/}
+\bibitem{rr} G. Rademacher. \textit{Railroad Diagram Generator}. \url{https://www.bottlecaps.de/rr/ui}
+\bibitem{ieee754} IEEE. \textit{IEEE Standard for Floating-Point Arithmetic} (IEEE 754-2019). 2019.
+\bibitem{knuth} D. E. Knuth. \textit{The Art of Computer Programming}, vol. 2: \textit{Seminumerical Algorithms}, 3.\textsuperscript{a} ed., sección 4.5.2. Addison-Wesley, 1997.
+\bibitem{dj64} Grupo 2 -- Hunza DJ Systems. (2026). Tarea 9: diseño del computador DJ-64; Tarea 10: emulador del DJ-64; Tareas 11 y 17: FPU del DJ-64. Lenguajes de programación, Universidad Nacional de Colombia.
+\bibitem{taller1} Grupo 2 -- Hunza DJ Systems. (2026). Taller 01: Análisis léxico LEX. Sistema de Procesamiento del Lenguaje del DJ-64. Lenguajes de programación, Universidad Nacional de Colombia.
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{Prueba de escritorio completa de \texttt{mcd.djl}}\label{ap:mcd}
+El programa:
+\begin{lstlisting}[style=fuente]
+// mcd.djl - Algoritmo de Euclides en su forma minima (prueba de escritorio
+// completa en el informe del Taller 02)
+int mcd(int x, int y) {
+    int r;
+    while (y != 0) {
+        r = x % y;
+        x = y;
+        y = r;
+    }
+    return x;
+}
+
+int main() {
+    print(mcd(1071, 462), '\n');
+    return 0;
+}
+\end{lstlisting}
+
+La salida de \texttt{./compilador -d pruebas/compilador/mcd.djl -o mcd.asm}; el programa se acepta en el paso 228:
+\begin{lstlisting}[style=traza]
+PRUEBA DE ESCRITORIO: analisis sintactico LALR(1) de pruebas/compilador/mcd.djl
+La pila tiene la cima a la derecha ($ es el fondo); de una pila larga se
+muestra solo la parte de arriba. Preanalisis: el siguiente token (- si no
+hizo falta leerlo para decidir la accion).
+
+  paso  pila                                      preanalisis     accion
+     1  $                                         -               reducir   elementos -> (vacio)
+     2  $ elementos                               int             desplazar int
+     3  $ elementos int                           -               reducir   tipo -> int
+     4  $ elementos tipo                          mcd             desplazar identificador
+     5  $ elementos tipo identificador            (               desplazar (
+     6  $ elementos tipo identificador (          int             desplazar int
+     7  $ elementos tipo identificador ( int      -               reducir   tipo -> int
+     8  $ elementos tipo identificador ( tipo     x               desplazar identificador
+     9  ...po identificador ( tipo identificador  ,               reducir   parametro -> tipo identificador
+    10  ...mentos tipo identificador ( parametro  ,               reducir   parametros -> parametro
+    11  ...entos tipo identificador ( parametros  ,               desplazar ,
+    12  ...tos tipo identificador ( parametros ,  int             desplazar int
+    13  ...tipo identificador ( parametros , int  -               reducir   tipo -> int
+    14  ...ipo identificador ( parametros , tipo  y               desplazar identificador
+    15  ...dor ( parametros , tipo identificador  )               reducir   parametro -> tipo identificador
+    16  ...dentificador ( parametros , parametro  )               reducir   parametros -> parametros , parametro
+    17  ...entos tipo identificador ( parametros  )               reducir   parametros_opc -> parametros
+    18  ...s tipo identificador ( parametros_opc  )               desplazar )
+    19  ...tipo identificador ( parametros_opc )  -               reducir   encabezado -> tipo identificador ( parametros_opc )
+    20  $ elementos encabezado                    {               reducir   $@2 -> (vacio)
+    21  $ elementos encabezado $@2                {               desplazar {
+    22  $ elementos encabezado $@2 {              -               reducir   items -> (vacio)
+    23  $ elementos encabezado $@2 { items        int             desplazar int
+    24  $ elementos encabezado $@2 { items int    -               reducir   tipo -> int
+    25  $ elementos encabezado $@2 { items tipo   r               desplazar identificador
+    26  ...bezado $@2 { items tipo identificador  -               reducir   dimensiones -> (vacio)
+    27  ... items tipo identificador dimensiones  ;               reducir   declarador -> identificador dimensiones
+    28  ...ncabezado $@2 { items tipo declarador  ;               reducir   declaradores -> tipo declarador
+    29  ...s encabezado $@2 { items declaradores  ;               desplazar ;
+    30  ...encabezado $@2 { items declaradores ;  -               reducir   declaracion -> declaradores ;
+    31  ...os encabezado $@2 { items declaracion  -               reducir   item -> declaracion
+    32  $ elementos encabezado $@2 { items item   -               reducir   items -> items item
+    33  $ elementos encabezado $@2 { items        while           desplazar while
+    34  $ elementos encabezado $@2 { items while  (               desplazar (
+    35  ...mentos encabezado $@2 { items while (  y               desplazar identificador
+    36  ...ado $@2 { items while ( identificador  !=              reducir   variable -> identificador
+    37  ...cabezado $@2 { items while ( variable  !=              reducir   primario -> variable
+    38  ...cabezado $@2 { items while ( primario  !=              reducir   factor -> primario
+    39  ...encabezado $@2 { items while ( factor  !=              reducir   termino -> factor
+    40  ...ncabezado $@2 { items while ( termino  !=              reducir   suma -> termino
+    41  ...s encabezado $@2 { items while ( suma  !=              reducir   relacion -> suma
+    42  ...cabezado $@2 { items while ( relacion  !=              desplazar !=
+    43  ...ezado $@2 { items while ( relacion !=  0               desplazar constante entera
+    44  ... while ( relacion != constante entera  -               reducir   primario -> constante entera
+    45  ... { items while ( relacion != primario  -               reducir   factor -> primario
+    46  ...@2 { items while ( relacion != factor  -               reducir   termino -> factor
+    47  ...2 { items while ( relacion != termino  )               reducir   suma -> termino
+    48  ... $@2 { items while ( relacion != suma  )               reducir   relacion -> suma
+    49  ... { items while ( relacion != relacion  )               reducir   igualdad -> relacion != relacion
+    50  ...cabezado $@2 { items while ( igualdad  )               reducir   conjuncion -> igualdad
+    51  ...bezado $@2 { items while ( conjuncion  )               reducir   expresion -> conjuncion
+    52  ...abezado $@2 { items while ( expresion  )               desplazar )
+    53  ...ezado $@2 { items while ( expresion )  -               reducir   ciclo -> (vacio)
+    54  ...$@2 { items while ( expresion ) ciclo  {               desplazar {
+    55  ...2 { items while ( expresion ) ciclo {  -               reducir   $@3 -> (vacio)
+    56  ...items while ( expresion ) ciclo { $@3  -               reducir   items -> (vacio)
+    57  ...while ( expresion ) ciclo { $@3 items  r               desplazar identificador
+    58  ...ion ) ciclo { $@3 items identificador  =               reducir   variable -> identificador
+    59  ...xpresion ) ciclo { $@3 items variable  =               desplazar =
+    60  ...resion ) ciclo { $@3 items variable =  x               desplazar identificador
+    61  ... { $@3 items variable = identificador  %               reducir   variable -> identificador
+    62  ...ciclo { $@3 items variable = variable  %               reducir   primario -> variable
+    63  ...ciclo { $@3 items variable = primario  %               reducir   factor -> primario
+    64  ...) ciclo { $@3 items variable = factor  %               reducir   termino -> factor
+    65  ... ciclo { $@3 items variable = termino  %               desplazar %
+    66  ...iclo { $@3 items variable = termino %  y               desplazar identificador
+    67  ...ms variable = termino % identificador  ;               reducir   variable -> identificador
+    68  ...3 items variable = termino % variable  ;               reducir   primario -> variable
+    69  ...3 items variable = termino % primario  ;               reducir   factor -> primario
+    70  ...$@3 items variable = termino % factor  ;               reducir   termino -> termino % factor
+    71  ... ciclo { $@3 items variable = termino  ;               reducir   suma -> termino
+    72  ...n ) ciclo { $@3 items variable = suma  ;               reducir   relacion -> suma
+    73  ...ciclo { $@3 items variable = relacion  ;               reducir   igualdad -> relacion
+    74  ...ciclo { $@3 items variable = igualdad  ;               reducir   conjuncion -> igualdad
+    75  ...clo { $@3 items variable = conjuncion  ;               reducir   expresion -> conjuncion
+    76  ...iclo { $@3 items variable = expresion  ;               reducir   asignacion -> variable = expresion
+    77  ...resion ) ciclo { $@3 items asignacion  ;               desplazar ;
+    78  ...sion ) ciclo { $@3 items asignacion ;  -               reducir   sentencia -> asignacion ;
+    79  ...presion ) ciclo { $@3 items sentencia  -               reducir   item -> sentencia
+    80  ... ( expresion ) ciclo { $@3 items item  -               reducir   items -> items item
+    81  ...while ( expresion ) ciclo { $@3 items  x               desplazar identificador
+    82  ...ion ) ciclo { $@3 items identificador  =               reducir   variable -> identificador
+    83  ...xpresion ) ciclo { $@3 items variable  =               desplazar =
+    84  ...resion ) ciclo { $@3 items variable =  y               desplazar identificador
+    85  ... { $@3 items variable = identificador  ;               reducir   variable -> identificador
+    86  ...ciclo { $@3 items variable = variable  ;               reducir   primario -> variable
+    87  ...ciclo { $@3 items variable = primario  ;               reducir   factor -> primario
+    88  ...) ciclo { $@3 items variable = factor  ;               reducir   termino -> factor
+    89  ... ciclo { $@3 items variable = termino  ;               reducir   suma -> termino
+    90  ...n ) ciclo { $@3 items variable = suma  ;               reducir   relacion -> suma
+    91  ...ciclo { $@3 items variable = relacion  ;               reducir   igualdad -> relacion
+    92  ...ciclo { $@3 items variable = igualdad  ;               reducir   conjuncion -> igualdad
+    93  ...clo { $@3 items variable = conjuncion  ;               reducir   expresion -> conjuncion
+    94  ...iclo { $@3 items variable = expresion  ;               reducir   asignacion -> variable = expresion
+    95  ...resion ) ciclo { $@3 items asignacion  ;               desplazar ;
+    96  ...sion ) ciclo { $@3 items asignacion ;  -               reducir   sentencia -> asignacion ;
+    97  ...presion ) ciclo { $@3 items sentencia  -               reducir   item -> sentencia
+    98  ... ( expresion ) ciclo { $@3 items item  -               reducir   items -> items item
+    99  ...while ( expresion ) ciclo { $@3 items  y               desplazar identificador
+   100  ...ion ) ciclo { $@3 items identificador  =               reducir   variable -> identificador
+   101  ...xpresion ) ciclo { $@3 items variable  =               desplazar =
+   102  ...resion ) ciclo { $@3 items variable =  r               desplazar identificador
+   103  ... { $@3 items variable = identificador  ;               reducir   variable -> identificador
+   104  ...ciclo { $@3 items variable = variable  ;               reducir   primario -> variable
+   105  ...ciclo { $@3 items variable = primario  ;               reducir   factor -> primario
+   106  ...) ciclo { $@3 items variable = factor  ;               reducir   termino -> factor
+   107  ... ciclo { $@3 items variable = termino  ;               reducir   suma -> termino
+   108  ...n ) ciclo { $@3 items variable = suma  ;               reducir   relacion -> suma
+   109  ...ciclo { $@3 items variable = relacion  ;               reducir   igualdad -> relacion
+   110  ...ciclo { $@3 items variable = igualdad  ;               reducir   conjuncion -> igualdad
+   111  ...clo { $@3 items variable = conjuncion  ;               reducir   expresion -> conjuncion
+   112  ...iclo { $@3 items variable = expresion  ;               reducir   asignacion -> variable = expresion
+   113  ...resion ) ciclo { $@3 items asignacion  ;               desplazar ;
+   114  ...sion ) ciclo { $@3 items asignacion ;  -               reducir   sentencia -> asignacion ;
+   115  ...presion ) ciclo { $@3 items sentencia  -               reducir   item -> sentencia
+   116  ... ( expresion ) ciclo { $@3 items item  -               reducir   items -> items item
+   117  ...while ( expresion ) ciclo { $@3 items  }               desplazar }
+   118  ...ile ( expresion ) ciclo { $@3 items }  -               reducir   bloque -> { $@3 items }
+   119  ...tems while ( expresion ) ciclo bloque  -               reducir   sentencia -> bloque
+   120  ...s while ( expresion ) ciclo sentencia  -               reducir   sentencia -> while ( expresion ) ciclo sentencia
+   121  ...ntos encabezado $@2 { items sentencia  -               reducir   item -> sentencia
+   122  $ elementos encabezado $@2 { items item   -               reducir   items -> items item
+   123  $ elementos encabezado $@2 { items        return          desplazar return
+   124  ...ementos encabezado $@2 { items return  x               desplazar identificador
+   125  ...zado $@2 { items return identificador  ;               reducir   variable -> identificador
+   126  ...ncabezado $@2 { items return variable  ;               reducir   primario -> variable
+   127  ...ncabezado $@2 { items return primario  ;               reducir   factor -> primario
+   128  ... encabezado $@2 { items return factor  ;               reducir   termino -> factor
+   129  ...encabezado $@2 { items return termino  ;               reducir   suma -> termino
+   130  ...os encabezado $@2 { items return suma  ;               reducir   relacion -> suma
+   131  ...ncabezado $@2 { items return relacion  ;               reducir   igualdad -> relacion
+   132  ...ncabezado $@2 { items return igualdad  ;               reducir   conjuncion -> igualdad
+   133  ...abezado $@2 { items return conjuncion  ;               reducir   expresion -> conjuncion
+   134  ...cabezado $@2 { items return expresion  ;               desplazar ;
+   135  ...bezado $@2 { items return expresion ;  -               reducir   sentencia -> return expresion ;
+   136  ...ntos encabezado $@2 { items sentencia  -               reducir   item -> sentencia
+   137  $ elementos encabezado $@2 { items item   -               reducir   items -> items item
+   138  $ elementos encabezado $@2 { items        }               desplazar }
+   139  $ elementos encabezado $@2 { items }      -               reducir   cuerpo -> { items }
+   140  $ elementos encabezado $@2 cuerpo         -               reducir   funcion -> encabezado $@2 cuerpo
+   141  $ elementos funcion                       -               reducir   elemento -> funcion
+   142  $ elementos elemento                      -               reducir   elementos -> elementos elemento
+   143  $ elementos                               int             desplazar int
+   144  $ elementos int                           -               reducir   tipo -> int
+   145  $ elementos tipo                          main            desplazar identificador
+   146  $ elementos tipo identificador            (               desplazar (
+   147  $ elementos tipo identificador (          )               reducir   parametros_opc -> (vacio)
+   148  ...s tipo identificador ( parametros_opc  )               desplazar )
+   149  ...tipo identificador ( parametros_opc )  -               reducir   encabezado -> tipo identificador ( parametros_opc )
+   150  $ elementos encabezado                    {               reducir   $@2 -> (vacio)
+   151  $ elementos encabezado $@2                {               desplazar {
+   152  $ elementos encabezado $@2 {              -               reducir   items -> (vacio)
+   153  $ elementos encabezado $@2 { items        print           desplazar print
+   154  $ elementos encabezado $@2 { items print  (               desplazar (
+   155  ...mentos encabezado $@2 { items print (  mcd             desplazar identificador
+   156  ...ado $@2 { items print ( identificador  (               desplazar (
+   157  ...o $@2 { items print ( identificador (  1071            desplazar constante entera
+   158  ...nt ( identificador ( constante entera  -               reducir   primario -> constante entera
+   159  ...tems print ( identificador ( primario  -               reducir   factor -> primario
+   160  ... items print ( identificador ( factor  -               reducir   termino -> factor
+   161  ...items print ( identificador ( termino  ,               reducir   suma -> termino
+   162  ... { items print ( identificador ( suma  ,               reducir   relacion -> suma
+   163  ...tems print ( identificador ( relacion  ,               reducir   igualdad -> relacion
+   164  ...tems print ( identificador ( igualdad  ,               reducir   conjuncion -> igualdad
+   165  ...ms print ( identificador ( conjuncion  ,               reducir   expresion -> conjuncion
+   166  ...ems print ( identificador ( expresion  ,               reducir   argumentos -> expresion
+   167  ...ms print ( identificador ( argumentos  ,               desplazar ,
+   168  ... print ( identificador ( argumentos ,  462             desplazar constante entera
+   169  ...cador ( argumentos , constante entera  -               reducir   primario -> constante entera
+   170  ...identificador ( argumentos , primario  -               reducir   factor -> primario
+   171  ...( identificador ( argumentos , factor  -               reducir   termino -> factor
+   172  ... identificador ( argumentos , termino  )               reducir   suma -> termino
+   173  ...t ( identificador ( argumentos , suma  )               reducir   relacion -> suma
+   174  ...identificador ( argumentos , relacion  )               reducir   igualdad -> relacion
+   175  ...identificador ( argumentos , igualdad  )               reducir   conjuncion -> igualdad
+   176  ...entificador ( argumentos , conjuncion  )               reducir   expresion -> conjuncion
+   177  ...dentificador ( argumentos , expresion  )               reducir   argumentos -> argumentos , expresion
+   178  ...ms print ( identificador ( argumentos  )               reducir   argumentos_opc -> argumentos
+   179  ...rint ( identificador ( argumentos_opc  )               desplazar )
+   180  ...nt ( identificador ( argumentos_opc )  -               reducir   llamada -> identificador ( argumentos_opc )
+   181  ...ncabezado $@2 { items print ( llamada  -               reducir   primario -> llamada
+   182  ...cabezado $@2 { items print ( primario  -               reducir   factor -> primario
+   183  ...encabezado $@2 { items print ( factor  -               reducir   termino -> factor
+   184  ...ncabezado $@2 { items print ( termino  ,               reducir   suma -> termino
+   185  ...s encabezado $@2 { items print ( suma  ,               reducir   relacion -> suma
+   186  ...cabezado $@2 { items print ( relacion  ,               reducir   igualdad -> relacion
+   187  ...cabezado $@2 { items print ( igualdad  ,               reducir   conjuncion -> igualdad
+   188  ...bezado $@2 { items print ( conjuncion  ,               reducir   expresion -> conjuncion
+   189  ...abezado $@2 { items print ( expresion  ,               reducir   argumentos -> expresion
+   190  ...bezado $@2 { items print ( argumentos  ,               desplazar ,
+   191  ...zado $@2 { items print ( argumentos ,  '\n'            desplazar constante caracter
+   192  ...int ( argumentos , constante caracter  -               reducir   primario -> constante caracter
+   193  ...{ items print ( argumentos , primario  -               reducir   factor -> primario
+   194  ...2 { items print ( argumentos , factor  -               reducir   termino -> factor
+   195  ... { items print ( argumentos , termino  )               reducir   suma -> termino
+   196  ...$@2 { items print ( argumentos , suma  )               reducir   relacion -> suma
+   197  ...{ items print ( argumentos , relacion  )               reducir   igualdad -> relacion
+   198  ...{ items print ( argumentos , igualdad  )               reducir   conjuncion -> igualdad
+   199  ...items print ( argumentos , conjuncion  )               reducir   expresion -> conjuncion
+   200  ... items print ( argumentos , expresion  )               reducir   argumentos -> argumentos , expresion
+   201  ...bezado $@2 { items print ( argumentos  )               reducir   argumentos_opc -> argumentos
+   202  ...do $@2 { items print ( argumentos_opc  )               desplazar )
+   203  ... $@2 { items print ( argumentos_opc )  ;               desplazar ;
+   204  ...@2 { items print ( argumentos_opc ) ;  -               reducir   sentencia -> print ( argumentos_opc ) ;
+   205  ...ntos encabezado $@2 { items sentencia  -               reducir   item -> sentencia
+   206  $ elementos encabezado $@2 { items item   -               reducir   items -> items item
+   207  $ elementos encabezado $@2 { items        return          desplazar return
+   208  ...ementos encabezado $@2 { items return  0               desplazar constante entera
+   209  ...o $@2 { items return constante entera  -               reducir   primario -> constante entera
+   210  ...ncabezado $@2 { items return primario  -               reducir   factor -> primario
+   211  ... encabezado $@2 { items return factor  -               reducir   termino -> factor
+   212  ...encabezado $@2 { items return termino  ;               reducir   suma -> termino
+   213  ...os encabezado $@2 { items return suma  ;               reducir   relacion -> suma
+   214  ...ncabezado $@2 { items return relacion  ;               reducir   igualdad -> relacion
+   215  ...ncabezado $@2 { items return igualdad  ;               reducir   conjuncion -> igualdad
+   216  ...abezado $@2 { items return conjuncion  ;               reducir   expresion -> conjuncion
+   217  ...cabezado $@2 { items return expresion  ;               desplazar ;
+   218  ...bezado $@2 { items return expresion ;  -               reducir   sentencia -> return expresion ;
+   219  ...ntos encabezado $@2 { items sentencia  -               reducir   item -> sentencia
+   220  $ elementos encabezado $@2 { items item   -               reducir   items -> items item
+   221  $ elementos encabezado $@2 { items        }               desplazar }
+   222  $ elementos encabezado $@2 { items }      -               reducir   cuerpo -> { items }
+   223  $ elementos encabezado $@2 cuerpo         -               reducir   funcion -> encabezado $@2 cuerpo
+   224  $ elementos funcion                       -               reducir   elemento -> funcion
+   225  $ elementos elemento                      -               reducir   elementos -> elementos elemento
+   226  $ elementos                               -               reducir   programa -> elementos
+   227  $ programa                                -               desplazar fin del archivo
+   228  $ programa fin del archivo                -               aceptar
+\end{lstlisting}
+
+
+\end{document}

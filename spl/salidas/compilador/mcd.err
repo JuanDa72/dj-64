@@ -7,14 +7,14 @@ preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s),
 == 2. Union: el programa y sus librerias quedaron en salidas/compilador/mcd.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
 == 3. Ensamblador: salidas/compilador/mcd.pp.asm -> salidas/compilador/mcd.obj
-mcd: 760 palabras de codigo, 73 de datos, 298 reubicables, 0 exportados, 0 referencias externas
+mcd: 778 palabras de codigo, 114 de datos, 308 reubicables, 0 exportados, 0 referencias externas
 ==    salidas/compilador/mcd.obj es autocontenido: sin registros ;G ni ;X
 == 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/mcd.hex
-Enlazador: 1 modulo(s), 833 palabras (760 codigo + 73 datos)
+Enlazador: 1 modulo(s), 892 palabras (778 codigo + 114 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  mcd            00000000   000002F8   760      73       salidas/compilador/mcd.obj
-  0 simbolos globales, 298 palabras marcadas con R para reubicar al cargar
+  mcd            00000000   0000030A   778      114      salidas/compilador/mcd.obj
+  0 simbolos globales, 308 palabras marcadas con R para reubicar al cargar
   modulo enlazado en salidas/compilador/mcd.obj
 Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/mcd.hex
 == 5. DJ-64: se ejecuta salidas/compilador/mcd.hex
-[DJ-64] 833 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 190
+[DJ-64] 892 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 199

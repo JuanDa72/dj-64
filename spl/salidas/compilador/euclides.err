@@ -7,14 +7,14 @@ preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s),
 == 2. Union: el programa y sus librerias quedaron en salidas/compilador/euclides.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
 == 3. Ensamblador: salidas/compilador/euclides.pp.asm -> salidas/compilador/euclides.obj
-euclides: 1348 palabras de codigo, 241 de datos, 419 reubicables, 0 exportados, 0 referencias externas
+euclides: 1375 palabras de codigo, 282 de datos, 435 reubicables, 0 exportados, 0 referencias externas
 ==    salidas/compilador/euclides.obj es autocontenido: sin registros ;G ni ;X
 == 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/euclides.hex
-Enlazador: 1 modulo(s), 1589 palabras (1348 codigo + 241 datos)
+Enlazador: 1 modulo(s), 1657 palabras (1375 codigo + 282 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  euclides       00000000   00000544   1348     241      salidas/compilador/euclides.obj
-  0 simbolos globales, 419 palabras marcadas con R para reubicar al cargar
+  euclides       00000000   0000055F   1375     282      salidas/compilador/euclides.obj
+  0 simbolos globales, 435 palabras marcadas con R para reubicar al cargar
   modulo enlazado en salidas/compilador/euclides.obj
 Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/euclides.hex
 == 5. DJ-64: se ejecuta salidas/compilador/euclides.hex
-[DJ-64] 1589 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 12920
+[DJ-64] 1657 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 13125

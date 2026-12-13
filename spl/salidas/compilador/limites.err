@@ -1,0 +1,20 @@
+== 0a. Preprocesador: pruebas/compilador/limites.djl -> salidas/compilador/limites.pp.djl
+preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
+== 0b. Compilador DJL: salidas/compilador/limites.pp.djl -> salidas/compilador/limites.asm (listado en salidas/compilador/limites.lst)
+compilador: salidas/compilador/limites.pp.djl -> salidas/compilador/limites.asm: 1 funcion(es), 4 variable(s) global(es), 0 errores
+== 1. Preprocesador: salidas/compilador/limites.asm -> salidas/compilador/limites.pp.asm
+preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
+== 2. Union: el programa y sus librerias quedaron en salidas/compilador/limites.pp.asm; se quitan .global y .externo
+==    3 linea(s) .global/.externo quitada(s)
+== 3. Ensamblador: salidas/compilador/limites.pp.asm -> salidas/compilador/limites.obj
+limites: 883 palabras de codigo, 120 de datos, 339 reubicables, 0 exportados, 0 referencias externas
+==    salidas/compilador/limites.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/limites.hex
+Enlazador: 1 modulo(s), 1003 palabras (883 codigo + 120 datos)
+  MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
+  limites        00000000   00000373   883      120      salidas/compilador/limites.obj
+  0 simbolos globales, 339 palabras marcadas con R para reubicar al cargar
+  modulo enlazado en salidas/compilador/limites.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/limites.hex
+== 5. DJ-64: se ejecuta salidas/compilador/limites.hex
+[DJ-64] 1003 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 3847

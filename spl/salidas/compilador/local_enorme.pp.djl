@@ -1,0 +1,2 @@
+// local_enorme.djl - Error de ejecucion: un arreglo local que no cabe en la pila
+int main() { int w[60000]; w[0] = 1; print(w[0]); return 0; }
