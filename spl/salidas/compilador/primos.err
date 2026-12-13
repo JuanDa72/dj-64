@@ -7,14 +7,14 @@ preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s),
 == 2. Union: el programa y sus librerias quedaron en salidas/compilador/primos.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
 == 3. Ensamblador: salidas/compilador/primos.pp.asm -> salidas/compilador/primos.obj
-primos: 1132 palabras de codigo, 2243 de datos, 376 reubicables, 0 exportados, 0 referencias externas
+primos: 1153 palabras de codigo, 2284 de datos, 388 reubicables, 0 exportados, 0 referencias externas
 ==    salidas/compilador/primos.obj es autocontenido: sin registros ;G ni ;X
 == 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/primos.hex
-Enlazador: 1 modulo(s), 3375 palabras (1132 codigo + 2243 datos)
+Enlazador: 1 modulo(s), 3437 palabras (1153 codigo + 2284 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  primos         00000000   0000046C   1132     2243     salidas/compilador/primos.obj
-  0 simbolos globales, 376 palabras marcadas con R para reubicar al cargar
+  primos         00000000   00000481   1153     2284     salidas/compilador/primos.obj
+  0 simbolos globales, 388 palabras marcadas con R para reubicar al cargar
   modulo enlazado en salidas/compilador/primos.obj
 Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/primos.hex
 == 5. DJ-64: se ejecuta salidas/compilador/primos.hex
-[DJ-64] 3375 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 344290
+[DJ-64] 3437 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 355258

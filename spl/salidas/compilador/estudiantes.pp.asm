@@ -4,6 +4,9 @@
 ; =====================================================================
 
 inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
             Llamar        f_main
             Parar
 
@@ -14,6 +17,9 @@ f_ordenar:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 5
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 19: cambio = ...
             CargarValor   R0, 1
             Copiar        R2, R6
@@ -196,6 +202,9 @@ r_ordenar:
 f_mostrar:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 36: print
             Copiar        R0, R6
             SumarInm      R0, 2
@@ -247,6 +256,9 @@ f_promedio:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 2
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 45: suma = ...
             Cargar        R0, k1
             Copiar        R2, R6
@@ -320,6 +332,9 @@ f_main:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 3
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 54: aprobados = ...
             CargarValor   R0, 0
             Copiar        R2, R6
@@ -686,6 +701,7 @@ s10:        10, 97, 108, 103, 117, 105, 101, 110      ; "\nalguien saco 5.0: "
 ;  R1 a R6 se conservan; R7 es la pila.
 ;     djl_imprimir_caracter  muestra el caracter cuyo codigo esta en R0
 ;     djl_imprimir_bool      muestra "true" si R0 != 0 y "false" si R0 = 0
+;     djl_sin_pila           informa que la pila se desbordo y se detiene
 ;     djl_leer_caracter      R0 = siguiente caracter que no sea un blanco
 ;     djl_leer_entero        R0 = entero escrito como [+-]digitos
 ;     djl_leer_bool          R0 = 1 si el entero leido es distinto de 0
@@ -1231,6 +1247,11 @@ imprimir_entero:
                 CargarValor R2, 45                  ; '-'
                 Almacenar R2, PANTALLA_CARACTER
                 Neg     R4
+                CmpInm  R4, 0
+                SaltarSiMayorIgual fpu_ie_positivo
+                CargarValor R2, 57                  ; -2^63 no tiene positivo en 64 bits:
+                Almacenar R2, PANTALLA_CARACTER     ; se muestra el 9 y luego el resto
+                Cargar  R4, fpu_k_resto_min
 fpu_ie_positivo:
                 Llamar  fpu_imp_digitos
                 Saltar  fpu_salir
@@ -1437,6 +1458,7 @@ fpu_k_menos2a63:  0xC3E0000000000000
 fpu_k_uno:        1.0
 fpu_k_diez:       10.0
 fpu_k_medio:      0.5
+fpu_k_resto_min:  223372036854775808          ; 2^63 sin su primera cifra
 fpu_txt_nan:      "NaN"
 fpu_txt_inf:      "inf"
 fpu_txt_grande:   "(muy grande para mostrarlo)"
@@ -1456,6 +1478,16 @@ djl_imprimir_bool:
 djl_ib_texto:
             Llamar  imprimir_texto
             Ret
+
+; ---------------------------------------------------------------------
+; djl_sin_pila: el prologo de cada funcion salta aqui si la pila llego a
+; menos de 64 palabras del programa (recursion sin fin, locales enormes)
+; ---------------------------------------------------------------------
+djl_sin_pila:
+            CargarValor R7, 0xF000          ; pila nueva: la otra ya no sirve
+            Lea     R0, djl_txt_pila
+            Llamar  imprimir_texto
+            Parar
 
 ; ---------------------------------------------------------------------
 ; djl_leer_caracter: salta espacios, tabuladores y fines de linea
@@ -1629,5 +1661,9 @@ djl_lr_fin: Pop     R5
 .datos
 djl_txt_verdadero:  "true"
 djl_txt_falso:      "false"
+djl_txt_pila:       "\nerror de ejecucion: se acabo la pila\n"
 djl_diez:           10.0
 djl_uno:            1.0
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui

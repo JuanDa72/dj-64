@@ -121,6 +121,7 @@ def fallas():
     casos = (('falla_referencia', '-r', 'mensaje a un actor que no existe'),
              ('falla_maquina', '-r', 'no existe esa maquina'),
              ('falla_buzon', '-e', 'buzon lleno'),
+             ('falla_pila', '-r', 'se acabo la pila'),
              ('celda_movil', '-e', 'no hay red con la otra'))
     for programa, modo, texto in casos:
         _, pantalla, _ = spl(programa, modo, nombre='fallas')

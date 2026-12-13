@@ -1,0 +1,6 @@
+// falla_pila.djl - Error de ejecucion: un manejador con recursion sin fin
+int hondo(int n) { return 1 + hondo(n + 1); }
+actor A {
+    recibir hundir() { print(hondo(0)); }
+}
+int main() { enviar(crear A() en 2, hundir); return 0; }

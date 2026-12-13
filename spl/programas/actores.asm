@@ -143,6 +143,12 @@ act_error:
 act_er_parar:
             Parar
 
+; act_sin_pila: como djl_sin_pila, pero ademas le avisa a la otra maquina
+act_sin_pila:
+            CargarValor R7, 0xF000
+            Lea     R0, act_txt_pila
+            Saltar  act_error
+
 ; act_validar: R2 debe ser esta maquina o la otra, si hay red. Conserva R2
 act_validar:
             Cargar  R0, act_nodo
@@ -737,4 +743,5 @@ act_txt_nadie:    "mensaje a un actor que no existe (referencia sin crear)"
 act_txt_buzon:    "buzon lleno (1024 mensajes sin atender)"
 act_txt_paquete:  "llego un paquete desconocido por la red"
 act_txt_firma:    "las dos maquinas no tienen el mismo programa"
+act_txt_pila:     "se acabo la pila (recursion muy profunda o variables locales muy grandes)"
 act_txt_otra:     "\n*** ACTORES: la otra maquina se detuvo por un error\n"

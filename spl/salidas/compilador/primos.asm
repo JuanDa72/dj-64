@@ -4,6 +4,9 @@
 ; =====================================================================
 
 inicio:
+            Lea           R0, limite_pila
+            SumarInm      R0, 64
+            Almacenar     R0, limite_pila
             Llamar        f_main
             Parar
 
@@ -14,6 +17,9 @@ f_criba:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 2
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 12: asignacion
             Lea           R0, g_compuesto
             Push          R0
@@ -121,6 +127,9 @@ r_criba:
 f_es_primo:
             Push          R6
             Copiar        R6, R7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 25: return
             Lea           R0, g_compuesto
             Push          R0
@@ -150,6 +159,9 @@ f_main:
             Push          R6
             Copiar        R6, R7
             RestarInm     R7, 7
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila
             ; linea 29: cuantos = ...
             CargarValor   R0, 0
             Copiar        R2, R6
@@ -814,3 +826,6 @@ s11:        71, 111, 108, 100, 98, 97, 99, 104      ; "Goldbach se cumple para l
 
 ; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
 #include "djl.asm"
+
+.datos
+limite_pila:    0                       ; la pila no puede bajar de aqui

@@ -7,14 +7,14 @@ preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s),
 == 2. Union: el programa y sus librerias quedaron en salidas/compilador/estadistica.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
 == 3. Ensamblador: salidas/compilador/estadistica.pp.asm -> salidas/compilador/estadistica.obj
-estadistica: 1306 palabras de codigo, 208 de datos, 397 reubicables, 0 exportados, 0 referencias externas
+estadistica: 1336 palabras de codigo, 249 de datos, 415 reubicables, 0 exportados, 0 referencias externas
 ==    salidas/compilador/estadistica.obj es autocontenido: sin registros ;G ni ;X
 == 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/estadistica.hex
-Enlazador: 1 modulo(s), 1514 palabras (1306 codigo + 208 datos)
+Enlazador: 1 modulo(s), 1585 palabras (1336 codigo + 249 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  estadistica    00000000   0000051A   1306     208      salidas/compilador/estadistica.obj
-  0 simbolos globales, 397 palabras marcadas con R para reubicar al cargar
+  estadistica    00000000   00000538   1336     249      salidas/compilador/estadistica.obj
+  0 simbolos globales, 415 palabras marcadas con R para reubicar al cargar
   modulo enlazado en salidas/compilador/estadistica.obj
 Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/estadistica.hex
 == 5. DJ-64: se ejecuta salidas/compilador/estadistica.hex
-[DJ-64] 1514 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 79441
+[DJ-64] 1585 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 79468

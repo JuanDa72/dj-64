@@ -1,0 +1,78 @@
+Analisis lexico de salidas/compilador/sin_pila.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+    2    1  int                    PALABRA_RESERVADA     101
+    2    5  hondo                  IDENTIFICADOR         200  S1
+    2   10  (                      DELIMITADOR          1101
+    2   11  int                    PALABRA_RESERVADA     101
+    2   15  n                      IDENTIFICADOR         200  S2
+    2   16  )                      DELIMITADOR          1102
+    2   18  {                      DELIMITADOR          1105
+    2   20  return                 PALABRA_RESERVADA     115
+    2   27  1                      CONSTANTE_ENTERA      300  C1
+    2   29  +                      OP_ARITMETICO         701
+    2   31  hondo                  IDENTIFICADOR         200  S1
+    2   36  (                      DELIMITADOR          1101
+    2   37  n                      IDENTIFICADOR         200  S2
+    2   39  +                      OP_ARITMETICO         701
+    2   41  1                      CONSTANTE_ENTERA      300  C1
+    2   42  )                      DELIMITADOR          1102
+    2   43  ;                      DELIMITADOR          1107
+    2   45  }                      DELIMITADOR          1106
+    3    1  int                    PALABRA_RESERVADA     101
+    3    5  main                   IDENTIFICADOR         200  S3
+    3    9  (                      DELIMITADOR          1101
+    3   10  )                      DELIMITADOR          1102
+    3   12  {                      DELIMITADOR          1105
+    3   14  print                  PALABRA_RESERVADA     117
+    3   19  (                      DELIMITADOR          1101
+    3   20  "antes\n"              CONSTANTE_CADENA      600  C2
+    3   29  )                      DELIMITADOR          1102
+    3   30  ;                      DELIMITADOR          1107
+    3   32  print                  PALABRA_RESERVADA     117
+    3   37  (                      DELIMITADOR          1101
+    3   38  hondo                  IDENTIFICADOR         200  S1
+    3   43  (                      DELIMITADOR          1101
+    3   44  0                      CONSTANTE_ENTERA      300  C3
+    3   45  )                      DELIMITADOR          1102
+    3   46  )                      DELIMITADOR          1102
+    3   47  ;                      DELIMITADOR          1107
+    3   49  return                 PALABRA_RESERVADA     115
+    3   56  0                      CONSTANTE_ENTERA      300  C3
+    3   57  ;                      DELIMITADOR          1107
+    3   59  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  hondo                           IDENTIFICADOR     5     3  -     -       -    2, 3
+  2  n                               IDENTIFICADOR     1     2  -     -       -    2
+  3  main                            IDENTIFICADOR     4     1  -     -       -    3
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    1                      1                      0000000000000001     2  2
+  2  CADENA    "antes\n"              6 caracteres           7 palabras           1  3
+  3  ENTERA    0                      0                      0000000000000000     2  3
+
+RESUMEN
+  PALABRA_RESERVADA        7
+  IDENTIFICADOR            6
+  CONSTANTE_ENTERA         4
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       0
+  CONSTANTE_CADENA         1
+  OP_ARITMETICO            2
+  OP_RELACIONAL            0
+  OP_LOGICO                0
+  ASIGNACION               0
+  DELIMITADOR             20
+  TOTAL DE TOKENS         40
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  hondo                funcion    int                    global           0 f_hondo (marco 0)            2    2 S1
+  2  n                    parametro  int                    hondo            1 R6+2                         2    1 S2
+  3  main                 funcion    int                    global           0 f_main (marco 0)             3    0 S3

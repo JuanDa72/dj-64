@@ -221,6 +221,16 @@ rm -f $SC/x.asm
 titulo "6h. Gramatica E-BNF (gramatica/djl.ebnf): cada no terminal definido y alcanzable"
 $PY gramatica/verificar_ebnf.py gramatica/djl.ebnf; ok $?
 
+titulo "6i. Bordes de los 64 bits (limites.djl) y falta de pila (sin_pila.djl, local_enorme.djl)"
+./spl.sh -o $SC -e $C/limites.djl > $SC/limites.txt 2> $SC/limites.err; ok $?
+cat $SC/limites.txt
+igual $SC/limites.txt $C/limites.esperado "el entero mas pequeno se calcula y se muestra bien"
+for p in sin_pila local_enorme; do
+	./spl.sh -o $SC -e $C/$p.djl > $SC/$p.txt 2> $SC/$p.err
+	if grep -q "se acabo la pila" $SC/$p.txt; then echo "---------- $p.djl se detiene con el mensaje de falta de pila: OK"
+	else echo "---------- FALLA ($p.djl no informo la falta de pila)"; fallos=$((fallos + 1)); fi
+done
+
 # ---------------------------------------------------------------- 7
 titulo "7a. Red entre dos maquinas DJ-64 (core/pruebas_red.py)"
 $PY ../core/pruebas_red.py; ok $?

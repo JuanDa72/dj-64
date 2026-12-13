@@ -133,6 +133,7 @@ typedef struct { struct Simbolo **v; int n; } ListaParametros;
 
 /* ---------------------------- semantico.c ---------------------------- */
 extern int errores_semanticos;
+extern int errores_sintacticos;          /* compilador.y */
 extern Simbolo *funcion_actual;
 extern int ciclos_abiertos;
 

@@ -41,6 +41,8 @@
 #include <string.h>
 #include "djl.h"
 
+#define MARGEN_PILA 64          /* palabras libres que pide el prologo: temporales y biblioteca */
+
 static FILE *out;
 static int etiquetas = 0;
 static int decimales = 6;
@@ -710,7 +712,7 @@ static int valor_constante(Nodo *e, uint64_t *palabra)
     case N_NEGATIVO:
         if (!valor_constante(e->a, palabra)) return 0;
         if (e->tipo->clase == T_FLOAT) *palabra ^= 0x8000000000000000ULL;
-        else *palabra = (uint64_t)(-(int64_t)*palabra);
+        else *palabra = 0 - *palabra;
         return 1;
     case N_CONVERSION:
         if (e->tipo->clase == T_FLOAT && e->a->tipo->clase != T_FLOAT && valor_constante(e->a, palabra)) {
@@ -763,6 +765,9 @@ static void emitir_funcion(Simbolo *f)
     ins("Push", "R6");
     ins("Copiar", "R6, R7");
     if (f->marco) ins("RestarInm", "R7, %d", f->marco);
+    ins("Cargar", "R0, limite_pila");
+    ins("Comparar", "R7, R0");
+    ins("SaltarSiMenor", actores ? "act_sin_pila" : "djl_sin_pila");     /* avisa a la otra maquina */
     for (Nodo *x = f->cuerpo; x; x = x->sig) sentencia(x);  /* constructor: una lista de declaraciones */
     fprintf(out, "%s:\n", salida_de(f));
     ins("Copiar", "R7, R6");
@@ -826,6 +831,9 @@ void generar(FILE *salida, const char *fuente, int dec)
 
     /* arranque: valores iniciales que no son constantes, luego main */
     fprintf(out, "inicio:\n");
+    ins("Lea", "R0, limite_pila");
+    ins("SumarInm", "R0, %d", MARGEN_PILA);
+    ins("Almacenar", "R0, limite_pila");
     if (actores) ins("Llamar", "act_inicio");
     for (Elemento *g = globales; g; g = g->sig) {
         uint64_t w;
@@ -900,4 +908,6 @@ void generar(FILE *salida, const char *fuente, int dec)
         fprintf(out, "; libreria de actores: buzon, despachador, red y migracion\n");
         fprintf(out, "#include \"actores.asm\"\n");
     }
+    /* va de ultima: su direccion es el final del programa en memoria */
+    fprintf(out, "\n.datos\nlimite_pila:    0                       ; la pila no puede bajar de aqui\n");
 }

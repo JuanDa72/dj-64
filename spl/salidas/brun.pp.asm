@@ -769,6 +769,11 @@ imprimir_entero:
                 CargarValor R2, 45                  ; '-'
                 Almacenar R2, PANTALLA_CARACTER
                 Neg     R4
+                CmpInm  R4, 0
+                SaltarSiMayorIgual fpu_ie_positivo
+                CargarValor R2, 57                  ; -2^63 no tiene positivo en 64 bits:
+                Almacenar R2, PANTALLA_CARACTER     ; se muestra el 9 y luego el resto
+                Cargar  R4, fpu_k_resto_min
 fpu_ie_positivo:
                 Llamar  fpu_imp_digitos
                 Saltar  fpu_salir
@@ -975,6 +980,7 @@ fpu_k_menos2a63:  0xC3E0000000000000
 fpu_k_uno:        1.0
 fpu_k_diez:       10.0
 fpu_k_medio:      0.5
+fpu_k_resto_min:  223372036854775808          ; 2^63 sin su primera cifra
 fpu_txt_nan:      "NaN"
 fpu_txt_inf:      "inf"
 fpu_txt_grande:   "(muy grande para mostrarlo)"

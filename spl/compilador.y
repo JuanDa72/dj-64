@@ -29,7 +29,7 @@
 #include "djl.h"
 
 extern FILE *yyin;
-static int errores_sintacticos = 0;
+int errores_sintacticos = 0;
 static void yyerror(const char *msg);
 
 /* prueba de escritorio (-d): se toma la traza de Bison y se reescribe como

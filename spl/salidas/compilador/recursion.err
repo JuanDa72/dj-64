@@ -7,14 +7,14 @@ preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s),
 == 2. Union: el programa y sus librerias quedaron en salidas/compilador/recursion.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
 == 3. Ensamblador: salidas/compilador/recursion.pp.asm -> salidas/compilador/recursion.obj
-recursion: 1634 palabras de codigo, 359 de datos, 462 reubicables, 0 exportados, 0 referencias externas
+recursion: 1676 palabras de codigo, 400 de datos, 488 reubicables, 0 exportados, 0 referencias externas
 ==    salidas/compilador/recursion.obj es autocontenido: sin registros ;G ni ;X
 == 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/recursion.hex
-Enlazador: 1 modulo(s), 1993 palabras (1634 codigo + 359 datos)
+Enlazador: 1 modulo(s), 2076 palabras (1676 codigo + 400 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  recursion      00000000   00000662   1634     359      salidas/compilador/recursion.obj
-  0 simbolos globales, 462 palabras marcadas con R para reubicar al cargar
+  recursion      00000000   0000068C   1676     400      salidas/compilador/recursion.obj
+  0 simbolos globales, 488 palabras marcadas con R para reubicar al cargar
   modulo enlazado en salidas/compilador/recursion.obj
 Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/recursion.hex
 == 5. DJ-64: se ejecuta salidas/compilador/recursion.hex
-[DJ-64] 1993 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 201656
+[DJ-64] 2076 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 224959
