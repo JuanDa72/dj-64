@@ -1,6 +1,8 @@
 """Ventana principal del emulador DJ-64 y su orquestacion."""
 
 import os
+import subprocess
+import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter import font as tkfont
@@ -30,6 +32,11 @@ from .tema import (
 )
 
 DIRECTORIO_CORE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIRECTORIO_RAIZ = os.path.dirname(DIRECTORIO_CORE)
+DIRECTORIO_SPL = os.path.join(DIRECTORIO_RAIZ, "spl")
+PREPROCESADOR_SPL = os.path.join(DIRECTORIO_SPL, "preprocesador")
+COMPILADOR_SPL = os.path.join(DIRECTORIO_SPL, "compilador")
+PROGRAMAS_SPL = os.path.join(DIRECTORIO_SPL, "programas")
 EJEMPLOS = {
     "Factorial recursivo (Tarea 9)": "factorial.asm",
     "Fibonacci iterativo (Tarea 9)": "fibonacci.asm",
@@ -260,7 +267,7 @@ class InterfazEmuladorDJ64:
         acciones_carga.grid(row=0, column=0, sticky="ew", pady=(0, 4))
         acciones_carga.columnconfigure(0, weight=1)
         self.boton_cargar = ttk.Button(
-            acciones_carga, text="Cargar (.obj / .hex / .bin / .asm)",
+            acciones_carga, text="Cargar (.obj / .hex / .bin / .asm / .djl)",
             style="Accent.TButton", command=self._seleccionar_archivo,
         )
         self.boton_cargar.grid(row=0, column=0, sticky="ew", padx=(0, 5))
@@ -564,9 +571,10 @@ class InterfazEmuladorDJ64:
         ruta = filedialog.askopenfilename(
             parent=self.root,
             title="Cargar programa DJ-64",
-            filetypes=(("Programas DJ-64", "*.obj *.hex *.bin *.asm"),
+            filetypes=(("Programas DJ-64", "*.obj *.hex *.bin *.asm *.djl"),
                        ("Modulo objeto", "*.obj"), ("Hexadecimal", "*.hex"),
                        ("Binario", "*.bin"), ("Ensamblador", "*.asm"),
+                       ("DJL (alto nivel)", "*.djl"),
                        ("Todos los archivos", "*")),
         )
         if not ruta:
@@ -583,18 +591,107 @@ class InterfazEmuladorDJ64:
             if not 0 <= lad <= MASCARA_DIR:
                 raise ValueError("LAD debe estar entre 0x00000000 y 0xFFFFFFFF")
             self.cargar_archivo(ruta, lad)
-        except (OSError, ValueError, ErrorDeEnsamblado) as error:
+        except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:
             self._agregar_log(f"ERROR al cargar {ruta}: {error}")
             messagebox.showerror("No se pudo cargar el programa", str(error), parent=self.root)
 
+    def _ejecutar_etapa_spl(self, descripcion, argumentos):
+        """Ejecuta un binario de spl/ y devuelve su salida; registra en el log y
+        levanta ErrorDeCarga con un mensaje legible si falla."""
+        ejecutable = argumentos[0]
+        if not os.path.isfile(ejecutable):
+            raise ErrorDeCarga(
+                "el compilador de DJL no esta disponible; compilalo con "
+                "spl/compilar_y_probar.sh")
+        try:
+            resultado = subprocess.run(
+                argumentos, capture_output=True, text=True, check=False)
+        except OSError as error:
+            raise ErrorDeCarga(
+                f"no se pudo ejecutar {os.path.basename(ejecutable)}: {error}") from error
+        salida = (resultado.stdout or "").strip()
+        errores = (resultado.stderr or "").strip()
+        if salida:
+            for linea in salida.splitlines():
+                self._agregar_log(f"  {linea}")
+        if resultado.returncode != 0:
+            detalle = errores or salida or f"codigo de salida {resultado.returncode}"
+            for linea in detalle.splitlines():
+                self._agregar_log(f"  {linea}")
+            raise ErrorDeCarga(f"{descripcion}: la compilacion de DJL fallo:\n{detalle}")
+        if errores:
+            for linea in errores.splitlines():
+                self._agregar_log(f"  {linea}")
+        return salida
+
+    def _compilar_djl(self, ruta):
+        """Replica el flujo djl -> pp.djl -> asm -> pp.asm del SPL y devuelve la
+        ruta del ensamblador autocontenido, listo para el ensamblador en Python.
+
+        Deja los intermedios (.pp.djl y .asm) en una carpeta temporal y los
+        anuncia en el log para que se vea el camino djl -> pp -> asm."""
+        if not os.path.isfile(PREPROCESADOR_SPL) or not os.path.isfile(COMPILADOR_SPL):
+            raise ErrorDeCarga(
+                "el compilador de DJL no esta disponible; compilalo con "
+                "spl/compilar_y_probar.sh")
+        nombre = os.path.splitext(os.path.basename(ruta))[0]
+        carpeta = tempfile.mkdtemp(prefix="dj64_djl_")
+        pp_djl = os.path.join(carpeta, nombre + ".pp.djl")
+        asm = os.path.join(carpeta, nombre + ".asm")
+        pp_asm = os.path.join(carpeta, nombre + ".pp.asm")
+
+        self._agregar_log(f"Compilando DJL: {os.path.basename(ruta)}")
+        self._agregar_log("  0a. Preprocesador DJL (#include / #define)")
+        self._ejecutar_etapa_spl("preprocesador DJL", [PREPROCESADOR_SPL, ruta, pp_djl])
+        self._agregar_log("  0b. Compilador DJL -> ensamblador DJ-64")
+        self._ejecutar_etapa_spl("compilador DJL", [COMPILADOR_SPL, pp_djl, "-o", asm])
+        # el .asm generado incluye "djl.asm"; el preprocesador lo resuelve
+        self._agregar_log("  1. Preprocesador del ensamblador (resuelve #include \"djl.asm\")")
+        self._ejecutar_etapa_spl(
+            "preprocesador del ensamblador",
+            [PREPROCESADOR_SPL, "-I", PROGRAMAS_SPL, asm, pp_asm])
+        # el ensamblador en Python no conoce .global / .externo (enlace de modulos
+        # separados); aqui todo quedo en un solo texto, asi que se quitan
+        self._agregar_log("  2. Union: se quitan .global y .externo")
+        self._quitar_directivas_de_enlace(pp_asm)
+        self._agregar_log(f"  Ensamblador generado en {pp_asm}")
+        return pp_asm
+
+    @staticmethod
+    def _quitar_directivas_de_enlace(ruta):
+        """Vacia las lineas .global/.externo del ensamblador para que el
+        ensamblador en Python (que solo ve un modulo) pueda procesarlo."""
+        with open(ruta, "r", encoding="utf-8") as f:
+            lineas = f.readlines()
+        limpias = []
+        for linea in lineas:
+            primera = linea.lstrip().split(None, 1)
+            if primera and primera[0].lower() in (".global", ".externo"):
+                limpias.append("\n")
+            else:
+                limpias.append(linea)
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.writelines(limpias)
+
     def cargar_archivo(self, ruta, lad=None):
-        """Carga un .obj, .hex, .bin o .asm, conservando el programa actual si falla."""
+        """Carga un .obj, .hex, .bin, .asm o .djl, conservando el programa actual si falla.
+
+        Un .djl se compila antes a ensamblador DJ-64 con el preprocesador y el
+        compilador de DJL (spl/) y el .asm resultante sigue el mismo camino de
+        ensamblado en Python que un .asm normal.
+        """
         extension = os.path.splitext(ruta)[1].lower()
-        if extension not in (".obj", ".hex", ".bin", ".asm"):
-            raise ErrorDeCarga("formato no compatible; selecciona .obj, .hex, .bin o .asm")
+        if extension not in (".obj", ".hex", ".bin", ".asm", ".djl"):
+            raise ErrorDeCarga("formato no compatible; selecciona .obj, .hex, .bin, .asm o .djl")
         base = 0 if lad is None else lad
         if not isinstance(base, int) or not 0 <= base <= MASCARA_DIR:
             raise ErrorDeCarga("LAD debe estar entre 0x00000000 y 0xFFFFFFFF")
+
+        # un .djl se compila a ensamblador; a partir de ahi es un .asm mas
+        ruta_asm = ruta
+        if extension == ".djl":
+            ruta_asm = self._compilar_djl(ruta)
+            extension = ".asm"
 
         nueva_memoria = MemoriaObservada()
         nuevo_cpu = CPU(nueva_memoria)
@@ -619,7 +716,7 @@ class InterfazEmuladorDJ64:
             nuevo_cpu.CP = pc_inicial
         else:
             ensamblador = Ensamblador()
-            ensamblador.leer_archivo(ruta)
+            ensamblador.leer_archivo(ruta_asm)
             objeto, ensamblado = ensamblador.generar_objeto(os.path.basename(ruta))
             informacion = nuevo_cargador.cargar_objeto_texto(objeto, base)
             pc_inicial = informacion["PC"]
@@ -657,7 +754,7 @@ class InterfazEmuladorDJ64:
         ruta = os.path.join(DIRECTORIO_CORE, "programas", EJEMPLOS[nombre])
         try:
             self.cargar_archivo(ruta, BASE_CODIGO)
-        except (OSError, ValueError, ErrorDeEnsamblado) as error:
+        except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:
             self._agregar_log(f"ERROR al cargar ejemplo {nombre}: {error}")
             messagebox.showerror("No se pudo cargar el ejemplo", str(error), parent=self.root)
 
