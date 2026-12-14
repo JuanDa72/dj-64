@@ -290,13 +290,20 @@ class InterfazEmuladorDJ64:
         botones = ttk.Frame(panel)
         botones.grid(row=2, column=0, sticky="ew")
         self.boton_paso = ttk.Button(botones, text="STEP  >  Paso", command=self._paso)
-        self.boton_run = ttk.Button(botones, text="RUN  >>  Ejecutar", style="Run.TButton",
+        self.boton_rapido = ttk.Button(botones, text="RUN  >>|  Rapido", style="Run.TButton",
+                                       command=self._ejecutar_rapido)
+        self.boton_run = ttk.Button(botones, text="RUN  >>  Animado", style="Run.TButton",
                                     command=self._iniciar_ejecucion)
         self.boton_pausa = ttk.Button(botones, text="PAUSE  ||", command=self._pausar)
         self.boton_reset = ttk.Button(botones, text="RESET", command=self._reiniciar)
-        for indice, boton in enumerate((self.boton_paso, self.boton_run, self.boton_pausa, self.boton_reset)):
-            boton.grid(row=indice // 2, column=indice % 2, sticky="ew",
-                       padx=(0, 5 if indice % 2 == 0 else 0), pady=2)
+        rejilla = (
+            (self.boton_paso, 0, 0), (self.boton_rapido, 0, 1),
+            (self.boton_run, 1, 0), (self.boton_pausa, 1, 1),
+            (self.boton_reset, 2, 0),
+        )
+        for boton, fila, columna in rejilla:
+            relleno = (0, 5) if columna == 0 else (0, 0)
+            boton.grid(row=fila, column=columna, sticky="ew", padx=relleno, pady=2)
         botones.columnconfigure(0, weight=1)
         botones.columnconfigure(1, weight=1)
 
@@ -559,6 +566,7 @@ class InterfazEmuladorDJ64:
         activo = self._archivo_cargado is not None
         disponible = activo and not estado["detenida"] and not self._ejecutando
         self.boton_paso.configure(state="normal" if disponible else "disabled")
+        self.boton_rapido.configure(state="normal" if disponible else "disabled")
         self.boton_run.configure(state="normal" if disponible else "disabled")
         self.boton_pausa.configure(state="normal" if self._ejecutando else "disabled")
         self.boton_reset.configure(state="normal" if activo else "disabled")
@@ -886,6 +894,47 @@ class InterfazEmuladorDJ64:
             self._agregar_log(self.cpu.mensaje)
         self.actualizar_gui()
         return resultado
+
+    #: tope de instrucciones del modo rapido, para que un bucle infinito no
+    #: congele la GUI indefinidamente
+    MAX_PASOS_RAPIDO = 5_000_000
+
+    def _ejecutar_rapido(self):
+        """Ejecuta el programa de un tiron hasta Parar, sin animacion ni pausas,
+        y refresca la pantalla una sola vez al terminar. Mucho mas rapido que el
+        modo animado para programas con muchas instrucciones."""
+        if self._archivo_cargado is None or self.cpu.detenida or self._ejecutando:
+            return
+        self._pausar(silencioso=True)
+        self._ejecutando = True
+        self.estado_var.set("EJECUTANDO")
+        self.boton_rapido.configure(state="disabled")
+        self.boton_run.configure(state="disabled")
+        self.root.update_idletasks()
+        pasos_antes = self.cpu.pasos
+        self._agregar_log("Ejecucion rapida (sin animacion) iniciada.")
+        try:
+            self.cpu.correr(self.MAX_PASOS_RAPIDO)
+        except Exception as error:  # noqa: BLE001 - se informa, no se propaga a Tk
+            self._ejecutando = False
+            self._agregar_log(f"ERROR durante la ejecucion rapida: {error}")
+            self.actualizar_gui()
+            messagebox.showerror("Error en la ejecucion", str(error), parent=self.root)
+            return
+        self._ejecutando = False
+        ejecutadas = self.cpu.pasos - pasos_antes
+        if self.cpu.detenida:
+            self._agregar_log(f"Programa detenido (Parar) tras {ejecutadas} instruccion(es).")
+            if self.cpu.mensaje:
+                self._agregar_log(self.cpu.mensaje)
+            else:
+                self._agregar_log(formatear_resumen_parada(self.cpu.estado()))
+        else:
+            self._agregar_log(
+                f"Ejecucion rapida detenida tras {ejecutadas} instruccion(es) "
+                f"sin llegar a Parar (limite de {self.MAX_PASOS_RAPIDO}; "
+                f"posible bucle infinito). Usa STEP o RESET para continuar.")
+        self.actualizar_gui()
 
     def _iniciar_ejecucion(self):
         if self._archivo_cargado is None or self.cpu.detenida or self._ejecutando:
