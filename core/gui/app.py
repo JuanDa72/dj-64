@@ -40,12 +40,13 @@ DIRECTORIO_SPL = os.path.join(DIRECTORIO_RAIZ, "spl")
 PREPROCESADOR_SPL = os.path.join(DIRECTORIO_SPL, "preprocesador")
 COMPILADOR_SPL = os.path.join(DIRECTORIO_SPL, "compilador")
 PROGRAMAS_SPL = os.path.join(DIRECTORIO_SPL, "programas")
+EJEMPLOS_CORE = os.path.join(DIRECTORIO_RAIZ, "ejemplos", "core")
 EJEMPLOS = {
-    "Factorial recursivo (Tarea 9)": "factorial.asm",
-    "Fibonacci iterativo (Tarea 9)": "fibonacci.asm",
-    "Busqueda binaria (Tarea 9)": "busqueda.asm",
-    "Raiz cuadrada IEEE 754 (Tarea 17)": "raiz.asm",
-    "Constante de Brun IEEE 754 (Tarea 17)": "brun.asm",
+    "Factorial recursivo (Tarea 9)": os.path.join("factorial", "factorial.asm"),
+    "Fibonacci iterativo (Tarea 9)": os.path.join("fibonacci", "fibonacci.asm"),
+    "Busqueda binaria (Tarea 9)": os.path.join("busqueda", "busqueda.asm"),
+    "Raiz cuadrada IEEE 754 (Tarea 17)": os.path.join("raiz", "raiz.asm"),
+    "Constante de Brun IEEE 754 (Tarea 17)": os.path.join("brun", "brun.asm"),
 }
 
 
@@ -773,7 +774,7 @@ class InterfazEmuladorDJ64:
         nombre = self.ejemplo_var.get()
         if not nombre:
             return
-        ruta = os.path.join(DIRECTORIO_CORE, "programas", EJEMPLOS[nombre])
+        ruta = os.path.join(EJEMPLOS_CORE, EJEMPLOS[nombre])
         try:
             self.cargar_archivo(ruta, BASE_CODIGO)
         except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:

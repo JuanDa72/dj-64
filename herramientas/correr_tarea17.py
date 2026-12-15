@@ -13,11 +13,11 @@ import sys
 import time
 
 # Esta herramienta vive en herramientas/; el emulador (dj64) sigue en core/ y
-# los programas siguen en core/programas (no se mueven en Fase 1).
+# los ejemplos del core viven en ejemplos/core/<nombre>/ (Fase 2).
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.abspath(os.path.join(AQUI, '..', 'core'))
 sys.path.insert(0, CORE)
-PROGRAMAS = os.path.join(CORE, 'programas')
+EJEMPLOS_CORE = os.path.abspath(os.path.join(AQUI, '..', 'ejemplos', 'core'))
 
 from dj64.cpu import CPU  # noqa: E402
 from dj64.ensamblador import Ensamblador  # noqa: E402
@@ -35,7 +35,7 @@ def doble(b):
 
 def _preparar(programa, mostrar):
     asm = Ensamblador()
-    asm.leer_archivo(os.path.join(PROGRAMAS, f'{programa}.asm'))
+    asm.leer_archivo(os.path.join(EJEMPLOS_CORE, programa, f'{programa}.asm'))
     res = asm.ensamblar(0x1000, 0x2000)
     memoria = Memoria()
     per = Perifericos(memoria, salida=(sys.stdout.write if mostrar else (lambda s: None)))

@@ -10,11 +10,11 @@ import sys
 import tempfile
 
 # Esta prueba vive en pruebas/emulador/; el emulador (dj64, gui) sigue en core/
-# y los programas de ejemplo siguen en core/programas/ (no se mueven en Fase 1).
+# y los ejemplos del core viven en ejemplos/core/<nombre>/ (Fase 2).
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'core'))
 sys.path.insert(0, CORE)
-PROGRAMAS = os.path.join(CORE, 'programas')
+EJEMPLOS_CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'ejemplos', 'core'))
 
 from dj64 import perifericos as P  # noqa: E402
 from dj64.cargador import Cargador, ErrorDeCarga  # noqa: E402
@@ -34,7 +34,7 @@ def comprobar(condicion, mensaje):
 
 
 def programa(nombre):
-    with open(os.path.join(PROGRAMAS, f'{nombre}.asm'), encoding='utf-8') as f:
+    with open(os.path.join(EJEMPLOS_CORE, nombre, f'{nombre}.asm'), encoding='utf-8') as f:
         return f.read()
 
 

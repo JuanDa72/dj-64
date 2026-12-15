@@ -52,8 +52,8 @@ import sys
 import tempfile
 
 # Esta prueba vive en pruebas/ensamblador/; el emulador (dj64) sigue en core/,
-# los programas en core/programas y el SPL (preprocesador FLEX) en spl/
-# (ninguno se mueve en Fase 1).
+# los ejemplos del core en ejemplos/core/<nombre>/ (Fase 2) y el SPL
+# (preprocesador FLEX) en spl/.
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
 CORE = os.path.join(RAIZ, 'core')
@@ -66,8 +66,28 @@ from dj64.isa import MASCARA_PALABRA, a_signed64  # noqa: E402
 from dj64.memoria import Memoria  # noqa: E402
 from dj64.perifericos import Perifericos  # noqa: E402
 
-DIR_PROGRAMAS = os.path.join(CORE, 'programas')
+EJEMPLOS_CORE = os.path.join(RAIZ, 'ejemplos', 'core')
 DIR_SPL = os.path.join(RAIZ, 'spl')
+
+# Las librerias se copian dentro de la carpeta de cada ejemplo que las usa
+# (Fase 2: nada de _lib/ para el core). Aqui mapeamos cada libreria/programa a
+# una carpeta de ejemplo que ya contiene sus .asm de inclusion:
+#   vectores.asm   -> mergesort/ (tambien caminos_grafo/, produccion_matricial/)
+#   matrices.asm   -> caminos_grafo/ (tambien produccion_matricial/)
+#   fpu.asm        -> raiz/ (tambien brun/)
+# Un ejemplo (mergesort, caminos_grafo, produccion_matricial) se preprocesa
+# desde su propia carpeta, donde viven sus copias de vectores/matrices.
+DIR_VECTORES = os.path.join(EJEMPLOS_CORE, 'mergesort')
+DIR_MATRICES = os.path.join(EJEMPLOS_CORE, 'caminos_grafo')
+DIR_FPU = os.path.join(EJEMPLOS_CORE, 'raiz')
+# Carpeta con vectores.asm y matrices.asm juntos (para la inclusion conjunta).
+DIR_VEC_MAT = os.path.join(EJEMPLOS_CORE, 'produccion_matricial')
+
+_DIR_LIBRERIA = {
+    'vectores.asm': DIR_VECTORES,
+    'matrices.asm': DIR_MATRICES,
+    'fpu.asm': DIR_FPU,
+}
 
 # --------------------------------------------------------------------------
 # Preprocesador del SPL (FLEX).
@@ -96,14 +116,17 @@ def _asegurar_preprocesador():
 
 
 def _preprocesar(nombre):
-    """Pasa programas/<nombre>.asm por el preprocesador de FLEX y devuelve el
-    texto del .pp.asm resultante (con los #include/#define ya resueltos)."""
+    """Pasa ejemplos/core/<nombre>/<nombre>.asm por el preprocesador de FLEX y
+    devuelve el .pp.asm resultante (con los #include/#define ya resueltos). El
+    #include de las librerias (vectores/matrices) se resuelve porque sus copias
+    viven en la misma carpeta del ejemplo (Fase 2)."""
     _asegurar_preprocesador()
-    entrada = os.path.join(DIR_PROGRAMAS, f"{nombre}.asm")
+    carpeta = os.path.join(EJEMPLOS_CORE, nombre)
+    entrada = os.path.join(carpeta, f"{nombre}.asm")
     with tempfile.NamedTemporaryFile('r', suffix='.pp.asm', delete=False) as tmp:
         salida = tmp.name
     try:
-        res = subprocess.run([_PREPROCESADOR, entrada, salida],
+        res = subprocess.run([_PREPROCESADOR, "-I", carpeta, entrada, salida],
                              capture_output=True, text=True)
         if res.returncode != 0:
             raise RuntimeError(f"preprocesador fallo en {nombre}.asm:\n{res.stderr}")
@@ -153,7 +176,7 @@ def _ejecutar_rutina(rutina, libreria, *, regs=None, datos_extra="", max_pasos=2
         + f"\nret_r0: 0\n{datos_extra}\n.incluir \"{libreria}\"\n"
     )
     asm = Ensamblador()
-    asm.leer_texto(fuente, DIR_PROGRAMAS)
+    asm.leer_texto(fuente, _DIR_LIBRERIA[libreria])
     obj, res = asm.generar_objeto("test_rutina")
 
     mem = Memoria()
@@ -529,7 +552,7 @@ def _cargar_y_correr_prog(nombre, lad=0x1000, setup_fn=None, paso_a_paso=False):
     # la tabla de simbolos para inspeccionar la RAM). El .obj resultante es
     # identico al que produce ensamblador.l en spl.sh.
     asm = Ensamblador()
-    asm.leer_texto(_preprocesar(nombre), DIR_PROGRAMAS)
+    asm.leer_texto(_preprocesar(nombre), os.path.join(EJEMPLOS_CORE, nombre))
     obj, rel = asm.generar_objeto(nombre)
     mem = Memoria()
     per = Perifericos(mem, salida=lambda s: None)
@@ -688,18 +711,20 @@ def prueba_problema_produccion_matricial():
 
 
 def _preprocesar_texto(fuente, nombre_base):
-    """Escribe `fuente` como un .asm temporal en DIR_PROGRAMAS (para que los
-    #include relativos resuelvan contra las librerias), lo pasa por el
-    preprocesador de FLEX y aplica el paso de union de spl.sh (quitar las
-    lineas .global/.externo). Devuelve el .asm plano listo para ensamblar."""
+    """Escribe `fuente` como un .asm temporal en una carpeta de ejemplo que
+    contiene vectores.asm y matrices.asm (para que los #include relativos
+    resuelvan), lo pasa por el preprocesador de FLEX con -I a la carpeta de
+    fpu.asm, y aplica el paso de union de spl.sh (quitar las lineas
+    .global/.externo). Devuelve el .asm plano listo para ensamblar."""
     _asegurar_preprocesador()
-    entrada = os.path.join(DIR_PROGRAMAS, f"_{nombre_base}_tmp.asm")
+    entrada = os.path.join(DIR_VEC_MAT, f"_{nombre_base}_tmp.asm")
     with tempfile.NamedTemporaryFile('r', suffix='.pp.asm', delete=False) as tmp:
         salida = tmp.name
     try:
         with open(entrada, 'w', encoding='utf-8') as f:
             f.write(fuente)
-        res = subprocess.run([_PREPROCESADOR, entrada, salida],
+        res = subprocess.run([_PREPROCESADOR, "-I", DIR_VEC_MAT, "-I", DIR_FPU,
+                              entrada, salida],
                              capture_output=True, text=True)
         if res.returncode != 0:
             raise RuntimeError(f"preprocesador fallo:\n{res.stderr}")
@@ -746,7 +771,7 @@ def pruebas_preprocesador_inclusion():
     # Via canonica: preprocesador de FLEX (resuelve #include/#define) + paso de
     # union de spl.sh (quita .global de fpu.asm) + ensamblador de Python.
     asm = Ensamblador()
-    asm.leer_texto(_preprocesar_texto(fuente, "conjunto"), DIR_PROGRAMAS)
+    asm.leer_texto(_preprocesar_texto(fuente, "conjunto"), DIR_VEC_MAT)
     obj, res = asm.generar_objeto("conjunto")
     mem = Memoria()
     cpu = CPU(mem)

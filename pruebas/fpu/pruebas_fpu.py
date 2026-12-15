@@ -20,11 +20,13 @@ import sys
 import time
 
 # Esta prueba vive en pruebas/fpu/; el emulador (dj64) sigue en core/ y fpu.asm
-# sigue en core/programas/ (no se mueve en Fase 1).
+# vive ahora en ejemplos/core/raiz/ (biblioteca copiada por ejemplo; Fase 2).
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'core'))
 sys.path.insert(0, CORE)
-PROGRAMAS = os.path.join(CORE, 'programas')
+# Directorio base para resolver `.incluir "fpu.asm"` (el ensamblador de Python
+# resuelve .incluir relativo al directorio base, sin -I).
+PROGRAMAS = os.path.abspath(os.path.join(AQUI, '..', '..', 'ejemplos', 'core', 'raiz'))
 
 from dj64.cpu import CPU  # noqa: E402
 from dj64.ensamblador import Ensamblador  # noqa: E402

@@ -17,12 +17,11 @@ import os
 import sys
 
 # Esta prueba vive en pruebas/ensamblador/; el emulador (dj64) sigue en core/
-# y los programas/artefactos siguen en core/programas (no se mueven en Fase 1).
+# y los ejemplos del core viven en ejemplos/core/<nombre>/ (Fase 2).
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'core'))
 sys.path.insert(0, CORE)
-PROGRAMAS = os.path.join(CORE, 'programas')
-COMPILADOS = os.path.join(PROGRAMAS, 'compilados')
+EJEMPLOS_CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'ejemplos', 'core'))
 
 from dj64.cargador import Cargador  # noqa: E402
 from dj64.cpu import CPU  # noqa: E402
@@ -64,7 +63,7 @@ ARREGLO = [2, 4, 7, 10, 15, 19, 23, 28, 33, 40]
 
 def ensamblar(programa):
     asm = Ensamblador()
-    asm.leer_archivo(os.path.join(PROGRAMAS, f'{programa}.asm'))
+    asm.leer_archivo(os.path.join(EJEMPLOS_CORE, programa, f'{programa}.asm'))
     return asm
 
 
@@ -148,7 +147,7 @@ def prueba_desde_listado_hex():
     for programa in ENTREGADO:
         res = ensamblar(programa).ensamblar(BASE_CODIGO)
         direcciones = res.simbolos
-        ruta = os.path.join(COMPILADOS, f'{programa}.hex')
+        ruta = os.path.join(EJEMPLOS_CORE, programa, f'{programa}.hex')
         todos_ok = True
         for entrada in ENTRADAS[programa]:
             memoria = Memoria()

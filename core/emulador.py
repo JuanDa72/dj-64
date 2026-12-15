@@ -23,6 +23,8 @@ from dj64.isa import decodificar, hexpalabra, a_signed64, InstruccionInvalida
 from dj64.memoria import Memoria
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+# Los ejemplos del core viven en ejemplos/core/<nombre>/ (Fase 2).
+EJEMPLOS_CORE = os.path.abspath(os.path.join(AQUI, '..', 'ejemplos', 'core'))
 BASE_CODIGO, BASE_DATOS = 0x1000, 0x2000
 
 # nombre: (archivo, etiqueta de entrada, etiqueta del resultado, descripcion de la entrada)
@@ -63,10 +65,12 @@ def pedir_entero(mensaje, por_defecto=None):
 
 
 def ruta_programa(texto):
-    """Acepta una ruta completa o solo el nombre de un archivo de la carpeta programas/."""
+    """Acepta una ruta completa o solo el nombre de un ejemplo del core.
+    Los ejemplos viven en ejemplos/core/<nombre>/<nombre>.<ext> (Fase 2)."""
     if os.path.exists(texto):
         return texto
-    candidata = os.path.join(AQUI, 'programas', texto)
+    base = os.path.splitext(os.path.basename(texto))[0]
+    candidata = os.path.join(EJEMPLOS_CORE, base, texto)
     return candidata if os.path.exists(candidata) else texto
 
 
@@ -126,8 +130,8 @@ def op_ensamblar_y_cargar(s):
 def op_generar_objeto(s):
     ruta = ruta_programa(input("Archivo .asm: ").strip())
     nombre = os.path.splitext(os.path.basename(ruta))[0]
-    destino = input(f"Archivo de salida (Enter = programas/compilados/{nombre}.obj): ").strip() \
-        or os.path.join(AQUI, 'programas', 'compilados', f'{nombre}.obj')
+    destino = input(f"Archivo de salida (Enter = ejemplos/core/{nombre}/{nombre}.obj): ").strip() \
+        or os.path.join(EJEMPLOS_CORE, nombre, f'{nombre}.obj')
     asm = Ensamblador()
     asm.leer_archivo(ruta)
     texto, res = asm.generar_objeto(nombre)
@@ -220,7 +224,7 @@ def op_ejemplo(s):
         return
     nombre, et_entrada, et_resultado, descripcion = EJEMPLOS[eleccion]
     asm = Ensamblador()
-    asm.leer_archivo(os.path.join(AQUI, 'programas', f'{nombre}.asm'))
+    asm.leer_archivo(os.path.join(EJEMPLOS_CORE, nombre, f'{nombre}.asm'))
     res = asm.ensamblar(BASE_CODIGO, BASE_DATOS)
     s.memoria.cargar_palabras(BASE_CODIGO, res.palabras_codigo)
     s.memoria.cargar_palabras(BASE_DATOS, res.palabras_datos)
