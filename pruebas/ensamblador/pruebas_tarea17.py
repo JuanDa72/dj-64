@@ -12,9 +12,14 @@ emulador del DJ-64 y usan el emulador de la FPU escrito en su ensamblador.
 Ejecutar:  python3 pruebas_tarea17.py          (agregue 'largo' para incluir N = 10^5)
 """
 import math
+import os
 import sys
 
-from correr_tarea17 import correr_raiz, correr_brun
+# correr_tarea17 se movio a herramientas/ (Fase 1); se agrega esa carpeta al path.
+HERRAMIENTAS = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'herramientas'))
+sys.path.insert(0, HERRAMIENTAS)
+
+from correr_tarea17 import correr_raiz, correr_brun  # noqa: E402
 
 fallos = []
 

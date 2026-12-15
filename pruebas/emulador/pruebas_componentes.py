@@ -9,15 +9,20 @@ import random
 import sys
 import tempfile
 
-from dj64 import perifericos as P
-from dj64.cargador import Cargador, ErrorDeCarga
-from dj64.cpu import CPU
-from dj64.ensamblador import Ensamblador, ErrorDeEnsamblado, guardar_bin
-from dj64.isa import (INSTRUCCIONES, FORMATOS, UN_REGISTRO, InstruccionInvalida, a_signed64,
-                      codificar, decodificar)
-from dj64.memoria import Memoria
-
+# Esta prueba vive en pruebas/emulador/; el emulador (dj64, gui) sigue en core/
+# y los programas de ejemplo siguen en core/programas/ (no se mueven en Fase 1).
 AQUI = os.path.dirname(os.path.abspath(__file__))
+CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'core'))
+sys.path.insert(0, CORE)
+PROGRAMAS = os.path.join(CORE, 'programas')
+
+from dj64 import perifericos as P  # noqa: E402
+from dj64.cargador import Cargador, ErrorDeCarga  # noqa: E402
+from dj64.cpu import CPU  # noqa: E402
+from dj64.ensamblador import Ensamblador, ErrorDeEnsamblado, guardar_bin  # noqa: E402
+from dj64.isa import (INSTRUCCIONES, FORMATOS, UN_REGISTRO, InstruccionInvalida, a_signed64,  # noqa: E402
+                      codificar, decodificar)
+from dj64.memoria import Memoria  # noqa: E402
 fallos = []
 EJECUTADAS = set()
 
@@ -29,7 +34,7 @@ def comprobar(condicion, mensaje):
 
 
 def programa(nombre):
-    with open(os.path.join(AQUI, 'programas', f'{nombre}.asm'), encoding='utf-8') as f:
+    with open(os.path.join(PROGRAMAS, f'{nombre}.asm'), encoding='utf-8') as f:
         return f.read()
 
 

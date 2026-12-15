@@ -19,11 +19,17 @@ import struct
 import sys
 import time
 
-from dj64.cpu import CPU
-from dj64.ensamblador import Ensamblador
-from dj64.memoria import Memoria
-
+# Esta prueba vive en pruebas/fpu/; el emulador (dj64) sigue en core/ y fpu.asm
+# sigue en core/programas/ (no se mueve en Fase 1).
 AQUI = os.path.dirname(os.path.abspath(__file__))
+CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'core'))
+sys.path.insert(0, CORE)
+PROGRAMAS = os.path.join(CORE, 'programas')
+
+from dj64.cpu import CPU  # noqa: E402
+from dj64.ensamblador import Ensamblador  # noqa: E402
+from dj64.memoria import Memoria  # noqa: E402
+
 MIN_NORMAL = 2.2250738585072014e-308
 
 
@@ -45,7 +51,7 @@ class BancoFPU:
                      f"        Llamar {rutina}\n        Almacenar R0, op_r\n        Parar\n"
                      f".datos\nop_a: 0\nop_b: 0\nop_r: 0\n.incluir \"fpu.asm\"\n")
             asm = Ensamblador()
-            asm.leer_texto(texto, os.path.join(AQUI, 'programas'))
+            asm.leer_texto(texto, PROGRAMAS)
             res = asm.ensamblar(0x1000, 0x8000)
             memoria = Memoria()
             memoria.cargar_palabras(0x1000, res.palabras_codigo)
@@ -191,7 +197,7 @@ def probar_imprimir():
     malos = []
     for x, dec, esperado in casos:
         asm = Ensamblador()
-        asm.leer_texto(texto, os.path.join(AQUI, 'programas'))
+        asm.leer_texto(texto, PROGRAMAS)
         res = asm.ensamblar(0x1000, 0x8000)
         memoria = Memoria()
         per = Perifericos(memoria, salida=lambda s: None)

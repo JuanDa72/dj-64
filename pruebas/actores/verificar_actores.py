@@ -13,7 +13,10 @@ import subprocess
 import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-SPL = os.path.abspath(os.path.join(AQUI, '..', '..'))
+# Esta prueba vive en pruebas/actores/; las fuentes .djl viajan con ella (mismo
+# dir), pero spl.sh/compilador y las salidas siguen en spl/ (no se mueve en Fase 1).
+RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
+SPL = os.path.join(RAIZ, 'spl')
 SALIDA = os.path.join(SPL, 'salidas', 'actores')
 fallos = 0
 

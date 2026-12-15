@@ -51,16 +51,23 @@ import subprocess
 import sys
 import tempfile
 
-from dj64.cargador import Cargador
-from dj64.cpu import CPU
-from dj64.ensamblador import Ensamblador
-from dj64.isa import MASCARA_PALABRA, a_signed64
-from dj64.memoria import Memoria
-from dj64.perifericos import Perifericos
-
+# Esta prueba vive en pruebas/ensamblador/; el emulador (dj64) sigue en core/,
+# los programas en core/programas y el SPL (preprocesador FLEX) en spl/
+# (ninguno se mueve en Fase 1).
 AQUI = os.path.dirname(os.path.abspath(__file__))
-DIR_PROGRAMAS = os.path.join(AQUI, 'programas')
-DIR_SPL = os.path.abspath(os.path.join(AQUI, '..', 'spl'))
+RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
+CORE = os.path.join(RAIZ, 'core')
+sys.path.insert(0, CORE)
+
+from dj64.cargador import Cargador  # noqa: E402
+from dj64.cpu import CPU  # noqa: E402
+from dj64.ensamblador import Ensamblador  # noqa: E402
+from dj64.isa import MASCARA_PALABRA, a_signed64  # noqa: E402
+from dj64.memoria import Memoria  # noqa: E402
+from dj64.perifericos import Perifericos  # noqa: E402
+
+DIR_PROGRAMAS = os.path.join(CORE, 'programas')
+DIR_SPL = os.path.join(RAIZ, 'spl')
 
 # --------------------------------------------------------------------------
 # Preprocesador del SPL (FLEX).
@@ -757,7 +764,7 @@ def pruebas_preprocesador_inclusion():
     # La deteccion de inclusion circular vive en el preprocesador de FLEX (donde
     # se resuelven los #include), no en el ensamblador de Python.
     _asegurar_preprocesador()
-    ruta_ciclo = os.path.join(DIR_SPL, 'pruebas', 'preprocesador', 'ciclo_a.djl')
+    ruta_ciclo = os.path.join(RAIZ, 'pruebas', 'preprocesador', 'ciclo_a.djl')
     res_ciclo = subprocess.run([_PREPROCESADOR, ruta_ciclo, os.devnull],
                                capture_output=True, text=True)
     comprobar(res_ciclo.returncode != 0 and 'circular' in res_ciclo.stderr.lower(),

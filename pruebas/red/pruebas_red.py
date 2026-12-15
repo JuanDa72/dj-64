@@ -1,13 +1,18 @@
 """Pruebas de la red entre dos maquinas DJ-64 (dj64/red.py y los registros
 RED_* de perifericos.py). Uso: python pruebas_red.py"""
 
+import os
 import random
 import sys
 import time
 
-from dj64 import perifericos as P
-from dj64.memoria import Memoria
-from dj64.red import ConexionTCP, ErrorDeRed, Monitor
+# Esta prueba vive en pruebas/red/; el emulador (dj64) sigue en core/.
+CORE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'core'))
+sys.path.insert(0, CORE)
+
+from dj64 import perifericos as P  # noqa: E402
+from dj64.memoria import Memoria  # noqa: E402
+from dj64.red import ConexionTCP, ErrorDeRed, Monitor  # noqa: E402
 
 fallos = 0
 

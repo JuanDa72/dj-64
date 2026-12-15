@@ -28,6 +28,10 @@
 cd "$(dirname "$0")" || exit 1
 PY=${PY:-python3}
 S=salidas
+# Fase 1: las pruebas por componente viven en la raiz, en ../pruebas/. Las
+# fuentes de ejemplo (.djl del compilador/lexico y los .asm de programas) NO se
+# movieron todavia (Fases 2/3), por eso siguen referenciadas en sus rutas de hoy.
+PR=../pruebas
 mkdir -p $S
 fallos=0
 titulo() { echo; echo "########## $1"; }
@@ -60,14 +64,14 @@ titulo "1a. Preprocesador: heron.djl (#include de matematicas.djl y #define)"
 head -12 $S/heron.pp.djl
 
 titulo "1b. Preprocesador: inclusion circular (ciclo_a.djl -> ciclo_b.djl -> ciclo_a.djl)"
-./preprocesador pruebas/preprocesador/ciclo_a.djl $S/ciclo_a.pp.djl; espera_error $?
+./preprocesador $PR/preprocesador/ciclo_a.djl $S/ciclo_a.pp.djl; espera_error $?
 
 titulo "1c. Preprocesador: archivo inexistente, directiva desconocida y redefinicion"
-./preprocesador pruebas/preprocesador/errores.djl $S/errores.pp.djl; espera_error $?
+./preprocesador $PR/preprocesador/errores.djl $S/errores.pp.djl; espera_error $?
 cat $S/errores.pp.djl
 
 titulo "1d. Preprocesador: guarda de inclusion (matematicas.djl se pide 3 veces y se copia 1)"
-./preprocesador pruebas/preprocesador/guarda.djl $S/guarda.pp.djl; ok $?
+./preprocesador $PR/preprocesador/guarda.djl $S/guarda.pp.djl; ok $?
 n=$(grep -c "float abs_f" $S/guarda.pp.djl)
 if [ "$n" -eq 1 ]; then echo "---------- abs_f se define una sola vez en $S/guarda.pp.djl: OK"
 else echo "---------- FALLA (abs_f se define $n veces)"; fallos=$((fallos + 1)); fi
@@ -79,34 +83,34 @@ for p in fibonacci busqueda factorial perifericos raiz brun fpu; do
 	./ensamblador $S/$p.pp.asm $S/$p.obj || fallos=$((fallos + 1))
 done
 for p in raiz_mod brun_mod; do                    # solo para la prueba del enlazador (3)
-	./preprocesador pruebas/enlazador/$p.asm $S/$p.pp.asm 2>/dev/null &&
+	./preprocesador $PR/enlazador/$p.asm $S/$p.pp.asm 2>/dev/null &&
 	./ensamblador $S/$p.pp.asm $S/$p.obj || fallos=$((fallos + 1))
 done
 
 titulo "2b. Ensamblador: comparacion con el ensamblador de la Tarea 10 (Python)"
-$PY verificar.py ensamblador fibonacci busqueda factorial perifericos raiz brun fpu; ok $?
+$PY $PR/ensamblador/verificar.py ensamblador fibonacci busqueda factorial perifericos raiz brun fpu; ok $?
 
-titulo "2c. Ensamblador: programa con errores (pruebas/asm/errores.asm)"
-./ensamblador pruebas/asm/errores.asm $S/errores.obj; espera_error $?
+titulo "2c. Ensamblador: programa con errores ($PR/ensamblador/asm/errores.asm)"
+./ensamblador $PR/ensamblador/asm/errores.asm $S/errores.obj; espera_error $?
 
 # ---------------------------------------------------------------- 3
 # Capacidad opcional, fuera del flujo principal: modulos ensamblados por
 # separado (.externo / .global) y unidos por el enlazador con ;G y ;X.
 titulo "3a. Enlazador de varios modulos (opcional): raiz_mod.obj + fpu.obj, LAD = 1000"
 ./enlazador -o $S/raiz_enlazado.obj -l 1000 -x $S/raiz_1000.hex $S/raiz_mod.obj $S/fpu.obj; ok $?
-$PY verificar.py cargador $S/raiz_enlazado.obj $S/raiz_1000.hex 1000 || fallos=$((fallos + 1))
+$PY $PR/ensamblador/verificar.py cargador $S/raiz_enlazado.obj $S/raiz_1000.hex 1000 || fallos=$((fallos + 1))
 echo "---------- pantalla del DJ-64"
 $PY correr_dj64.py $S/raiz_1000.hex | tee $S/raiz_1000.txt
 
 titulo "3b. El mismo programa cargado en LAD = 5000"
 ./enlazador -o $S/raiz_enlazado.obj -l 5000 -x $S/raiz_5000.hex $S/raiz_mod.obj $S/fpu.obj > /dev/null
-$PY verificar.py cargador $S/raiz_enlazado.obj $S/raiz_5000.hex 5000 || fallos=$((fallos + 1))
+$PY $PR/ensamblador/verificar.py cargador $S/raiz_enlazado.obj $S/raiz_5000.hex 5000 || fallos=$((fallos + 1))
 $PY correr_dj64.py $S/raiz_5000.hex > $S/raiz_5000.txt
 igual $S/raiz_1000.txt $S/raiz_5000.txt "misma pantalla que con LAD = 1000"
 
 titulo "3c. Enlazador de varios modulos (opcional): brun_mod.obj (LIMITE = 10000) + fpu.obj, LAD = 1000"
 ./enlazador -o $S/brun_enlazado.obj -l 1000 -x $S/brun_1000.hex $S/brun_mod.obj $S/fpu.obj; ok $?
-$PY verificar.py cargador $S/brun_enlazado.obj $S/brun_1000.hex 1000 || fallos=$((fallos + 1))
+$PY $PR/ensamblador/verificar.py cargador $S/brun_enlazado.obj $S/brun_1000.hex 1000 || fallos=$((fallos + 1))
 echo "---------- pantalla del DJ-64"
 $PY correr_dj64.py $S/brun_1000.hex | tee $S/brun_1000.txt
 
@@ -120,8 +124,8 @@ titulo "3e. Enlazador: simbolo global definido dos veces (fpu.obj + fpu.obj)"
 head -3 $S/enlace_errores.txt; echo "   ... ($(wc -l < $S/enlace_errores.txt) lineas de error en total)"
 espera_error $rc
 
-titulo "3f. Enlazador: modulo objeto mal formado (pruebas/obj/malo.obj)"
-./enlazador -o $S/x.obj pruebas/obj/malo.obj; espera_error $?
+titulo "3f. Enlazador: modulo objeto mal formado ($PR/enlazador/obj/malo.obj)"
+./enlazador -o $S/x.obj $PR/enlazador/obj/malo.obj; espera_error $?
 rm -f $S/x.obj
 
 # ---------------------------------------------------------------- 4
@@ -132,8 +136,8 @@ for p in heron matrices estudiantes; do
 	sed -n 3,12p $S/$p.lex; echo "  ..."; sed -n '/^TABLA DE SIMBOLOS/,$p' $S/$p.lex
 done
 
-titulo "4d. Analizador lexico: programa con errores (pruebas/djl/errores.djl)"
-./lexico pruebas/djl/errores.djl > $S/errores.lex 2>/dev/null; espera_error $?
+titulo "4d. Analizador lexico: programa con errores ($PR/lexico/errores.djl)"
+./lexico $PR/lexico/errores.djl > $S/errores.lex 2>/dev/null; espera_error $?
 grep "ERROR  " $S/errores.lex
 
 # ---------------------------------------------------------------- 5
@@ -156,12 +160,12 @@ igual $S/raiz.txt $S/raiz_1000.txt "misma pantalla que con la FPU enlazada como 
 flujo_principal b brun
 
 titulo "5c. El raiz.obj del flujo principal en el Cargador oficial de core/dj64 y en la GUI"
-$PY verificar.py cargador $S/raiz.obj $S/raiz.hex 1000 || fallos=$((fallos + 1))
+$PY $PR/ensamblador/verificar.py cargador $S/raiz.obj $S/raiz.hex 1000 || fallos=$((fallos + 1))
 $PY correr_dj64.py $S/raiz.obj 3000 > $S/raiz_3000.txt; ok $?
 igual $S/raiz_3000.txt $S/raiz.txt "raiz.obj cargado directo con LAD = 0x3000 da la misma pantalla"
 
 titulo "5d. Guarda de inclusion en ensamblador: doble_inclusion.asm pide fpu.asm dos veces"
-./spl.sh -o $S -e pruebas/asm/doble_inclusion.asm > $S/doble_inclusion.txt; ok $?
+./spl.sh -o $S -e $PR/ensamblador/asm/doble_inclusion.asm > $S/doble_inclusion.txt; ok $?
 echo "---------- pantalla del DJ-64"
 cat $S/doble_inclusion.txt
 
@@ -180,7 +184,7 @@ for p in euclides estadistica matrices estudiantes primos recursion mcd; do
 	grep "^compilador:\|instrucciones ejecutadas" $SC/$p.err
 	echo "---------- pantalla del DJ-64"
 	cat $SC/$p.txt
-	$PY $C/referencia.py $p < $e > $SC/$p.python.txt
+	$PY $PR/compilador/referencia.py $p < $e > $SC/$p.python.txt
 	igual $SC/$p.txt $SC/$p.python.txt "pantalla identica a la del mismo algoritmo en Python"
 done
 
@@ -200,26 +204,26 @@ titulo "6d. Tabla de simbolos del compilador (-t) de euclides.djl"
 ./compilador -t $SC/euclides.pp.djl -o $SC/euclides.asm; ok $?
 
 titulo "6e. Errores semanticos (pruebas/compilador/errores_semanticos.djl): 20 errores y 1 aviso"
-./compilador $C/errores_semanticos.djl -o $SC/x.asm 2> $SC/errores_semanticos.txt; rc=$?
+./compilador $PR/compilador/errores_semanticos.djl -o $SC/x.asm 2> $SC/errores_semanticos.txt; rc=$?
 cat $SC/errores_semanticos.txt; espera_error $rc
 n=$(grep -c "error semantico" $SC/errores_semanticos.txt)
 if [ "$n" -eq 20 ]; then echo "---------- se informaron los 20 errores semanticos: OK"
 else echo "---------- FALLA (se informaron $n errores semanticos, no 20)"; fallos=$((fallos + 1)); fi
 
 titulo "6f. Errores sintacticos (pruebas/compilador/errores_sintacticos.djl): uno por linea, sin cascada"
-./compilador $C/errores_sintacticos.djl -o $SC/x.asm 2> $SC/errores_sintacticos.txt; rc=$?
+./compilador $PR/compilador/errores_sintacticos.djl -o $SC/x.asm 2> $SC/errores_sintacticos.txt; rc=$?
 cat $SC/errores_sintacticos.txt; espera_error $rc
 n=$(grep -c "error sintactico" $SC/errores_sintacticos.txt)
 if [ "$n" -eq 7 ]; then echo "---------- se informaron los 7 errores sintacticos: OK"
 else echo "---------- FALLA (se informaron $n errores sintacticos, no 7)"; fallos=$((fallos + 1)); fi
 
-titulo "6g. Errores lexicos en el compilador (pruebas/djl/errores.djl, el del Taller 01)"
-./compilador pruebas/djl/errores.djl -o $SC/x.asm 2> $SC/errores_compilador.txt; rc=$?
+titulo "6g. Errores lexicos en el compilador ($PR/lexico/errores.djl, el del Taller 01)"
+./compilador $PR/lexico/errores.djl -o $SC/x.asm 2> $SC/errores_compilador.txt; rc=$?
 tail -3 $SC/errores_compilador.txt; espera_error $rc
 rm -f $SC/x.asm
 
 titulo "6h. Gramatica E-BNF (gramatica/djl.ebnf): cada no terminal definido y alcanzable"
-$PY gramatica/verificar_ebnf.py gramatica/djl.ebnf; ok $?
+$PY $PR/gramatica/verificar_ebnf.py $PR/gramatica/djl.ebnf; ok $?
 
 titulo "6i. Bordes de los 64 bits (limites.djl) y falta de pila (sin_pila.djl, local_enorme.djl)"
 ./spl.sh -o $SC -e $C/limites.djl > $SC/limites.txt 2> $SC/limites.err; ok $?
@@ -233,10 +237,10 @@ done
 
 # ---------------------------------------------------------------- 7
 titulo "7a. Red entre dos maquinas DJ-64 (core/pruebas_red.py)"
-$PY ../core/pruebas_red.py; ok $?
+$PY $PR/red/pruebas_red.py; ok $?
 
 titulo "7b. Actores: escenarios en dos maquinas (pruebas/actores/verificar_actores.py)"
-$PY pruebas/actores/verificar_actores.py 2; ok $?
+$PY $PR/actores/verificar_actores.py 2; ok $?
 
 echo
 echo "== Pruebas que fallaron: $fallos"

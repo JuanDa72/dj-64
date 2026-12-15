@@ -16,13 +16,20 @@ import math
 import os
 import sys
 
-from dj64.cargador import Cargador
-from dj64.cpu import CPU
-from dj64.ensamblador import Ensamblador
-from dj64.isa import a_signed64
-from dj64.memoria import Memoria
-
+# Esta prueba vive en pruebas/ensamblador/; el emulador (dj64) sigue en core/
+# y los programas/artefactos siguen en core/programas (no se mueven en Fase 1).
 AQUI = os.path.dirname(os.path.abspath(__file__))
+CORE = os.path.abspath(os.path.join(AQUI, '..', '..', 'core'))
+sys.path.insert(0, CORE)
+PROGRAMAS = os.path.join(CORE, 'programas')
+COMPILADOS = os.path.join(PROGRAMAS, 'compilados')
+
+from dj64.cargador import Cargador  # noqa: E402
+from dj64.cpu import CPU  # noqa: E402
+from dj64.ensamblador import Ensamblador  # noqa: E402
+from dj64.isa import a_signed64  # noqa: E402
+from dj64.memoria import Memoria  # noqa: E402
+
 BASE_CODIGO, BASE_DATOS = 0x1000, 0x2000
 
 # ---- Codigo maquina entregado en la Tarea 9 (direccion 0x1000 en adelante) ----
@@ -57,7 +64,7 @@ ARREGLO = [2, 4, 7, 10, 15, 19, 23, 28, 33, 40]
 
 def ensamblar(programa):
     asm = Ensamblador()
-    asm.leer_archivo(os.path.join(AQUI, 'programas', f'{programa}.asm'))
+    asm.leer_archivo(os.path.join(PROGRAMAS, f'{programa}.asm'))
     return asm
 
 
@@ -141,7 +148,7 @@ def prueba_desde_listado_hex():
     for programa in ENTREGADO:
         res = ensamblar(programa).ensamblar(BASE_CODIGO)
         direcciones = res.simbolos
-        ruta = os.path.join(AQUI, 'programas', 'compilados', f'{programa}.hex')
+        ruta = os.path.join(COMPILADOS, f'{programa}.hex')
         todos_ok = True
         for entrada in ENTRADAS[programa]:
             memoria = Memoria()

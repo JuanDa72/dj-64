@@ -22,9 +22,10 @@ import re
 import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-# el emulador oficial esta en ../core; en la carpeta codigo/ de una entrega,
+# el emulador oficial esta en la raiz/core; en la carpeta codigo/ de una entrega,
 # dj64/ y gui/cargador_archivos.py se copian junto a este archivo
-CORE = AQUI if os.path.isdir(os.path.join(AQUI, 'dj64')) else os.path.abspath(os.path.join(AQUI, '..', 'core'))
+RAIZ = os.path.abspath(os.path.join(AQUI, '..', '..'))
+CORE = AQUI if os.path.isdir(os.path.join(AQUI, 'dj64')) else os.path.join(RAIZ, 'core')
 sys.path.insert(0, CORE)
 
 from dj64.cargador import Cargador  # noqa: E402
@@ -38,7 +39,7 @@ _mod_ca = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_mod_ca)
 leer_secciones_objeto = _mod_ca.leer_secciones_objeto
 
-SALIDAS = os.path.join(AQUI, 'salidas')
+SALIDAS = os.path.join(RAIZ, 'spl', 'salidas')
 
 
 def lineas_canonicas(texto):
