@@ -111,7 +111,8 @@ if [[ "$FUENTE" == *.djl ]]; then
 	PPDJL="$SALIDA/$NOMBRE.pp.djl"
 	ASM="$SALIDA/$NOMBRE.asm"
 	etapa "0a. Preprocesador: $FUENTE -> $PPDJL"
-	"$AQUI/preprocesador" "$FUENTE" "$PPDJL" || falla "el preprocesador encontro errores"
+	# Fase 3: las librerias DJL (p. ej. matematicas.djl) viven en ejemplos/spl/_lib/
+	"$AQUI/preprocesador" -I "$AQUI/../ejemplos/spl/_lib" "$FUENTE" "$PPDJL" || falla "el preprocesador encontro errores"
 	etapa "0b. Compilador DJL: $PPDJL -> $ASM (listado en $SALIDA/$NOMBRE.lst)"
 	"$AQUI/compilador" "$PPDJL" -o "$ASM" -l "$SALIDA/$NOMBRE.lst" -p "$DECIMALES" ||
 		falla "el compilador encontro errores (las lineas son las de $PPDJL)"
@@ -119,7 +120,11 @@ if [[ "$FUENTE" == *.djl ]]; then
 fi
 
 etapa "1. Preprocesador: $FUENTE -> $PP"
-"$AQUI/preprocesador" -I "$AQUI/programas" "$FUENTE" "$PP" || falla "el preprocesador encontro errores"
+# Las librerias del SPL (djl.asm, fpu.asm, vectores.asm, matrices.asm) viven en
+# ejemplos/spl/_lib/ (Fase 3). El preprocesador las resuelve por -I; tambien se
+# deja programas/ por si quedan fuentes .asm que incluyan librerias desde alli.
+LIB_SPL="$AQUI/../ejemplos/spl/_lib"
+"$AQUI/preprocesador" -I "$LIB_SPL" -I "$AQUI/programas" "$FUENTE" "$PP" || falla "el preprocesador encontro errores"
 
 etapa "2. Union: el programa y sus librerias quedaron en $PP; se quitan .global y .externo"
 ENLACE='^[[:space:]]*\.(global|externo)([[:space:]]|$)'

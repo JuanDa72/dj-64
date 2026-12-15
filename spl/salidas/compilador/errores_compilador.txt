@@ -21,4 +21,4 @@ linea 12, columna 17: error lexico: caracter no valido: @
 linea 12: error sintactico: se encontro constante entera 3 y se esperaba ";", "," o un operador
 linea 13, columna 5: error lexico: directiva sin preprocesar (use el preprocesador): #define TARDE 1
 linea 16, columna 1: error lexico: comentario /* sin cerrar: /*
-compilador: pruebas/djl/errores.djl: 13 error(es) lexico(s), 9 sintactico(s) y 1 semantico(s); no se genera codigo
+compilador: ../pruebas/lexico/errores.djl: 13 error(es) lexico(s), 9 sintactico(s) y 1 semantico(s); no se genera codigo

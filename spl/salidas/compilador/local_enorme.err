@@ -1,20 +1,20 @@
-== 0a. Preprocesador: pruebas/compilador/local_enorme.djl -> salidas/compilador/local_enorme.pp.djl
+== 0a. Preprocesador: ../ejemplos/spl/local_enorme/local_enorme.djl -> ../ejemplos/spl/local_enorme/local_enorme.pp.djl
 preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
-== 0b. Compilador DJL: salidas/compilador/local_enorme.pp.djl -> salidas/compilador/local_enorme.asm (listado en salidas/compilador/local_enorme.lst)
-compilador: salidas/compilador/local_enorme.pp.djl -> salidas/compilador/local_enorme.asm: 1 funcion(es), 0 variable(s) global(es), 0 errores
-== 1. Preprocesador: salidas/compilador/local_enorme.asm -> salidas/compilador/local_enorme.pp.asm
+== 0b. Compilador DJL: ../ejemplos/spl/local_enorme/local_enorme.pp.djl -> ../ejemplos/spl/local_enorme/local_enorme.asm (listado en ../ejemplos/spl/local_enorme/local_enorme.lst)
+compilador: ../ejemplos/spl/local_enorme/local_enorme.pp.djl -> ../ejemplos/spl/local_enorme/local_enorme.asm: 1 funcion(es), 0 variable(s) global(es), 0 errores
+== 1. Preprocesador: ../ejemplos/spl/local_enorme/local_enorme.asm -> ../ejemplos/spl/local_enorme/local_enorme.pp.asm
 preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
-== 2. Union: el programa y sus librerias quedaron en salidas/compilador/local_enorme.pp.asm; se quitan .global y .externo
+== 2. Union: el programa y sus librerias quedaron en ../ejemplos/spl/local_enorme/local_enorme.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
-== 3. Ensamblador: salidas/compilador/local_enorme.pp.asm -> salidas/compilador/local_enorme.obj
+== 3. Ensamblador: ../ejemplos/spl/local_enorme/local_enorme.pp.asm -> ../ejemplos/spl/local_enorme/local_enorme.obj
 local_enorme: 736 palabras de codigo, 114 de datos, 301 reubicables, 0 exportados, 0 referencias externas
-==    salidas/compilador/local_enorme.obj es autocontenido: sin registros ;G ni ;X
-== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/local_enorme.hex
+==    ../ejemplos/spl/local_enorme/local_enorme.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> ../ejemplos/spl/local_enorme/local_enorme.hex
 Enlazador: 1 modulo(s), 850 palabras (736 codigo + 114 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  local_enorme   00000000   000002E0   736      114      salidas/compilador/local_enorme.obj
+  local_enorme   00000000   000002E0   736      114      ../ejemplos/spl/local_enorme/local_enorme.obj
   0 simbolos globales, 301 palabras marcadas con R para reubicar al cargar
-  modulo enlazado en salidas/compilador/local_enorme.obj
-Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/local_enorme.hex
-== 5. DJ-64: se ejecuta salidas/compilador/local_enorme.hex
+  modulo enlazado en ../ejemplos/spl/local_enorme/local_enorme.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en ../ejemplos/spl/local_enorme/local_enorme.hex
+== 5. DJ-64: se ejecuta ../ejemplos/spl/local_enorme/local_enorme.hex
 [DJ-64] 850 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 251

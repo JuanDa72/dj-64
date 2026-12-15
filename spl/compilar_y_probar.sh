@@ -28,10 +28,15 @@
 cd "$(dirname "$0")" || exit 1
 PY=${PY:-python3}
 S=salidas
-# Fase 1: las pruebas por componente viven en la raiz, en ../pruebas/. Las
-# fuentes de ejemplo (.djl del compilador/lexico y los .asm de programas) NO se
-# movieron todavia (Fases 2/3), por eso siguen referenciadas en sus rutas de hoy.
+# Fase 1: las pruebas por componente viven en la raiz, en ../pruebas/.
 PR=../pruebas
+# Fase 3: los ejemplos del SPL/DJL se agruparon por ejemplo en
+# ../ejemplos/spl/<n>/ (cadena limpia: .djl/.pp.djl/.asm/.pp.asm/.obj/.hex/.lst)
+# y las librerias del SPL en ../ejemplos/spl/_lib/ (djl.asm, fpu.asm, vectores,
+# matrices, matematicas.djl). Los artefactos de VERIFICACION (.txt/.err/
+# .python.txt/.escritorio) siguen siendo regenerables bajo salidas/.
+EJ=../ejemplos/spl
+LIB=../ejemplos/spl/_lib
 mkdir -p $S
 fallos=0
 titulo() { echo; echo "########## $1"; }
@@ -60,7 +65,7 @@ flex -o lexico.yy.c lexico.l && gcc -Wall -Wextra -O2 lexico.yy.c -o lexico || e
 
 # ---------------------------------------------------------------- 1
 titulo "1a. Preprocesador: heron.djl (#include de matematicas.djl y #define)"
-./preprocesador pruebas/djl/heron.djl $S/heron.pp.djl; ok $?
+./preprocesador -I $LIB $EJ/heron/heron.djl $S/heron.pp.djl; ok $?
 head -12 $S/heron.pp.djl
 
 titulo "1b. Preprocesador: inclusion circular (ciclo_a.djl -> ciclo_b.djl -> ciclo_a.djl)"
@@ -78,12 +83,16 @@ else echo "---------- FALLA (abs_f se define $n veces)"; fallos=$((fallos + 1));
 
 # ---------------------------------------------------------------- 2
 titulo "2a. Ensamblador: programas de las Tareas 10 y 11"
-for p in fibonacci busqueda factorial perifericos raiz brun fpu; do
-	./preprocesador programas/$p.asm $S/$p.pp.asm 2>/dev/null &&
+for p in fibonacci busqueda factorial perifericos raiz brun; do
+	./preprocesador -I $LIB programas/$p.asm $S/$p.pp.asm 2>/dev/null &&
 	./ensamblador $S/$p.pp.asm $S/$p.obj || fallos=$((fallos + 1))
 done
+# fpu.asm es libreria (Fase 3: vive en ejemplos/spl/_lib/); se ensambla aparte
+# para la comparacion de 2b y el enlazador de 3.
+./preprocesador -I $LIB $LIB/fpu.asm $S/fpu.pp.asm 2>/dev/null &&
+	./ensamblador $S/fpu.pp.asm $S/fpu.obj || fallos=$((fallos + 1))
 for p in raiz_mod brun_mod; do                    # solo para la prueba del enlazador (3)
-	./preprocesador $PR/enlazador/$p.asm $S/$p.pp.asm 2>/dev/null &&
+	./preprocesador -I $LIB $PR/enlazador/$p.asm $S/$p.pp.asm 2>/dev/null &&
 	./ensamblador $S/$p.pp.asm $S/$p.obj || fallos=$((fallos + 1))
 done
 
@@ -129,9 +138,16 @@ titulo "3f. Enlazador: modulo objeto mal formado ($PR/enlazador/obj/malo.obj)"
 rm -f $S/x.obj
 
 # ---------------------------------------------------------------- 4
+# heron es ejemplo del SPL (Fase 3: ejemplos/spl/heron/) e incluye matematicas.djl
+# (en _lib/); matrices y estudiantes son las variantes lexicas del Taller 01 que
+# siguen en pruebas/djl/.
 for p in heron matrices estudiantes; do
 	titulo "4. Analizador lexico: $p.djl (preprocesado)"
-	./preprocesador pruebas/djl/$p.djl $S/$p.pp.djl 2>/dev/null
+	if [ "$p" = heron ]; then
+		./preprocesador -I $LIB $EJ/heron/heron.djl $S/heron.pp.djl 2>/dev/null
+	else
+		./preprocesador pruebas/djl/$p.djl $S/$p.pp.djl 2>/dev/null
+	fi
 	./lexico $S/$p.pp.djl $S/$p.tok > $S/$p.lex; ok $?
 	sed -n 3,12p $S/$p.lex; echo "  ..."; sed -n '/^TABLA DE SIMBOLOS/,$p' $S/$p.lex
 done
@@ -172,15 +188,17 @@ cat $S/doble_inclusion.txt
 # ---------------------------------------------------------------- 6
 # Taller 02: el compilador de DJL. ./spl.sh compila el .djl a ensamblador y
 # sigue el flujo principal (5) hasta ejecutarlo en el DJ-64; lo que el
-# programa lee con read sale de pruebas/compilador/<programa>.entrada.
-# Sus resultados van a salidas/compilador/ (los del Taller 01 no se tocan).
-C=pruebas/compilador
+# programa lee con read sale de ejemplos/spl/<programa>/<programa>.entrada.
+# Fase 3: la fuente y la CADENA LIMPIA del ejemplo (.pp.djl/.asm/.pp.asm/.obj/
+# .hex/.lst) viven en ejemplos/spl/<p>/ y ahi las escribe spl.sh (-o). Los
+# artefactos de VERIFICACION (.txt pantalla, .err, .python.txt, .escritorio,
+# errores_*.txt) son regenerables y se quedan en salidas/compilador/.
 SC=$S/compilador
 mkdir -p $SC $SC/taller01
 for p in euclides estadistica matrices estudiantes primos recursion mcd; do
-	e=$C/$p.entrada; [ -f $e ] || e=/dev/null
-	titulo "6a. Compilador DJL: ./spl.sh -e $C/$p.djl < $e"
-	./spl.sh -o $SC -e $C/$p.djl < $e > $SC/$p.txt 2> $SC/$p.err; ok $?
+	e=$EJ/$p/$p.entrada; [ -f $e ] || e=/dev/null
+	titulo "6a. Compilador DJL: ./spl.sh -e $EJ/$p/$p.djl < $e"
+	./spl.sh -o $EJ/$p -e $EJ/$p/$p.djl < $e > $SC/$p.txt 2> $SC/$p.err; ok $?
 	grep "^compilador:\|instrucciones ejecutadas" $SC/$p.err
 	echo "---------- pantalla del DJ-64"
 	cat $SC/$p.txt
@@ -188,13 +206,12 @@ for p in euclides estadistica matrices estudiantes primos recursion mcd; do
 	igual $SC/$p.txt $SC/$p.python.txt "pantalla identica a la del mismo algoritmo en Python"
 done
 
-titulo "6b. Programas DJL del Taller 01 (pruebas/djl): heron (con #include) y matrices"
-for p in heron matrices; do
-	./spl.sh -o $SC/taller01 -e pruebas/djl/$p.djl < /dev/null 2> /dev/null; ok $?
-done
+titulo "6b. Programas DJL del Taller 01: heron (ejemplos/spl, con #include) y matrices (pruebas/djl)"
+./spl.sh -o $EJ/heron -e $EJ/heron/heron.djl < /dev/null 2> /dev/null; ok $?
+./spl.sh -o $SC/taller01 -e pruebas/djl/matrices.djl < /dev/null 2> /dev/null; ok $?
 
 titulo "6c. Prueba de escritorio (-d) del analisis sintactico de euclides.djl"
-./preprocesador $C/euclides.djl $SC/euclides.pp.djl 2> /dev/null
+./preprocesador $EJ/euclides/euclides.djl $SC/euclides.pp.djl 2> /dev/null
 ./compilador -d $SC/euclides.pp.djl -o $SC/euclides.asm > $SC/euclides.escritorio; ok $?
 sed -n 1,25p $SC/euclides.escritorio; echo "  ..."; tail -4 $SC/euclides.escritorio
 if tail -1 $SC/euclides.escritorio | grep -q aceptar; then echo "---------- la gramatica acepta euclides.djl: OK"
@@ -226,11 +243,11 @@ titulo "6h. Gramatica E-BNF (gramatica/djl.ebnf): cada no terminal definido y al
 $PY $PR/gramatica/verificar_ebnf.py $PR/gramatica/djl.ebnf; ok $?
 
 titulo "6i. Bordes de los 64 bits (limites.djl) y falta de pila (sin_pila.djl, local_enorme.djl)"
-./spl.sh -o $SC -e $C/limites.djl > $SC/limites.txt 2> $SC/limites.err; ok $?
+./spl.sh -o $EJ/limites -e $EJ/limites/limites.djl > $SC/limites.txt 2> $SC/limites.err; ok $?
 cat $SC/limites.txt
-igual $SC/limites.txt $C/limites.esperado "el entero mas pequeno se calcula y se muestra bien"
+igual $SC/limites.txt $EJ/limites/limites.esperado "el entero mas pequeno se calcula y se muestra bien"
 for p in sin_pila local_enorme; do
-	./spl.sh -o $SC -e $C/$p.djl > $SC/$p.txt 2> $SC/$p.err
+	./spl.sh -o $EJ/$p -e $EJ/$p/$p.djl > $SC/$p.txt 2> $SC/$p.err
 	if grep -q "se acabo la pila" $SC/$p.txt; then echo "---------- $p.djl se detiene con el mensaje de falta de pila: OK"
 	else echo "---------- FALLA ($p.djl no informo la falta de pila)"; fallos=$((fallos + 1)); fi
 done

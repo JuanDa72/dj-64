@@ -1,4 +1,4 @@
-Analisis lexico de pruebas/djl/errores.djl
+Analisis lexico de ../pruebas/lexico/errores.djl
 
 LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
 -----  ---  ---------------------- ------------------ ------  -----

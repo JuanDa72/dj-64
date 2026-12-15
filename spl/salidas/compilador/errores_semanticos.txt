@@ -19,4 +19,4 @@ linea 32: error semantico: la condicion del if debe ser un valor simple (int, fl
 linea 33: error semantico: 'doble' es una funcion: para llamarla escriba doble(...)
 linea 40: aviso: en la inicializacion el valor float se trunca a int
 linea 37: error semantico: la funcion 'prototipo' se usa pero no se define
-compilador: pruebas/compilador/errores_semanticos.djl: 0 error(es) lexico(s), 0 sintactico(s) y 20 semantico(s); no se genera codigo
+compilador: ../pruebas/compilador/errores_semanticos.djl: 0 error(es) lexico(s), 0 sintactico(s) y 20 semantico(s); no se genera codigo

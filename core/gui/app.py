@@ -39,8 +39,15 @@ DIRECTORIO_RAIZ = os.path.dirname(DIRECTORIO_CORE)
 DIRECTORIO_SPL = os.path.join(DIRECTORIO_RAIZ, "spl")
 PREPROCESADOR_SPL = os.path.join(DIRECTORIO_SPL, "preprocesador")
 COMPILADOR_SPL = os.path.join(DIRECTORIO_SPL, "compilador")
-PROGRAMAS_SPL = os.path.join(DIRECTORIO_SPL, "programas")
-EJEMPLOS_CORE = os.path.join(DIRECTORIO_RAIZ, "ejemplos", "core")
+# Fase 3: los ejemplos se agruparon por ejemplo bajo ejemplos/ y las librerias
+# del SPL/DJL (djl.asm, fpu.asm, matematicas.djl, ...) viven en ejemplos/spl/_lib/.
+# El preprocesador resuelve #include "djl.asm"/"matematicas.djl" por -I a esa carpeta.
+DIRECTORIO_EJEMPLOS = os.path.join(DIRECTORIO_RAIZ, "ejemplos")
+EJEMPLOS_CORE = os.path.join(DIRECTORIO_EJEMPLOS, "core")
+EJEMPLOS_SPL = os.path.join(DIRECTORIO_EJEMPLOS, "spl")
+LIB_SPL = os.path.join(EJEMPLOS_SPL, "_lib")
+# compatibilidad: las librerias del SPL que antes estaban en spl/programas/
+PROGRAMAS_SPL = LIB_SPL
 EJEMPLOS = {
     "Factorial recursivo (Tarea 9)": os.path.join("factorial", "factorial.asm"),
     "Fibonacci iterativo (Tarea 9)": os.path.join("fibonacci", "fibonacci.asm"),
@@ -664,7 +671,8 @@ class InterfazEmuladorDJ64:
 
         self._agregar_log(f"Compilando DJL: {os.path.basename(ruta)}")
         self._agregar_log("  0a. Preprocesador DJL (#include / #define)")
-        self._ejecutar_etapa_spl("preprocesador DJL", [PREPROCESADOR_SPL, ruta, pp_djl])
+        self._ejecutar_etapa_spl(
+            "preprocesador DJL", [PREPROCESADOR_SPL, "-I", LIB_SPL, ruta, pp_djl])
         self._agregar_log("  0b. Compilador DJL -> ensamblador DJ-64")
         self._ejecutar_etapa_spl("compilador DJL", [COMPILADOR_SPL, pp_djl, "-o", asm])
         # el .asm generado incluye "djl.asm"; el preprocesador lo resuelve

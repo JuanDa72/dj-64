@@ -1,20 +1,20 @@
-== 0a. Preprocesador: pruebas/compilador/mcd.djl -> salidas/compilador/mcd.pp.djl
+== 0a. Preprocesador: ../ejemplos/spl/mcd/mcd.djl -> ../ejemplos/spl/mcd/mcd.pp.djl
 preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
-== 0b. Compilador DJL: salidas/compilador/mcd.pp.djl -> salidas/compilador/mcd.asm (listado en salidas/compilador/mcd.lst)
-compilador: salidas/compilador/mcd.pp.djl -> salidas/compilador/mcd.asm: 2 funcion(es), 0 variable(s) global(es), 0 errores
-== 1. Preprocesador: salidas/compilador/mcd.asm -> salidas/compilador/mcd.pp.asm
+== 0b. Compilador DJL: ../ejemplos/spl/mcd/mcd.pp.djl -> ../ejemplos/spl/mcd/mcd.asm (listado en ../ejemplos/spl/mcd/mcd.lst)
+compilador: ../ejemplos/spl/mcd/mcd.pp.djl -> ../ejemplos/spl/mcd/mcd.asm: 2 funcion(es), 0 variable(s) global(es), 0 errores
+== 1. Preprocesador: ../ejemplos/spl/mcd/mcd.asm -> ../ejemplos/spl/mcd/mcd.pp.asm
 preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
-== 2. Union: el programa y sus librerias quedaron en salidas/compilador/mcd.pp.asm; se quitan .global y .externo
+== 2. Union: el programa y sus librerias quedaron en ../ejemplos/spl/mcd/mcd.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
-== 3. Ensamblador: salidas/compilador/mcd.pp.asm -> salidas/compilador/mcd.obj
+== 3. Ensamblador: ../ejemplos/spl/mcd/mcd.pp.asm -> ../ejemplos/spl/mcd/mcd.obj
 mcd: 778 palabras de codigo, 114 de datos, 308 reubicables, 0 exportados, 0 referencias externas
-==    salidas/compilador/mcd.obj es autocontenido: sin registros ;G ni ;X
-== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/mcd.hex
+==    ../ejemplos/spl/mcd/mcd.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> ../ejemplos/spl/mcd/mcd.hex
 Enlazador: 1 modulo(s), 892 palabras (778 codigo + 114 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  mcd            00000000   0000030A   778      114      salidas/compilador/mcd.obj
+  mcd            00000000   0000030A   778      114      ../ejemplos/spl/mcd/mcd.obj
   0 simbolos globales, 308 palabras marcadas con R para reubicar al cargar
-  modulo enlazado en salidas/compilador/mcd.obj
-Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/mcd.hex
-== 5. DJ-64: se ejecuta salidas/compilador/mcd.hex
+  modulo enlazado en ../ejemplos/spl/mcd/mcd.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en ../ejemplos/spl/mcd/mcd.hex
+== 5. DJ-64: se ejecuta ../ejemplos/spl/mcd/mcd.hex
 [DJ-64] 892 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 199

@@ -1,20 +1,20 @@
-== 0a. Preprocesador: pruebas/compilador/sin_pila.djl -> salidas/compilador/sin_pila.pp.djl
+== 0a. Preprocesador: ../ejemplos/spl/sin_pila/sin_pila.djl -> ../ejemplos/spl/sin_pila/sin_pila.pp.djl
 preprocesador: 0 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
-== 0b. Compilador DJL: salidas/compilador/sin_pila.pp.djl -> salidas/compilador/sin_pila.asm (listado en salidas/compilador/sin_pila.lst)
-compilador: salidas/compilador/sin_pila.pp.djl -> salidas/compilador/sin_pila.asm: 2 funcion(es), 0 variable(s) global(es), 0 errores
-== 1. Preprocesador: salidas/compilador/sin_pila.asm -> salidas/compilador/sin_pila.pp.asm
+== 0b. Compilador DJL: ../ejemplos/spl/sin_pila/sin_pila.pp.djl -> ../ejemplos/spl/sin_pila/sin_pila.asm (listado en ../ejemplos/spl/sin_pila/sin_pila.lst)
+compilador: ../ejemplos/spl/sin_pila/sin_pila.pp.djl -> ../ejemplos/spl/sin_pila/sin_pila.asm: 2 funcion(es), 0 variable(s) global(es), 0 errores
+== 1. Preprocesador: ../ejemplos/spl/sin_pila/sin_pila.asm -> ../ejemplos/spl/sin_pila/sin_pila.pp.asm
 preprocesador: 2 archivo(s) incluido(s), 0 inclusion(es) repetida(s) omitida(s), 0 macro(s) definida(s), 0 reemplazo(s), 0 error(es)
-== 2. Union: el programa y sus librerias quedaron en salidas/compilador/sin_pila.pp.asm; se quitan .global y .externo
+== 2. Union: el programa y sus librerias quedaron en ../ejemplos/spl/sin_pila/sin_pila.pp.asm; se quitan .global y .externo
 ==    3 linea(s) .global/.externo quitada(s)
-== 3. Ensamblador: salidas/compilador/sin_pila.pp.asm -> salidas/compilador/sin_pila.obj
+== 3. Ensamblador: ../ejemplos/spl/sin_pila/sin_pila.pp.asm -> ../ejemplos/spl/sin_pila/sin_pila.obj
 sin_pila: 754 palabras de codigo, 121 de datos, 308 reubicables, 0 exportados, 0 referencias externas
-==    salidas/compilador/sin_pila.obj es autocontenido: sin registros ;G ni ;X
-== 4. Cargador (enlazador -x): LAD = 1000 -> salidas/compilador/sin_pila.hex
+==    ../ejemplos/spl/sin_pila/sin_pila.obj es autocontenido: sin registros ;G ni ;X
+== 4. Cargador (enlazador -x): LAD = 1000 -> ../ejemplos/spl/sin_pila/sin_pila.hex
 Enlazador: 1 modulo(s), 875 palabras (754 codigo + 121 datos)
   MODULO         BASE_COD   BASE_DAT   CODIGO   DATOS    ARCHIVO
-  sin_pila       00000000   000002F2   754      121      salidas/compilador/sin_pila.obj
+  sin_pila       00000000   000002F2   754      121      ../ejemplos/spl/sin_pila/sin_pila.obj
   0 simbolos globales, 308 palabras marcadas con R para reubicar al cargar
-  modulo enlazado en salidas/compilador/sin_pila.obj
-Cargador: LAD = 00001000, CP = 00001000, imagen en salidas/compilador/sin_pila.hex
-== 5. DJ-64: se ejecuta salidas/compilador/sin_pila.hex
+  modulo enlazado en ../ejemplos/spl/sin_pila/sin_pila.obj
+Cargador: LAD = 00001000, CP = 00001000, imagen en ../ejemplos/spl/sin_pila/sin_pila.hex
+== 5. DJ-64: se ejecuta ../ejemplos/spl/sin_pila/sin_pila.hex
 [DJ-64] 875 palabras cargadas, CP inicial 00001000, instrucciones ejecutadas: 197719

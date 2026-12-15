@@ -22,5 +22,5 @@ mensaje:    "fpu.asm incluida dos veces y copiada una: 1.5 + 2.25 = "
 a:          1.5
 b:          2.25
 
-#include "../../../spl/programas/fpu.asm"
+#include "../../../ejemplos/spl/_lib/fpu.asm"
 #include "usa_fpu.asm"

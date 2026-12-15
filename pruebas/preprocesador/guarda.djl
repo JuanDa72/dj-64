@@ -2,9 +2,9 @@
 // matematicas.djl se pide tres veces: dos aqui y otra dentro de
 // usa_matematicas.djl. Su texto debe copiarse UNA sola vez; las otras dos
 // inclusiones se omiten con una nota (no son errores).
-#include "../../spl/pruebas/djl/matematicas.djl"
+#include "../../ejemplos/spl/_lib/matematicas.djl"
 #include "usa_matematicas.djl"
-#include "../../spl/pruebas/djl/matematicas.djl"
+#include "../../ejemplos/spl/_lib/matematicas.djl"
 
 int main() {
     print(abs_f(0.0 - 2.5), doble_abs(0.0 - 1.0), '\n');
