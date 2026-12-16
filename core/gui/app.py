@@ -220,14 +220,16 @@ class InterfazEmuladorDJ64:
             req_inf = self.inferior.winfo_reqheight()
             if req_sup + req_inf > 0:
                 proporcion = req_sup / (req_sup + req_inf)
-                proporcion = max(0.46, min(0.55, proporcion))
+                proporcion = max(0.38, min(0.44, proporcion))
             else:
-                proporcion = 0.50
+                proporcion = 0.41
             self.paneles.sashpos(0, int(alto * proporcion))
-        for panel in (self.superior, self.inferior):
-            ancho = panel.winfo_width()
-            if ancho > 100:
-                panel.sashpos(0, int(ancho * 0.55))
+        ancho_sup = self.superior.winfo_width()
+        if ancho_sup > 100:
+            self.superior.sashpos(0, int(ancho_sup * 0.55))
+        ancho_inf = self.inferior.winfo_width()
+        if ancho_inf > 100:
+            self.inferior.sashpos(0, int(ancho_inf * 0.48))
 
     @staticmethod
     def _crear_panel(paned, titulo):
@@ -254,7 +256,7 @@ class InterfazEmuladorDJ64:
             self._widgets_banderas[bandera] = valor
 
         registros_especiales = ttk.Frame(indicadores)
-        registros_especiales.pack(fill="both", expand=True)
+        registros_especiales.pack(fill="x")
         self._vars_especiales = {}
         especiales = (("PC / CP", "pc"), ("IR / RI", "ir"), ("SP / PE (R7)", "sp"),
                       ("MAR", "mar"), ("MDR", "mdr"))
@@ -279,7 +281,7 @@ class InterfazEmuladorDJ64:
         marco_registros = ttk.Frame(banco)
         marco_registros.pack(fill="both", expand=True, pady=2)
         self.registros_tree = ttk.Treeview(
-            marco_registros, columns=("registro", "valor"), show="headings", height=5
+            marco_registros, columns=("registro", "valor"), show="headings", height=4
         )
         self.registros_tree.heading("registro", text="REG")
         self.registros_tree.heading("valor", text="VALOR HEXADECIMAL (64 BITS)")
@@ -297,6 +299,7 @@ class InterfazEmuladorDJ64:
         acciones_carga = ttk.Frame(panel)
         acciones_carga.grid(row=0, column=0, sticky="ew", pady=(0, 4))
         acciones_carga.columnconfigure(0, weight=1)
+        acciones_carga.columnconfigure(1, weight=1)
         self.boton_cargar = ttk.Button(
             acciones_carga, text="Cargar (.obj / .hex / .bin / .asm / .djl)",
             style="Accent.TButton", command=self._seleccionar_archivo,
@@ -304,12 +307,12 @@ class InterfazEmuladorDJ64:
         self.boton_cargar.grid(row=0, column=0, sticky="ew", padx=(0, 5))
         ttk.Button(acciones_carga, text="Fijar PC / CP",
                    command=self._editar_pc).grid(row=0, column=1, sticky="ew")
-        ttk.Button(acciones_carga, text="Transformador SPL (probar etapas)...",
+        ttk.Button(acciones_carga, text="Transformador SPL...",
                    command=self._abrir_transformador_spl).grid(
-            row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        ttk.Button(acciones_carga, text="Escenarios de actores (dos maquinas)...",
+            row=1, column=0, sticky="ew", padx=(0, 5), pady=(4, 0))
+        ttk.Button(acciones_carga, text="Escenarios de actores...",
                    command=self._abrir_escenarios_actores).grid(
-            row=2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+            row=1, column=1, sticky="ew", pady=(4, 0))
 
         selector_ejemplos = ttk.Frame(panel)
         selector_ejemplos.grid(row=1, column=0, sticky="ew", pady=(0, 4))
@@ -326,23 +329,21 @@ class InterfazEmuladorDJ64:
 
         botones = ttk.Frame(panel)
         botones.grid(row=2, column=0, sticky="ew")
-        self.boton_paso = ttk.Button(botones, text="STEP  >  Paso", command=self._paso)
-        self.boton_rapido = ttk.Button(botones, text="RUN  >>|  Rapido", style="Run.TButton",
+        self.boton_paso = ttk.Button(botones, text="STEP >", command=self._paso)
+        self.boton_rapido = ttk.Button(botones, text="RUN >>| Rapido", style="Run.TButton",
                                        command=self._ejecutar_rapido)
-        self.boton_run = ttk.Button(botones, text="RUN  >>  Animado", style="Run.TButton",
+        self.boton_run = ttk.Button(botones, text="RUN >> Animado", style="Run.TButton",
                                     command=self._iniciar_ejecucion)
-        self.boton_pausa = ttk.Button(botones, text="PAUSE  ||", command=self._pausar)
+        self.boton_pausa = ttk.Button(botones, text="PAUSE ||", command=self._pausar)
         self.boton_reset = ttk.Button(botones, text="RESET", command=self._reiniciar)
-        rejilla = (
-            (self.boton_paso, 0, 0), (self.boton_rapido, 0, 1),
-            (self.boton_run, 1, 0), (self.boton_pausa, 1, 1),
-            (self.boton_reset, 2, 0),
+        fila_acciones = (
+            self.boton_paso, self.boton_rapido, self.boton_run,
+            self.boton_pausa, self.boton_reset,
         )
-        for boton, fila, columna in rejilla:
-            relleno = (0, 5) if columna == 0 else (0, 0)
-            boton.grid(row=fila, column=columna, sticky="ew", padx=relleno, pady=2)
-        botones.columnconfigure(0, weight=1)
-        botones.columnconfigure(1, weight=1)
+        for columna, boton in enumerate(fila_acciones):
+            relleno = (0, 4) if columna < len(fila_acciones) - 1 else (0, 0)
+            boton.grid(row=0, column=columna, sticky="ew", padx=relleno, pady=2)
+            botones.columnconfigure(columna, weight=1)
 
         velocidad = ttk.Frame(panel)
         velocidad.grid(row=3, column=0, sticky="ew", pady=(3, 0))
@@ -442,7 +443,7 @@ class InterfazEmuladorDJ64:
 
     def _crear_panel_io(self, panel):
         panel.columnconfigure(0, weight=1)
-        panel.rowconfigure(2, weight=2)
+        panel.rowconfigure(2, weight=5)
         panel.rowconfigure(5, weight=3)
 
         ttk.Label(panel, textvariable=self.mmio_status_var, style="Muted.TLabel",
@@ -452,7 +453,7 @@ class InterfazEmuladorDJ64:
         marco_pantalla = ttk.Frame(panel)
         marco_pantalla.grid(row=2, column=0, sticky="nsew", pady=(2, 4))
         self.pantalla_text = tk.Text(
-            marco_pantalla, width=28, height=2, bg="#151515", fg=VERDE, insertbackground=TEXTO,
+            marco_pantalla, width=28, height=8, bg="#151515", fg=VERDE, insertbackground=TEXTO,
             font=(self.fuente_mono, 10), wrap="word", relief="flat", padx=8, pady=4,
         )
         scroll_pantalla = ttk.Scrollbar(marco_pantalla, orient="vertical", command=self.pantalla_text.yview)
@@ -477,7 +478,7 @@ class InterfazEmuladorDJ64:
         marco_log = ttk.Frame(panel)
         marco_log.grid(row=5, column=0, sticky="nsew", pady=(2, 0))
         self.log_text = tk.Text(
-            marco_log, width=28, height=3, bg="#151515", fg=TEXTO, insertbackground=TEXTO,
+            marco_log, width=28, height=5, bg="#151515", fg=TEXTO, insertbackground=TEXTO,
             font=(self.fuente_mono, 9), wrap="none", relief="flat", padx=8, pady=4,
             state="disabled",
         )
