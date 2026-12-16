@@ -20,6 +20,7 @@ from .cargador_archivos import leer_secciones_hex, leer_secciones_objeto
 from .formato import clasificar_direccion, formatear_instruccion, formatear_resumen_parada
 from .memoria import MemoriaObservada
 from .plataforma import habilitar_dpi_windows, pantalla_completa
+from .transformador_spl import DialogoTransformadorSPL
 from .tema import (
     AMARILLO,
     AZUL,
@@ -39,6 +40,10 @@ DIRECTORIO_RAIZ = os.path.dirname(DIRECTORIO_CORE)
 DIRECTORIO_SPL = os.path.join(DIRECTORIO_RAIZ, "spl")
 PREPROCESADOR_SPL = os.path.join(DIRECTORIO_SPL, "preprocesador")
 COMPILADOR_SPL = os.path.join(DIRECTORIO_SPL, "compilador")
+# Binarios adicionales del SPL que usa el transformador de etapas (dialogo).
+ENSAMBLADOR_SPL = os.path.join(DIRECTORIO_SPL, "ensamblador")
+ENLAZADOR_SPL = os.path.join(DIRECTORIO_SPL, "enlazador")
+LEXICO_SPL = os.path.join(DIRECTORIO_SPL, "lexico")
 # Fase 3: los ejemplos se agruparon por ejemplo bajo ejemplos/ y las librerias
 # del SPL/DJL (djl.asm, fpu.asm, matematicas.djl, ...) viven en ejemplos/spl/_lib/.
 # El preprocesador resuelve #include "djl.asm"/"matematicas.djl" por -I a esa carpeta.
@@ -287,6 +292,9 @@ class InterfazEmuladorDJ64:
         self.boton_cargar.grid(row=0, column=0, sticky="ew", padx=(0, 5))
         ttk.Button(acciones_carga, text="Fijar PC / CP",
                    command=self._editar_pc).grid(row=0, column=1, sticky="ew")
+        ttk.Button(acciones_carga, text="Transformador SPL (probar etapas)...",
+                   command=self._abrir_transformador_spl).grid(
+            row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
 
         selector_ejemplos = ttk.Frame(panel)
         selector_ejemplos.grid(row=1, column=0, sticky="ew", pady=(0, 4))
@@ -623,6 +631,26 @@ class InterfazEmuladorDJ64:
         except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:
             self._agregar_log(f"ERROR al cargar {ruta}: {error}")
             messagebox.showerror("No se pudo cargar el programa", str(error), parent=self.root)
+
+    def _abrir_transformador_spl(self):
+        """Abre el dialogo transformador de etapas del SPL (no ejecuta en el emulador)."""
+        rutas = {
+            "binarios": {
+                "preprocesador": PREPROCESADOR_SPL,
+                "compilador": COMPILADOR_SPL,
+                "ensamblador": ENSAMBLADOR_SPL,
+                "enlazador": ENLAZADOR_SPL,
+                "lexico": LEXICO_SPL,
+            },
+            "lib": LIB_SPL,
+            "prog": PROGRAMAS_SPL,
+        }
+        colores = {
+            "FONDO": FONDO, "PANEL": PANEL, "PANEL_SECUNDARIO": PANEL_SECUNDARIO,
+            "TEXTO": TEXTO, "TEXTO_SUAVE": TEXTO_SUAVE, "AMARILLO": AMARILLO,
+        }
+        DialogoTransformadorSPL(self.root, rutas, fuente_mono=self.fuente_mono,
+                                colores=colores)
 
     def _ejecutar_etapa_spl(self, descripcion, argumentos):
         """Ejecuta un binario de spl/ y devuelve su salida; registra en el log y
