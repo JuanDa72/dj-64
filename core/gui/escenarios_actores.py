@@ -1,8 +1,24 @@
 """Escenarios de actores del DJ-64 desde la GUI (Opcion A del diseno).
 
-Dialogo Toplevel que orquesta con UN clic los dos nodos de un escenario de
-comunicacion entre actores (celda.djl, semaforo.djl, celda_movil.djl o
-cualquier otro .djl de actores):
+El dialogo tiene DOS modos, elegibles con un selector:
+
+  * "Dos maquinas (red)": comportamiento original (abajo). Orquesta con UN clic
+    los dos nodos de un escenario de comunicacion entre actores (celda.djl,
+    semaforo.djl, celda_movil.djl o cualquier otro .djl de actores).
+
+  * "Una maquina (sin red)": para los ejemplos de actores que corren en una
+    sola maquina sin red (saludo.djl, anillo.djl). Compila el .djl a .hex con
+    la MISMA cadena del SPL y lo carga y ejecuta en ESTA ventana, sin abrir
+    conexion de red ni una segunda ventana. Equivale a spl.sh -e (que solo
+    carga el .hex y lo ejecuta en un unico DJ-64). anillo.djl corre igual con
+    -e y con -r, asi que no se impide elegir un .djl de red en una maquina ni
+    al reves: lo que el CLI permite, el panel lo deja correr.
+
+Por omision el dialogo abre en "Una maquina (sin red)", que es el escenario mas
+simple de probar; el ultimo modo elegido se recuerda entre aperturas del panel
+mientras viva la ventana principal (ver DialogoEscenariosActores).
+
+Modo DOS MAQUINAS (comportamiento original):
 
   1. Compila el .djl a una imagen .hex con la MISMA cadena del SPL que usa
      spl.sh -r (preprocesador DJL -> compilador DJL -> preprocesador del
@@ -51,8 +67,20 @@ LAD_ACTORES = "1000"
 #: "0" = sin semaforo (pueden entrar los dos a la vez).
 ENTRADA_SEMAFORO_POR_DEFECTO = "1"
 
-#: Escenarios oficiales (nombre de archivo en pruebas/actores/).
+#: Escenarios oficiales de DOS maquinas (nombre de archivo en pruebas/actores/).
 ESCENARIOS_OFICIALES = ("celda.djl", "semaforo.djl", "celda_movil.djl")
+
+#: Ejemplos de UNA sola maquina (sin red) en pruebas/actores/. anillo.djl corre
+#: igual con -e (una) y con -r (dos), pero su hogar natural es una maquina.
+ESCENARIOS_UNA_MAQUINA = ("saludo.djl", "anillo.djl")
+
+#: Lista completa de escenarios que ofrece el desplegable (ambos modos). No se
+#: restringe por modo: spl.sh permite correr un .djl de red en una sola maquina.
+ESCENARIOS_TODOS = ESCENARIOS_UNA_MAQUINA + ESCENARIOS_OFICIALES
+
+#: Etiquetas de los dos modos del panel.
+MODO_UNA = "Una maquina (sin red)"
+MODO_DOS = "Dos maquinas (red)"
 
 #: Etiqueta de la opcion "elegir otro .djl" del desplegable.
 ELEGIR_OTRO = "Elegir otro .djl..."
@@ -207,24 +235,27 @@ class DialogoEscenariosActores:
         self._colores = colores or {}
         self._fuente_mono = fuente_mono
         self._ruta_djl = None             # .djl elegido (oficial o "otro")
-        self._proceso_m2 = None           # Popen de la Maquina 2
+        self._proceso_m2 = None           # Popen de la Maquina 2 (modo dos maquinas)
         self._carpeta_tmp = None
         self._lanzado = False
 
         self.ventana = tk.Toplevel(padre)
-        self.ventana.title("DJ-64 | Escenarios de actores (dos maquinas)")
+        self.ventana.title("DJ-64 | Escenarios de actores")
         self.ventana.transient(padre)
-        self.ventana.minsize(620, 460)
+        self.ventana.minsize(620, 500)
         fondo = self._colores.get("FONDO", "#1E1E1E")
         self.ventana.configure(bg=fondo)
         self.ventana.protocol("WM_DELETE_WINDOW", self._cerrar)
 
-        self.escenario_var = tk.StringVar(value=ESCENARIOS_OFICIALES[0])
+        # el ultimo modo elegido se recuerda en la ventana principal (app) para
+        # que el panel reabra en el mismo modo; por omision "Una maquina".
+        modo_inicial = getattr(app, "_modo_actores", MODO_UNA)
+        self.modo_var = tk.StringVar(value=modo_inicial)
+        self.escenario_var = tk.StringVar(value=ESCENARIOS_UNA_MAQUINA[0])
         self.otro_archivo_var = tk.StringVar(value="")
         self.traza_var = tk.BooleanVar(value=True)
         self.semaforo_var = tk.StringVar(value=ENTRADA_SEMAFORO_POR_DEFECTO)
-        self.estado_var = tk.StringVar(
-            value="Elige un escenario y pulsa Lanzar: esta ventana sera la Maquina 1.")
+        self.estado_var = tk.StringVar(value="")
 
         self._construir()
         self._actualizar_controles()
@@ -234,25 +265,38 @@ class DialogoEscenariosActores:
         marco = ttk.Frame(self.ventana, padding=(12, 10))
         marco.pack(fill="both", expand=True)
         marco.columnconfigure(0, weight=1)
-        marco.rowconfigure(6, weight=1)
+        marco.rowconfigure(7, weight=1)
 
-        # fila 0: escenario
+        # fila 0: selector de modo (una maquina / dos maquinas)
+        fila_modo = ttk.Frame(marco)
+        fila_modo.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        ttk.Label(fila_modo, text="MODO:",
+                  foreground=self._colores.get("TEXTO_SUAVE", "#A6A6A6"),
+                  font=("TkDefaultFont", 8, "bold")).pack(side="left", padx=(0, 6))
+        ttk.Radiobutton(fila_modo, text=MODO_UNA, value=MODO_UNA,
+                        variable=self.modo_var,
+                        command=self._cambio_modo).pack(side="left", padx=(0, 10))
+        ttk.Radiobutton(fila_modo, text=MODO_DOS, value=MODO_DOS,
+                        variable=self.modo_var,
+                        command=self._cambio_modo).pack(side="left")
+
+        # fila 1: escenario
         fila_esc = ttk.Frame(marco)
-        fila_esc.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        fila_esc.grid(row=1, column=0, sticky="ew", pady=(0, 6))
         fila_esc.columnconfigure(1, weight=1)
         ttk.Label(fila_esc, text="ESCENARIO:",
                   foreground=self._colores.get("TEXTO_SUAVE", "#A6A6A6"),
                   font=("TkDefaultFont", 8, "bold")).grid(row=0, column=0, padx=(0, 6))
         self.combo_escenario = ttk.Combobox(
             fila_esc, textvariable=self.escenario_var, state="readonly",
-            values=tuple(ESCENARIOS_OFICIALES) + (ELEGIR_OTRO,))
+            values=tuple(ESCENARIOS_TODOS) + (ELEGIR_OTRO,))
         self.combo_escenario.grid(row=0, column=1, sticky="ew")
         self.combo_escenario.bind(
             "<<ComboboxSelected>>", lambda e: self._cambio_escenario())
 
-        # fila 1: archivo "otro" (visible solo cuando se elige "otro")
+        # fila 2: archivo "otro" (visible solo cuando se elige "otro")
         self.fila_otro = ttk.Frame(marco)
-        self.fila_otro.grid(row=1, column=0, sticky="ew", pady=(0, 6))
+        self.fila_otro.grid(row=2, column=0, sticky="ew", pady=(0, 6))
         self.fila_otro.columnconfigure(1, weight=1)
         ttk.Label(self.fila_otro, text="ARCHIVO:",
                   foreground=self._colores.get("TEXTO_SUAVE", "#A6A6A6"),
@@ -263,30 +307,33 @@ class DialogoEscenariosActores:
         ttk.Button(self.fila_otro, text="Examinar...",
                    command=self._examinar).grid(row=0, column=2)
 
-        # fila 2: traza de paquetes
-        fila_traza = ttk.Frame(marco)
-        fila_traza.grid(row=2, column=0, sticky="ew", pady=(0, 4))
-        ttk.Checkbutton(fila_traza, text="Traza de paquetes (muestra cada paquete de red en el log)",
-                        variable=self.traza_var).pack(side="left")
+        # fila 3: traza de paquetes (solo modo dos maquinas)
+        self.fila_traza = ttk.Frame(marco)
+        self.fila_traza.grid(row=3, column=0, sticky="ew", pady=(0, 4))
+        self.check_traza = ttk.Checkbutton(
+            self.fila_traza,
+            text="Traza de paquetes (muestra cada paquete de red en el log)",
+            variable=self.traza_var)
+        self.check_traza.pack(side="left")
 
-        # fila 3: entrada del semaforo
-        fila_sem = ttk.Frame(marco)
-        fila_sem.grid(row=3, column=0, sticky="ew", pady=(0, 2))
-        ttk.Label(fila_sem, text="Entrada semaforo:",
+        # fila 4: entrada del semaforo (solo modo dos maquinas + semaforo.djl)
+        self.fila_sem = ttk.Frame(marco)
+        self.fila_sem.grid(row=4, column=0, sticky="ew", pady=(0, 2))
+        ttk.Label(self.fila_sem, text="Entrada semaforo:",
                   foreground=self._colores.get("TEXTO_SUAVE", "#A6A6A6"),
                   font=("TkDefaultFont", 8, "bold")).pack(side="left", padx=(0, 6))
-        self.entry_sem = ttk.Entry(fila_sem, textvariable=self.semaforo_var, width=6)
+        self.entry_sem = ttk.Entry(self.fila_sem, textvariable=self.semaforo_var, width=6)
         self.entry_sem.pack(side="left")
-        ttk.Label(fila_sem,
+        ttk.Label(self.fila_sem,
                   text='(solo semaforo.djl; va al teclado del nodo 1. "1" = con semaforo, "0" = sin)',
                   foreground=self._colores.get("TEXTO_SUAVE", "#A6A6A6"),
                   font=("TkDefaultFont", 8)).pack(side="left", padx=(8, 0))
 
-        # fila 4: lanzar
+        # fila 5: lanzar
         fila_lanzar = ttk.Frame(marco)
-        fila_lanzar.grid(row=4, column=0, sticky="ew", pady=(6, 4))
+        fila_lanzar.grid(row=5, column=0, sticky="ew", pady=(6, 4))
         self.boton_lanzar = ttk.Button(
-            fila_lanzar, text="Lanzar (esta ventana = M1, abre M2)",
+            fila_lanzar, text="Lanzar",
             style="Accent.TButton", command=self._lanzar)
         self.boton_lanzar.pack(side="left")
         self.boton_cerrar_m2 = ttk.Button(
@@ -294,15 +341,15 @@ class DialogoEscenariosActores:
             state="disabled")
         self.boton_cerrar_m2.pack(side="left", padx=(6, 0))
 
-        # fila 5: estado
+        # fila 6: estado
         ttk.Label(marco, textvariable=self.estado_var,
                   foreground=self._colores.get("AMARILLO", "#DCDCAA"),
                   font=(self._fuente_mono, 9), wraplength=580, justify="left").grid(
-            row=5, column=0, sticky="w", pady=(0, 4))
+            row=6, column=0, sticky="w", pady=(0, 4))
 
-        # fila 6: bitacora detallada (sin caja negra: todo lo que ocurre se ve aqui)
+        # fila 7: bitacora detallada (sin caja negra: todo lo que ocurre se ve aqui)
         marco_log = ttk.Frame(marco)
-        marco_log.grid(row=6, column=0, sticky="nsew")
+        marco_log.grid(row=7, column=0, sticky="nsew")
         self.visor = tk.Text(
             marco_log, width=80, height=16,
             bg=self._colores.get("PANEL_SECUNDARIO", "#151515"),
@@ -318,20 +365,46 @@ class DialogoEscenariosActores:
         scroll_y.pack(side="right", fill="y")
 
     # -- acciones de UI --
+    def _cambio_modo(self):
+        # recordar el modo en la ventana principal para la proxima apertura
+        setattr(self._app, "_modo_actores", self.modo_var.get())
+        self._actualizar_controles()
+
     def _cambio_escenario(self):
         self._actualizar_controles()
 
     def _actualizar_controles(self):
+        es_dos = self.modo_var.get() == MODO_DOS
         es_otro = self.escenario_var.get() == ELEGIR_OTRO
         # mostrar/ocultar la fila del archivo "otro"
         if es_otro:
             self.fila_otro.grid()
         else:
             self.fila_otro.grid_remove()
-        # resolver la ruta del .djl y si es semaforo activar el campo
+        # la traza de paquetes y la entrada del semaforo solo aplican a la red:
+        # en una sola maquina no hay paquetes ni nodo 1 que lea el semaforo.
+        if es_dos:
+            self.fila_traza.grid()
+            self.fila_sem.grid()
+        else:
+            self.fila_traza.grid_remove()
+            self.fila_sem.grid_remove()
+        # resolver la ruta del .djl y si es semaforo (y modo red) activar el campo
         self._ruta_djl = self._resolver_djl()
-        usa_teclado = bool(self._ruta_djl and requiere_teclado(self._ruta_djl))
+        usa_teclado = es_dos and bool(self._ruta_djl and requiere_teclado(self._ruta_djl))
         self.entry_sem.configure(state="normal" if usa_teclado else "disabled")
+        self.check_traza.configure(state="normal" if es_dos else "disabled")
+        # texto del boton y del estado segun el modo
+        if es_dos:
+            self.boton_lanzar.configure(text="Lanzar (esta ventana = M1, abre M2)")
+            self.estado_var.set(
+                "Modo dos maquinas: esta ventana sera la Maquina 1 y se abrira "
+                "una segunda ventana (Maquina 2) conectada por red.")
+        else:
+            self.boton_lanzar.configure(text="Lanzar (en esta ventana, sin red)")
+            self.estado_var.set(
+                "Modo una sola maquina: el escenario se compila y se ejecuta en "
+                "ESTA ventana, sin red ni segunda ventana.")
 
     def _resolver_djl(self):
         """Ruta absoluta del .djl elegido, o None si falta el 'otro'."""
@@ -373,15 +446,16 @@ class DialogoEscenariosActores:
                 "Escenario no encontrado",
                 "No existe el archivo:\n" + djl, parent=self.ventana)
             return
-        # si ya hay una Maquina 2 viva, ciérrala antes de lanzar otra
-        self._terminar_m2()
+        if self.modo_var.get() == MODO_UNA:
+            self._lanzar_una_maquina(djl)
+        else:
+            self._lanzar_dos_maquinas(djl)
 
-        self._log("=" * 60)
-        self._log("ESCENARIO: " + djl)
+    def _compilar(self, djl):
+        """Compila el .djl a .hex y vuelca la bitacora; devuelve la ruta del .hex
+        o None si fallo (ya informado en la bitacora y en un messagebox)."""
         self.estado_var.set("Compilando el escenario a .hex...")
         self.ventana.update_idletasks()
-
-        # 1) compilar .djl -> .hex con la cadena del SPL
         self._carpeta_tmp = tempfile.mkdtemp(prefix="dj64_actores_")
         try:
             resultado = compilar_djl_a_hex(
@@ -393,10 +467,63 @@ class DialogoEscenariosActores:
             self.estado_var.set("No se lanzo nada: la compilacion fallo (ver bitacora).")
             messagebox.showerror("Error al compilar el escenario", str(error),
                                  parent=self.ventana)
-            return
+            return None
         for paso in resultado.pasos:
             self._log(paso)
-        ruta_hex = resultado.ruta_hex
+        return resultado.ruta_hex
+
+    def _lanzar_una_maquina(self, djl):
+        """Modo una sola maquina: compila el .djl, lo carga en ESTA ventana sin
+        red y lo ejecuta aqui mismo. No usa puerto ni subprocess (como spl.sh -e)."""
+        # si quedaba una Maquina 2 de un lanzamiento anterior, ciérrala
+        self._terminar_m2()
+
+        self._log("=" * 60)
+        self._log("MODO UNA SOLA MAQUINA: se ejecuta en esta ventana, sin red.")
+        self._log("ESCENARIO: " + djl)
+
+        # 1) compilar .djl -> .hex (misma cadena del SPL que el modo dos maquinas)
+        ruta_hex = self._compilar(djl)
+        if ruta_hex is None:
+            return
+
+        # 2) cargar el .hex en ESTA ventana SIN red y ejecutarlo
+        try:
+            # asegura que la CPU arranque sin nodo: conectar_red(None) deja
+            # _red_config = None, de modo que cargar_archivo -> _abrir_red no abre
+            # ninguna conexion (equivale a spl.sh -e, un unico DJ-64).
+            self._app.conectar_red(None)
+            self._app.cargar_archivo(ruta_hex, 0)
+        except Exception as error:  # noqa: BLE001 - se informa, no se propaga a Tk
+            self._log("FALLO al cargar el escenario en esta ventana: " + str(error))
+            self.estado_var.set("No se ejecuto nada: fallo la carga (ver bitacora).")
+            messagebox.showerror("Error al cargar el escenario", str(error),
+                                 parent=self.ventana)
+            return
+        self._log("Imagen .hex cargada en esta ventana (sin red).")
+
+        # 3) ejecutar en esta ventana (Turbo, como hace el CLI y el modo dos maquinas)
+        self._app.turbo_var.set(True)
+        self._app._iniciar_ejecucion()
+        self._lanzado = True
+        self.boton_cerrar_m2.configure(state="disabled")
+        self.estado_var.set(
+            "Ejecutando en esta ventana (una sola maquina, sin red). "
+            "La salida del programa aparece en la pantalla del DJ-64.")
+
+    def _lanzar_dos_maquinas(self, djl):
+        """Modo dos maquinas (comportamiento original intacto): esta ventana es la
+        Maquina 1 (nodo 1) y se abre una segunda ventana (nodo 2) por subprocess."""
+        # si ya hay una Maquina 2 viva, ciérrala antes de lanzar otra
+        self._terminar_m2()
+
+        self._log("=" * 60)
+        self._log("ESCENARIO: " + djl)
+
+        # 1) compilar .djl -> .hex con la cadena del SPL
+        ruta_hex = self._compilar(djl)
+        if ruta_hex is None:
+            return
 
         # 2) puerto libre
         try:
