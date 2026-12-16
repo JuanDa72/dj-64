@@ -1,0 +1,965 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,chains,calc}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+\definecolor{tcabe}{RGB}{165,28,48}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Proyecto DJ-64 · Modelo de actores}
+\rhead{\small\color{suave}Comunicación y movilidad entre dos máquinas}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstdefinelanguage{DJL}{
+  morekeywords={int,float,bool,char,void,struct,const,if,else,while,do,for,
+    break,continue,return,read,print,true,false,actor,recibir,crear,en,
+    enviar,migrar,yo,aqui,main},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+  morestring=[b]'
+}
+\lstdefinelanguage{ASMDJ}{
+  morekeywords={Cargar,Almacenar,Lea,CargarValor,SumarInm,RestarInm,DespInm,
+    AndInm,OrInm,CmpInm,Saltar,SaltarSiCero,SaltarSiNoCero,SaltarSiNeg,
+    SaltarSiPos,SaltarSiMayor,SaltarSiMenor,SaltarSiMayorIgual,
+    SaltarSiMenorIgual,Llamar,Copiar,Sumar,Restar,Mult,Div,And,Or,Xor,
+    Comparar,DespIzq,DespDer,CargarIndR,AlmacenarIndR,Push,Pop,Neg,Not,
+    Parar,Nop,Ret,IRet},
+  sensitive=true,
+  morecomment=[l]{;}
+}
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  keywordstyle=\color{cyan!70!white}\bfseries,
+  commentstyle=\color{green!50!gray}\itshape,
+  stringstyle=\color{orange!80!white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+\lstdefinestyle{ebnf}{
+  backgroundcolor=\color{cajafondo},
+  basicstyle=\ttfamily\footnotesize\color{tinta},
+  keywordstyle=\color{tinta},
+  commentstyle=\color{suave}\itshape,
+  breaklines=true,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ---------- estilos TikZ para diagramas de sintaxis ----------
+\tikzset{
+  term/.style={draw=unalrojo,fill=unalrojo!10,rounded corners=8pt,
+    minimum height=7mm,inner sep=4pt,align=center,font=\ttfamily\small},
+  nterm/.style={draw=azul,fill=azul!8,rectangle,
+    minimum height=7mm,inner sep=5pt,align=center,font=\small},
+  punto/.style={circle,fill=tinta,inner sep=1.2pt},
+  flecha/.style={-{Latex[length=2mm]},thick,tinta},
+}
+
+\begin{document}
+\shorthandoff{"}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\LARGE\bfseries Modelo de actores sobre el DJ-64}\\[6pt]
+  {\large Comunicación, concurrencia y movilidad entre dos máquinas}\\[10pt]
+  {\color{unalrojo}\rule{\textwidth}{0.6pt}}\\[14pt]
+  {\large Lenguaje DJL de actores, capa MMIO de red,\\[2pt]
+   librería de ejecución \texttt{actores.asm} y cambios del compilador}\\[18pt]
+  \begin{idea}
+  \centering
+  Documento didáctico generado a partir del código real del repositorio
+  (\texttt{spl/}, \texttt{core/dj64/}, \texttt{pruebas/actores/}). Cada
+  construcción, registro y rutina citada existe en el proyecto; las
+  afirmaciones se apoyan en los archivos fuente, no en suposiciones.
+  \end{idea}
+  \vfill
+  {\color{suave} Universidad Nacional de Colombia · Lenguajes de
+  programación (2025966)\\ Proyecto DJ-64 — Hunza DJ Systems}\\[6pt]
+  {\color{suave}\today}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}
+\end{center}
+
+\thispagestyle{empty}
+\newpage
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Visión general del proyecto de actores}
+% =====================================================================
+
+El proyecto extiende el DJ-64 (un procesador de 64 bits con 41 instrucciones
+en cinco formatos \texttt{F1}–\texttt{F5}) para que un mismo programa se
+ejecute de forma concurrente y distribuida sobre \textbf{dos máquinas DJ-64}
+unidas por una red, con \textbf{movilidad} de los actores entre ellas. El
+lenguaje de alto nivel es DJL, el mismo del Taller 2, al que se le agregan
+las construcciones de actores.
+
+\subsection{El modelo de actores}
+Un \emph{actor} es una unidad de cómputo que encapsula estado privado y se
+comunica \textbf{solo por mensajes asíncronos}. No comparte memoria con
+nadie: cada mensaje se atiende entero, de principio a fin, sin interrupción.
+Esto elimina la necesidad de candados y hace que la concurrencia sea segura
+por construcción. El análisis semántico impone esta regla: un actor no puede
+tocar variables globales ni directamente ni a través de una función
+(\texttt{spl/semantico.c}, líneas 616--618 y 1247--1251).
+
+\subsection{Los tres problemas que resuelve}
+\begin{itemize}[leftmargin=1.3em]
+  \item \textbf{Concurrencia.} Varios actores progresan sin pisarse. El
+  despachador de cada máquina es cooperativo: saca un mensaje del buzón,
+  ejecuta su manejador hasta el final y repite (\texttt{actores.asm},
+  \texttt{act\_despachador}, línea 523).
+  \item \textbf{Ejecución distribuida.} La \emph{misma imagen} \texttt{.hex}
+  se carga en las dos máquinas. \texttt{main()} corre solo en la máquina 1;
+  la 2 arranca directamente en el despachador. Por la red viajan únicamente
+  datos (\texttt{generador.c}, líneas 848--860).
+  \item \textbf{Movilidad fuerte (\emph{strong mobility}).} Un actor puede
+  pedir \texttt{migrar} a la otra máquina; viajan su estado \emph{y} los
+  mensajes que aún no ha atendido. No se transfiere una ejecución a medias:
+  la migración solo ocurre cuando termina el manejador en curso
+  (\texttt{md/PLAN\_PROYECTO\_ACTORES.md}, línea 26; \texttt{actores.asm},
+  \texttt{act\_mudar}, línea 492).
+\end{itemize}
+
+\begin{nota}
+\textbf{Identidad de un actor.} El identificador es
+$\text{máquina donde se creó} \times 1\,000\,000 + \text{número}$. Lo asigna
+quien lo crea, así que es único en todo el sistema sin preguntarle a la otra
+máquina (\texttt{actores.asm}, líneas 14--15 y \texttt{ACT\_POR\_MAQUINA}).
+Si un actor migra, su identificador no cambia.
+\end{nota}
+
+\subsection{Arquitectura en tres capas}
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Alto nivel (DJL).} Palabras \texttt{actor}, \texttt{recibir},
+  \texttt{enviar}, \texttt{crear}, \texttt{en}, \texttt{migrar},
+  \texttt{yo}, \texttt{aqui} (sección \ref{sec:dsl}).
+  \item \textbf{Bajo nivel (hardware).} Registros de red mapeados en memoria
+  (MMIO) en \texttt{core/dj64/perifericos.py} y el transporte TCP en
+  \texttt{core/dj64/red.py} (sección \ref{sec:bajo}).
+  \item \textbf{Runtime (ensamblador).} La librería \texttt{actores.asm} une
+  las dos: buzón, despachador, serialización, protocolo de paquetes (sección
+  \ref{sec:runtime}).
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,font=\small]
+  \node[nterm,fill=unalrojo!10,draw=unalrojo] (djl) {Programa DJL con actores};
+  \node[nterm,below=of djl] (comp) {Compilador: \texttt{compilador.y} + \texttt{semantico.c} + \texttt{generador.c}};
+  \node[nterm,below=of comp] (asm) {Ensamblador DJ-64 + \texttt{\#include "actores.asm"}};
+  \node[nterm,below=of asm,fill=verde!8,draw=verde] (hex) {Imagen \texttt{.hex} única (misma en M1 y M2)};
+  \node[term,below left=8mm and 0mm of hex] (m1) {DJ-64 nodo 1};
+  \node[term,below right=8mm and 0mm of hex] (m2) {DJ-64 nodo 2};
+  \draw[flecha] (djl)--(comp);
+  \draw[flecha] (comp)--(asm);
+  \draw[flecha] (asm)--(hex);
+  \draw[flecha] (hex)--(m1);
+  \draw[flecha] (hex)--(m2);
+  \draw[{Latex[length=2mm]}-{Latex[length=2mm]},thick,azul] (m1) -- node[below,font=\scriptsize\itshape]{TCP: paquetes de red} (m2);
+\end{tikzpicture}
+\end{center}
+
+% =====================================================================
+\section{El lenguaje DJL de actores (alto nivel)}\label{sec:dsl}
+% =====================================================================
+
+El analizador léxico (\texttt{spl/lexico.l}, líneas 47 y 72) agrega
+\textbf{ocho palabras reservadas} nuevas, numeradas 120--127:
+\texttt{actor}, \texttt{recibir}, \texttt{crear}, \texttt{en},
+\texttt{enviar}, \texttt{migrar}, \texttt{yo}, \texttt{aqui}. No hay otras
+palabras reservadas nuevas: lo verifiqué contra la regla \texttt{RESERVADA}
+(línea 148). Cada construcción se documenta con sintaxis, semántica y un
+ejemplo tomado de los \texttt{.djl} reales de \texttt{pruebas/actores/}.
+
+\subsection{Definición de actor: \texttt{actor Nombre(params) \{ ... \}}}
+\textbf{Sintaxis.} \texttt{actor} \textit{Identificador} con parámetros de
+creación opcionales, y un cuerpo con declaraciones de estado y manejadores.
+Los paréntesis se pueden omitir si no hay parámetros.
+
+\textbf{Semántica.} Define una \emph{clase} de actor. Los parámetros son los
+argumentos del constructor. El cuerpo del actor hace de constructor: las
+declaraciones de estado se ejecutan al crear la instancia y les dan su valor
+inicial (\texttt{semantico.c}, \texttt{agregar\_estado}, líneas 1049--1053).
+El estado es privado: solo el actor lo puede tocar. El compilador reserva un
+encabezado (\texttt{ENCABEZADO\_ACTOR}) antes del estado para la identidad.
+
+\begin{lstlisting}[language=DJL]
+actor Celda(int inicial) {        // parametro de creacion
+    int valor = inicial;          // estado privado, solo la celda lo toca
+    int sumas;
+    int origen[2 * SUMAS];        // arreglos permitidos en el estado
+
+    recibir fijar(int v) { valor = v; }
+    // ... mas manejadores
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda.djl}, líneas 10--30.}
+
+\subsection{Campos privados (estado)}
+Dentro del cuerpo del actor, una \textit{Declaracion} normal define estado
+privado. Puede incluir arreglos y campos de tipo \texttt{struct}, con valor
+inicial. El tamaño total está limitado: el estado no puede ocupar más de
+\texttt{MAX\_ESTADO} palabras (\texttt{semantico.c}, líneas 380--383). En
+\texttt{celda\_movil.djl} el estado combina un arreglo, un \texttt{struct} y
+enteros, lo que luego debe viajar íntegro al migrar:
+
+\begin{lstlisting}[language=DJL]
+struct Marca { int fijados; float suma; };
+actor Celda {
+    int historial[N];
+    struct Marca marca;
+    int mudanzas;
+    // ...
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda\_movil.djl}, líneas 8--13.}
+
+\subsection{Manejadores: \texttt{recibir mensaje(params)\{...\}}}
+\textbf{Sintaxis.} \texttt{recibir} \textit{Identificador}
+\texttt{(} \textit{Parametros} \texttt{)} \textit{Bloque}.
+
+\textbf{Semántica.} Define cómo reacciona el actor a un mensaje. Cada
+manejador recibe un número de operación (su posición en la tabla de
+manejadores) y se compila como una función que tiene acceso a la dirección
+del estado del actor. Un manejador no se puede interrumpir, por eso no hace
+falta sincronización. El compilador prohíbe dos manejadores con el mismo
+nombre en un actor (\texttt{semantico.c}, líneas 1066--1072). Los argumentos
+de un mensaje no pueden ser arreglos (serían una dirección en la memoria de
+otra máquina) y ocupan a lo más \texttt{MAX\_ARGUMENTOS} palabras
+(\texttt{revisar\_carga}, líneas 1008--1021).
+
+\begin{lstlisting}[language=DJL]
+recibir consultar(actor Cliente quien) {
+    enviar(quien, respuesta, valor);   // responde con un mensaje
+}
+recibir sumar(int v, int maquina) {
+    valor = valor + v;
+    origen[sumas] = maquina;
+    sumas = sumas + 1;
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda.djl}, líneas 16--29.}
+
+\subsection{Envío asíncrono: \texttt{enviar(destino, mensaje, args...)}}
+\textbf{Sintaxis.} \texttt{enviar} \texttt{(} \textit{Expresion}
+\texttt{,} \textit{Identificador} ( \texttt{,} \textit{Expresion} )* \texttt{)}
+\texttt{;}. El primer argumento es la referencia al actor destino; el segundo,
+el nombre del mensaje; el resto, sus argumentos.
+
+\textbf{Semántica.} \emph{Asíncrono}: no espera a que el mensaje se atienda,
+vuelve apenas lo deja en el buzón local o en la red. El destino debe ser de
+tipo \texttt{actor} (\texttt{semantico.c}, \texttt{enviar}, líneas 1142--1157)
+y el actor debe tener un manejador con ese nombre y la aridad correcta, que
+se resuelve a un número de operación.
+
+\begin{lstlisting}[language=DJL]
+recibir empezar(int v) {
+    enviar(celda, fijar, v);
+    enviar(celda, consultar, yo);   // no espera: sigue con lo que tenga
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda.djl}, líneas 39--42.}
+
+\subsection{Creación: \texttt{crear Actor(args) [en N]}}
+\textbf{Sintaxis.} \texttt{crear} \textit{Identificador} \texttt{(} args
+\texttt{)} con un \texttt{en} \textit{Suma} opcional. Es una \emph{expresión}
+que devuelve la referencia del actor creado.
+
+\textbf{Semántica.} Crea una instancia de la clase y ejecuta su constructor
+con los argumentos. Con \texttt{en N} se crea en la máquina $N$; sin
+\texttt{en}, en la máquina que ejecuta \texttt{crear} (\texttt{djl.ebnf},
+regla \texttt{Creacion}). La máquina debe ser un entero (\texttt{semantico.c},
+\texttt{revisar\_maquina}, líneas 1094--1100). El compilador coloca
+\texttt{crear} dentro de \textit{Expresion} con su propio nivel para que el
+\texttt{en} capture toda la expresión de la derecha
+(\texttt{compilador.y}, línea 296, comentario \emph{``aqui, para que en tome
+i \% 2 + 1 completo''}).
+
+\begin{lstlisting}[language=DJL]
+actor Celda celda = crear Celda(0);                 // en esta maquina
+actor Cliente cliente = crear Cliente(celda) en 2;  // en la maquina 2
+actor Sumador a = crear Sumador(total) en 1,
+             b = crear Sumador(total) en 2;
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda.djl}, líneas 54--57.}
+
+\subsection{Movilidad: \texttt{migrar(maquina)}}
+\textbf{Sintaxis.} \texttt{migrar} \texttt{(} \textit{Expresion} \texttt{)}
+\texttt{;}.
+
+\textbf{Semántica.} El actor que ejecuta el manejador pide mudarse a la
+máquina indicada. Solo se \emph{anota} el deseo; la mudanza real ocurre
+cuando el manejador en curso termina, de modo que no viaja una ejecución a
+medias. El semántico exige que \texttt{migrar} aparezca solo dentro de un
+manejador, no en el constructor (\texttt{semantico.c}, \texttt{migrar},
+líneas 1159--1167).
+
+\begin{lstlisting}[language=DJL]
+recibir mover(int maquina) {
+    print("la celda sale de la maquina ", aqui, "\n");
+    migrar(maquina);        // se va cuando termine este manejador
+    mudanzas = mudanzas + 1;
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda\_movil.djl}, líneas 27--31.}
+
+\subsection{Palabras especiales \texttt{yo} y \texttt{aqui}}
+Son expresiones primarias (\texttt{djl.ebnf}, regla \texttt{Primario}).
+\begin{itemize}[leftmargin=1.3em]
+  \item \texttt{yo}: la referencia del propio actor (tipo \texttt{actor} de su
+  clase). Solo tiene sentido dentro de un actor; se compila como la primera
+  palabra del estado, que guarda la identidad (\texttt{semantico.c},
+  \texttt{yo}, líneas 1169--1181; \texttt{generador.c}, caso \texttt{N\_YO},
+  líneas 304--307). Sirve para que un actor se envíe mensajes a sí mismo o se
+  pase como destino de respuesta.
+  \item \texttt{aqui}: el número de la máquina donde está el actor en este
+  momento (tipo \texttt{int}). Se compila como una lectura de la variable del
+  runtime \texttt{act\_nodo} (\texttt{generador.c}, caso \texttt{N\_AQUI},
+  líneas 308--310). Solo tiene sentido en un programa con actores
+  (\texttt{semantico.c}, líneas 1183--1191).
+\end{itemize}
+
+\begin{lstlisting}[language=DJL]
+recibir empezar(int v) {
+    print("cliente en la maquina ", aqui, ": fijar ", v, '\n');
+    enviar(celda, consultar, yo);   // "respondeme a mi"
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{pruebas/actores/celda.djl}, líneas 38--42.}
+
+\subsection{El tipo de dato \texttt{actor Clase}}
+\texttt{actor} \textit{Identificador} es un \emph{tipo} (\texttt{djl.ebnf},
+regla \texttt{Tipo}; \texttt{compilador.y}, línea 193). Una variable de ese
+tipo guarda la referencia (identificador) de un actor de esa clase, no su
+estado. Se puede declarar, asignar, pasar como argumento de un mensaje o del
+constructor, y guardar en arreglos. El compilador permite el nombre de un
+actor que se define más adelante (\texttt{semantico.c}, \texttt{tipo\_actor}
+y \texttt{buscar\_actor}, líneas 980--999) y, al final del análisis, verifica
+que toda clase nombrada esté definida (\texttt{verificar\_actores}, línea
+1232).
+
+\begin{lstlisting}[language=DJL]
+actor Cliente(actor Celda c) {   // recibe una referencia a una Celda
+    actor Celda celda = c;       // la guarda en su estado
+    // ...
+}
+// arreglo de referencias a actores:
+actor Cliente cola[COLA];        // en semaforo.djl
+\end{lstlisting}
+{\footnotesize Fuentes: \texttt{celda.djl} línea 33; \texttt{semaforo.djl} línea 25.}
+
+\begin{clave}
+\textbf{Resumen de construcciones nuevas documentadas:} definición
+\texttt{actor}, campos de estado privados, manejadores \texttt{recibir},
+envío asíncrono \texttt{enviar}, creación \texttt{crear ... [en N]},
+movilidad \texttt{migrar}, palabras \texttt{yo} y \texttt{aqui}, y el tipo de
+dato \texttt{actor Clase}. Son las ocho palabras reservadas 120--127 más el
+tipo. No encontré otras palabras reservadas nuevas en \texttt{lexico.l}.
+\end{clave}
+
+% =====================================================================
+\section{Capa de bajo nivel: red MMIO y protocolo}\label{sec:bajo}
+% =====================================================================
+
+\begin{idea}
+\textbf{Hallazgo verificado: el proyecto de actores NO agrega instrucciones
+al ISA.} El repertorio de \texttt{core/dj64/isa.py} sigue teniendo las
+\textbf{41 instrucciones} de siempre: \texttt{F1} (4), \texttt{F2} (3),
+\texttt{F3} (7), \texttt{F4} (10) y \texttt{F5} (17), $4{+}3{+}7{+}10{+}17=41$.
+No hay ningún opcode de red, de \texttt{enviar}, \texttt{crear} ni
+\texttt{migrar}. Toda la red se maneja por \textbf{E/S mapeada en memoria
+(MMIO)}: se escribe y se lee con \texttt{Cargar}, \texttt{Almacenar} y sus
+variantes \texttt{CargarIndR}/\texttt{AlmacenarIndR} sobre direcciones
+reservadas. Así que ``bajo nivel'' aquí es: direcciones MMIO + protocolo de
+paquetes + la librería \texttt{actores.asm}.
+\end{idea}
+
+\subsection{Registros MMIO de red}
+Según el diseño del DJ-64, no hay instrucciones de E/S: cada periférico tiene
+direcciones reservadas en el bus de 32 bits (\texttt{perifericos.py},
+encabezado, líneas 5--33). Para el proyecto de actores se usan seis
+direcciones de red; \texttt{RED\_NODO} y \texttt{RED\_ESPERA} se
+\emph{agregaron} para este proyecto (\texttt{perifericos.py}, líneas 35--37).
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{>{\ttfamily}l l L{8.2cm}}
+\rowcolor{tcabe}\color{white}\textbf{Dirección} & \color{white}\textbf{Nombre} & \color{white}\textbf{Acceso y función}\\
+0xFFFF0030 & RED\_ENVIAR  & escritura: envía una palabra de 64 bits por el adaptador de red\\
+0xFFFF0031 & RED\_RECIBIR & lectura: siguiente palabra recibida (0 si no hay)\\
+0xFFFF0032 & RED\_ESTADO  & lectura: cuántas palabras recibidas esperan\\
+0xFFFF0033 & RED\_NODO    & lectura: número de esta máquina (1 o 2); 0 si no hay red\\
+0xFFFF0034 & RED\_ESPERA  & lectura: como \texttt{RED\_ESTADO}, pero si no hay palabras la máquina descansa un momento por si llega alguna\\
+\end{longtable}
+\end{center}
+{\footnotesize Fuentes: \texttt{core/dj64/perifericos.py}, líneas 22--56 y
+clase \texttt{AdaptadorRed}, líneas 148--200.}
+
+El runtime declara esas mismas direcciones con \texttt{.equ} al principio de
+\texttt{actores.asm} (líneas 48--53):
+\begin{lstlisting}[language=ASMDJ]
+.equ ACT_RED_ENVIAR,   0xFFFF0030
+.equ ACT_RED_RECIBIR,  0xFFFF0031
+.equ ACT_RED_ESTADO,   0xFFFF0032
+.equ ACT_RED_NODO,     0xFFFF0033
+.equ ACT_RED_ESPERA,   0xFFFF0034
+\end{lstlisting}
+
+\textbf{Uso típico.} Para enviar, se hace \texttt{Almacenar R1,
+ACT\_RED\_ENVIAR} por cada palabra; para recibir, \texttt{Cargar R0,
+ACT\_RED\_RECIBIR}; para saber en qué máquina se está, \texttt{Cargar R0,
+ACT\_RED\_NODO}; y para esperar sin ocupar la CPU, \texttt{Cargar R0,
+ACT\_RED\_ESPERA} (hace que el emulador descanse \texttt{DESCANSO}\,=\,5\,ms
+si no hay nada, \texttt{perifericos.py} línea 59 y \texttt{\_esperar} línea
+196).
+
+\subsection{Transporte: \texttt{red.py}}
+\texttt{core/dj64/red.py} lleva esas palabras a otra instancia del emulador
+por un socket TCP: 8 bytes por palabra, el más significativo primero
+(\texttt{big-endian}, \texttt{BYTES\_POR\_PALABRA = 8}). El nodo 1 escucha en
+\texttt{host:puerto} y el nodo 2 se conecta; TCP garantiza que las palabras
+lleguen todas y en orden. Nada bloquea: la conexión avanza cada vez que el
+programa consulta la red, de modo que el orden en que se abren las dos
+máquinas no importa (lo enviado antes de conectarse queda en cola). El puerto
+por omisión es 6464.
+
+\subsection{Protocolo de paquetes}
+Sobre ese flujo de palabras, \texttt{actores.asm} define un protocolo: cada
+paquete es \texttt{tipo, n, } seguido de \texttt{n} palabras
+(\texttt{actores.asm}, líneas 35--42 y \texttt{red.py} línea 32). Hay
+\textbf{seis tipos}, confirmados tanto en \texttt{red.py} (\texttt{PAQUETES},
+línea 31) como en \texttt{actores.asm}:
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{c >{\ttfamily}l L{9.2cm}}
+\rowcolor{tcabe}\color{white}\textbf{Tipo} & \color{white}\textbf{Nombre} & \color{white}\textbf{Contenido (tras \texttt{tipo, n})}\\
+1 & MENSAJE & \texttt{id, operacion, n, argumentos} — entrega de un mensaje a un actor remoto\\
+2 & CREAR   & \texttt{id, clase, argumentos} del constructor — crear un actor en la otra máquina\\
+3 & MIGRAR  & \texttt{id, clase, 0, variables de estado} — traslada un actor completo\\
+4 & FICHA   & \texttt{saldo, color} — ficha del algoritmo de Safra (detección de terminación)\\
+5 & FIN     & \texttt{0} normal o \texttt{1} por error — la máquina terminó\\
+6 & HOLA    & \texttt{firma del programa} — el primer paquete que envía cada máquina\\
+\end{longtable}
+\end{center}
+
+\subsection{Formato de cada palabra de 64 bits}
+No hay empaquetado de \emph{bits} dentro de una palabra: cada campo lógico
+(tipo, cuenta, id, operación, clase, argumento o palabra de estado) ocupa una
+\textbf{palabra completa} de 64 bits, en el orden que fija el protocolo. El
+adaptador envía y recibe palabras de a una por \texttt{RED\_ENVIAR} /
+\texttt{RED\_RECIBIR}; la serialización a bytes (8 por palabra, big-endian) la
+hace \texttt{red.py}, no el programa. Por ejemplo, un MENSAJE con dos
+argumentos viaja como la secuencia de palabras:
+\begin{center}\ttfamily\small
+1,\; (2{+}3),\; id,\; operacion,\; 2,\; arg$_1$,\; arg$_2$
+\end{center}
+donde la primera palabra es el tipo, la segunda el total de palabras del
+cuerpo, y el cuerpo empieza en \texttt{id}. El \texttt{Monitor} de
+\texttt{red.py} (líneas 170--215) reconoce y describe estos paquetes solo
+para la traza; no interviene en la ejecución: la máquina solo ve palabras.
+
+\textbf{El identificador también codifica la máquina de origen:}
+$\text{id} = \text{máquina}\times 10^6 + \text{número}$
+(\texttt{ACT\_POR\_MAQUINA = 1000000}). Un actor desconocido se reenvía a la
+máquina $\lfloor \text{id} / 10^6 \rfloor$ donde se creó (\texttt{actores.asm},
+\texttt{act\_en\_ajeno}, líneas 401--413).
+
+% =====================================================================
+\section{Librería de runtime: \texttt{actores.asm}}\label{sec:runtime}
+% =====================================================================
+
+El compilador incluye \texttt{spl/programas/actores.asm} (747 líneas) al final
+de todo programa que define actores (\texttt{generador.c}, líneas 907--910).
+La misma imagen se carga en las dos máquinas: ambas tienen el código de todos
+los actores, y por la red solo viajan datos.
+
+\subsection{Organización de la memoria}
+Por encima del programa y de la pila, el runtime reserva cuatro zonas
+(\texttt{actores.asm}, líneas 17--31 y 54--62):
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{>{\ttfamily}l r L{8.5cm}}
+\rowcolor{tcabe}\color{white}\textbf{Zona} & \color{white}\textbf{Base} & \color{white}\textbf{Qué guarda}\\
+ACT\_TABLA   & 0x100000 & 256 entradas de 4 palabras: \texttt{id, clase, maquina, estado}. La entrada de un actor que se fue apunta a su nueva máquina para reenviar sus mensajes.\\
+ACT\_COLA    & 0x110000 & Buzón: cola circular de 1024 mensajes de 16 palabras (\texttt{id, operacion, n, argumentos}).\\
+ACT\_MENSAJE & 0x120000 & Zona temporal para armar o recibir un mensaje.\\
+ACT\_ESTADOS & 0x200000 & 4096 palabras por actor. Las 3 primeras son el encabezado: \texttt{id, clase, máquina a la que pidió migrar}.\\
+\end{longtable}
+\end{center}
+
+\subsection{El despachador cooperativo}
+El corazón del runtime es \texttt{act\_despachador} (línea 523). Repite:
+\emph{atender un paquete de la red}, \emph{sacar un mensaje del buzón} y
+\emph{ejecutar su manejador hasta el final}. Como un manejador nunca se
+interrumpe, el estado no necesita candados. \texttt{main()} corre en la
+máquina 1 y luego cae al despachador; la máquina 2 arranca directo en él
+(\texttt{generador.c}, líneas 848--860).
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 10mm,font=\footnotesize]
+  \node[nterm] (red) {atender red\\ \texttt{act\_atender\_red}};
+  \node[nterm,right=of red] (buzon) {¿hay mensajes\\ en el buzón?};
+  \node[nterm,right=of buzon] (desp) {desencolar +\\ invocar manejador};
+  \node[nterm,right=of desp] (mig) {¿pidió migrar?\\ \texttt{act\_mudar}};
+  \node[term,below=8mm of buzon] (ocio) {ocioso:\\ ficha de Safra / Parar};
+  \draw[flecha] (red)--(buzon);
+  \draw[flecha] (buzon)-- node[above,font=\scriptsize]{sí} (desp);
+  \draw[flecha] (desp)--(mig);
+  \draw[flecha] (mig.north) .. controls +(0,8mm) and +(0,8mm) .. (red.north);
+  \draw[flecha] (buzon)-- node[right,font=\scriptsize]{no} (ocio);
+  \draw[flecha] (ocio.west) .. controls +(-14mm,0) .. (red.south);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Rutinas principales}
+Sin volcar las 747 líneas, estas son las rutinas clave y su propósito:
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{>{\ttfamily}l r L{8.4cm}}
+\rowcolor{tcabe}\color{white}\textbf{Rutina} & \color{white}\textbf{Línea} & \color{white}\textbf{Propósito}\\
+act\_inicio     & 70  & Inicializa contadores, lee \texttt{RED\_NODO}, envía \texttt{HOLA} con la firma y espera a la otra máquina.\\
+act\_transmitir & 107 & Envía un paquete (tipo \texttt{R0}, \texttt{R5} palabras desde \texttt{R4}). Los tipos 1--3 suman al saldo de Safra.\\
+act\_validar    & 153 & Comprueba que la máquina destino sea válida (1 o 2 y que exista la red); compara la firma.\\
+act\_buscar / act\_registrar & 173 / 190 & Buscan o insertan un actor en \texttt{ACT\_TABLA} por su id.\\
+act\_construir  & 262 & Crea la instancia local: reserva estado, graba el encabezado y ejecuta el constructor.\\
+act\_crear      & 300 & \texttt{crear}: asigna id, y crea local (\texttt{act\_construir}) o emite paquete \texttt{CREAR} a la otra máquina.\\
+act\_enviar / act\_entregar & 372 / 393 & Arman el mensaje y lo llevan al buzón local (\texttt{act\_encolar}) o por la red (\texttt{MENSAJE}).\\
+act\_encolar / act\_desencolar & 430 / 460 & Gestionan la cola circular del buzón.\\
+act\_migrar     & 477 & Anota en el encabezado del actor a qué máquina quiere mudarse (no mueve nada todavía).\\
+act\_mudar      & 492 & Serializa el estado, emite \texttt{MIGRAR} y reencola los mensajes pendientes para que lo sigan a la otra máquina.\\
+act\_despachador& 523 & Bucle principal descrito arriba.\\
+act\_ocioso     & 564 & Sin trabajo: descansa y mueve la ficha de Safra; decide el fin del programa.\\
+act\_atender\_red & 610 & Lee un paquete de \texttt{RED\_RECIBIR} y lo procesa según su tipo (mensaje, crear, migrar, ficha, fin, hola).\\
+\end{longtable}
+\end{center}
+
+\subsection{Serialización para migrar}
+\texttt{act\_mudar} (línea 492) hace la movilidad fuerte: marca la entrada del
+actor con su nueva máquina, copia su estado como paquete \texttt{MIGRAR}
+(\texttt{id, clase, 0, estado}) y lo transmite. Después recorre el buzón una
+vuelta: los mensajes del actor que se va salen por la red detrás de él, y los
+demás se vuelven a encolar en el mismo orden (líneas 505--518). Así el estado
+y los mensajes pendientes viajan juntos y el actor sigue atendiendo en la otra
+máquina con el mismo identificador.
+
+\subsection{Terminación distribuida (algoritmo de Safra)}
+Con dos máquinas no basta con que una se quede sin trabajo: puede haber
+mensajes en camino. El runtime usa el algoritmo de Safra (EWD 998): cada
+máquina lleva el saldo de paquetes 1--3 enviados menos recibidos, y una ficha
+(\texttt{FICHA}) recorre las máquinas desocupadas sumando saldos. El programa
+termina cuando la ficha vuelve a la máquina 1 con saldo cero y sin que nadie
+haya recibido trabajo nuevo (\texttt{actores.asm}, líneas 43--45 y
+\texttt{act\_ocioso}, líneas 564--604).
+
+% =====================================================================
+\section{Cambios en el compilador}\label{sec:compilador}
+% =====================================================================
+
+\subsection{Reglas de gramática nuevas}
+A partir de \texttt{pruebas/gramatica/djl.ebnf} y
+\texttt{spl/compilador.y}, las producciones nuevas para actores son:
+\texttt{DefinicionActor}, \texttt{Manejador}, \texttt{SentenciaEnviar},
+\texttt{SentenciaMigrar} y \texttt{Creacion}; además \texttt{Tipo} gana la
+alternativa \texttt{'actor' Identificador} y \texttt{Primario} gana
+\texttt{'yo'} y \texttt{'aqui'}. En Bison las repeticiones se escriben como
+recursión por la izquierda (\texttt{miembros}, \texttt{parametros\_actor},
+\texttt{carga}), pero generan el mismo lenguaje.
+
+\subsection{Diagramas de sintaxis (railroad)}
+No hay herramienta automática de railroad instalada, así que los dibujo a mano
+en TikZ para las cinco producciones clave. Óvalos rojos = terminales
+(\texttt{\ttfamily palabras} y símbolos); rectángulos azules = no terminales.
+
+\subsubsection*{\texttt{DefinicionActor}}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,font=\footnotesize,start chain=going right]
+  \node[punto,on chain] (i){};
+  \node[term,on chain] {actor};
+  \node[nterm,on chain] (id){Identificador};
+  \node[term,on chain] (po){(};
+  \node[nterm,on chain] (par){Parametros};
+  \node[term,on chain] (pc){)};
+  \node[term,on chain,xshift=3mm] (lb){\{};
+  \node[nterm,on chain,xshift=3mm] (cnt){Declaracion | Manejador};
+  \node[term,on chain,xshift=3mm] (rb){\}};
+  \node[punto,on chain] (f){};
+  \draw[flecha] (i)--(lb);
+  \draw[flecha] (lb)--(cnt);
+  \draw[flecha] (cnt)--(rb);
+  \draw[flecha] (rb)--(f);
+  % opcional ( Parametros ) : atajo por encima
+  \draw[flecha] (id.north) .. controls +(0,7mm) and +(0,7mm) .. (lb.north);
+  % repeticion del contenido
+  \draw[flecha] (rb.south) .. controls +(0,-7mm) and +(0,-7mm) .. (lb.south);
+  \node[font=\scriptsize\itshape,suave] at ($(id)!0.5!(lb)+(0,8mm)$) {omitir ()};
+  \node[font=\scriptsize\itshape,suave] at ($(lb)!0.5!(rb)+(0,-8mm)$) {cero o más};
+\end{tikzpicture}
+\end{center}
+\begin{lstlisting}[style=ebnf]
+DefinicionActor ::= 'actor' Identificador ( '(' Parametros? ')' )?
+                    '{' ( Declaracion | Manejador )* '}'
+\end{lstlisting}
+
+\subsubsection*{\texttt{Manejador} (recibir)}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,font=\footnotesize,start chain=going right]
+  \node[punto,on chain] (i){};
+  \node[term,on chain] {recibir};
+  \node[nterm,on chain] {Identificador};
+  \node[term,on chain] {(};
+  \node[nterm,on chain] (par){Parametros};
+  \node[term,on chain] {)};
+  \node[nterm,on chain] (blo){Bloque};
+  \node[punto,on chain] (f){};
+  \draw[flecha] (i)--(blo);
+  \draw[flecha] (blo)--(f);
+  \draw[flecha] (par.south) .. controls +(0,-6mm) and +(0,-6mm) .. node[below,font=\scriptsize\itshape,suave]{opcional} (par.south east);
+\end{tikzpicture}
+\end{center}
+\begin{lstlisting}[style=ebnf]
+Manejador ::= 'recibir' Identificador '(' Parametros? ')' Bloque
+\end{lstlisting}
+
+\subsubsection*{\texttt{SentenciaEnviar}}
+\begin{center}
+\begin{tikzpicture}[node distance=4.5mm,font=\footnotesize,start chain=going right]
+  \node[punto,on chain] (i){};
+  \node[term,on chain] {enviar};
+  \node[term,on chain] {(};
+  \node[nterm,on chain] {Expresion};
+  \node[term,on chain] (c1){,};
+  \node[nterm,on chain] (ope){Identificador};
+  \node[term,on chain] (c2){,};
+  \node[nterm,on chain] (arg){Expresion};
+  \node[term,on chain] (pc){)};
+  \node[term,on chain] {;};
+  \node[punto,on chain] (f){};
+  \draw[flecha] (i)--(f);
+  % los argumentos ( , Expresion )* son opcionales y repetibles
+  \draw[flecha] (ope.north) .. controls +(0,7mm) and +(0,7mm) .. node[above,font=\scriptsize\itshape,suave]{sin argumentos} (pc.north);
+  \draw[flecha] (arg.south) .. controls +(0,-7mm) and +(0,-7mm) .. node[below,font=\scriptsize\itshape,suave]{más argumentos} (c2.south);
+\end{tikzpicture}
+\end{center}
+\begin{lstlisting}[style=ebnf]
+SentenciaEnviar ::= 'enviar' '(' Expresion ',' Identificador
+                    ( ',' Expresion )* ')' ';'
+\end{lstlisting}
+
+\subsubsection*{\texttt{Creacion} (crear ... en)}
+\begin{center}
+\begin{tikzpicture}[node distance=4.5mm,font=\footnotesize,start chain=going right]
+  \node[punto,on chain] (i){};
+  \node[term,on chain] {crear};
+  \node[nterm,on chain] {Identificador};
+  \node[term,on chain] {(};
+  \node[nterm,on chain] (arg){Expresion*};
+  \node[term,on chain] (pc){)};
+  \node[term,on chain] (en){en};
+  \node[nterm,on chain] (suma){Suma};
+  \node[punto,on chain] (f){};
+  \draw[flecha] (i)--(f);
+  % "en Suma" es opcional
+  \draw[flecha] (pc.north) .. controls +(0,7mm) and +(0,7mm) .. node[above,font=\scriptsize\itshape,suave]{en esta máquina} (f.north);
+\end{tikzpicture}
+\end{center}
+\begin{lstlisting}[style=ebnf]
+Creacion ::= 'crear' Identificador '(' ( Expresion ( ',' Expresion )* )? ')'
+             ( 'en' Suma )?
+\end{lstlisting}
+
+\subsubsection*{\texttt{SentenciaMigrar}}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm,font=\footnotesize,start chain=going right]
+  \node[punto,on chain] (i){};
+  \node[term,on chain] {migrar};
+  \node[term,on chain] {(};
+  \node[nterm,on chain] {Expresion};
+  \node[term,on chain] {)};
+  \node[term,on chain] {;};
+  \node[punto,on chain] (f){};
+  \draw[flecha] (i)--(f);
+\end{tikzpicture}
+\end{center}
+\begin{lstlisting}[style=ebnf]
+SentenciaMigrar ::= 'migrar' '(' Expresion ')' ';'
+\end{lstlisting}
+
+\subsection{Análisis semántico de actores}
+\texttt{spl/semantico.c} valida, específicamente para actores:
+\begin{itemize}[leftmargin=1.3em]
+  \item \textbf{Aislamiento.} Un actor no puede usar variables globales ni
+  directamente ni a través de funciones; se propaga por el grafo de llamadas
+  (\texttt{verificar\_actores}, líneas 1240--1251).
+  \item \textbf{Tipos actor.} \texttt{enviar} exige que el destino sea de
+  tipo \texttt{actor} (líneas 1147--1152); \texttt{crear} devuelve ese tipo.
+  \item \textbf{Mensajes existentes y aridad.} Al resolver \texttt{enviar} se
+  busca un manejador con ese nombre; si no existe, error ``el actor no recibe
+  el mensaje''; si existe, se comprueban número y tipos de argumentos
+  (\texttt{resolver}, líneas 1114--1134). Como un actor puede nombrarse antes
+  de definirse, las comprobaciones se aplazan y se resuelven al final
+  (\texttt{resolver\_o\_aplazar}, líneas 1136--1144).
+  \item \textbf{Máquina destino.} En \texttt{crear ... en N} y
+  \texttt{migrar(N)}, \texttt{N} debe ser entero (\texttt{revisar\_maquina},
+  líneas 1094--1100).
+  \item \textbf{Carga de los mensajes.} Los argumentos no pueden ser arreglos
+  (los actores no comparten memoria) y ocupan a lo más \texttt{MAX\_ARGUMENTOS}
+  palabras (\texttt{revisar\_carga}, líneas 1008--1021).
+  \item \textbf{Contexto.} \texttt{migrar} solo en un manejador; \texttt{yo}
+  solo dentro de un actor; \texttt{aqui} solo en un programa con actores.
+\end{itemize}
+
+\subsection{Generación de código}
+\texttt{spl/generador.c} traduce cada construcción a MMIO y llamadas al
+runtime (etiquetas \texttt{act\_*}):
+\begin{itemize}[leftmargin=1.3em]
+  \item \texttt{enviar} $\to$ apila destino y argumentos, pone la operación en
+  \texttt{R0} y la aridad en \texttt{R1}, \texttt{Llamar act\_enviar}
+  (líneas 662--671).
+  \item \texttt{crear} $\to$ apila argumentos y la máquina, carga clase y
+  aridad, \texttt{Llamar act\_crear}; el id queda en \texttt{R0}
+  (\texttt{creacion}, líneas 260--274).
+  \item \texttt{migrar} $\to$ evalúa la máquina, obtiene la dirección del
+  estado y \texttt{Llamar act\_migrar} (líneas 673--677).
+  \item \texttt{yo} $\to$ primera palabra del estado; \texttt{aqui} $\to$
+  \texttt{Cargar R0, act\_nodo} (líneas 304--310).
+\end{itemize}
+Además el compilador emite en \texttt{.datos} una \textbf{firma del programa}
+(hash FNV-1a de las clases, su estado y los mensajes con sus tipos) y la tabla
+\texttt{act\_clases} con los descriptores de cada clase, para que las dos
+máquinas comprueben que ejecutan el mismo programa
+(\texttt{firma\_del\_programa} y \texttt{tablas\_de\_actores},
+líneas 779--827).
+
+% =====================================================================
+\section{Los tres escenarios de prueba}\label{sec:escenarios}
+% =====================================================================
+
+\subsection{Escenario 1 — \texttt{celda.djl}: comunicación remota}
+\textbf{Qué demuestra.} Encapsulamiento y mensajes remotos entre dos máquinas.
+Una \texttt{Celda} en la máquina 1 guarda un valor privado; un \texttt{Cliente}
+en la máquina 2 lo fija y lo consulta solo con mensajes. Después, un
+\texttt{Sumador} en cada máquina le suma a la misma celda: el orden de llegada
+cambia entre ejecuciones (no determinismo), pero el total no, porque cada
+mensaje se atiende entero (\texttt{md/PLAN\_PROYECTO\_ACTORES.md}, línea 139:
+24 sumas, total siempre 36).
+
+\begin{lstlisting}[language=DJL]
+actor Sumador(actor Celda c) {
+    actor Celda celda = c;
+    recibir sumar(int faltan) {
+        if (faltan == 0) { return; }
+        enviar(celda, sumar, aqui, aqui);   // la maquina m suma m
+        enviar(yo, sumar, faltan - 1);
+    }
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{celda.djl}, líneas 44--50.}
+
+\textbf{Registros MMIO.} Los mensajes del cliente (máquina 2) hacia la celda
+(máquina 1) y la respuesta de vuelta pasan por \texttt{RED\_ENVIAR}
+(0xFFFF0030) y \texttt{RED\_RECIBIR} (0xFFFF0031) como paquetes
+\texttt{MENSAJE}; cada máquina conoce su número con \texttt{RED\_NODO}
+(0xFFFF0033), que es lo que \texttt{aqui} devuelve.
+
+\subsection{Escenario 2 — \texttt{semaforo.djl}: exclusión mutua}
+\textbf{Qué demuestra.} Un actor \texttt{Semaforo} da el permiso a un solo
+cliente y guarda a los demás en una cola. Dos clientes, uno en cada máquina,
+usan varias veces el mismo \texttt{Recurso}, que cuenta cuántos hay adentro a
+la vez. Con la entrada \texttt{0} los clientes no piden permiso, para comprobar
+que sin semáforo sí se cruzan (máximo 2 adentro); con semáforo, máximo 1
+(\texttt{md/PLAN\_PROYECTO\_ACTORES.md}, línea 140).
+
+\begin{lstlisting}[language=DJL]
+recibir adquirir(actor Cliente quien) {
+    if (!ocupado) { ocupado = true; enviar(quien, permiso); }
+    else {                              // espera en la cola, en orden de llegada
+        cola[(primero + esperando) % COLA] = quien;
+        esperando = esperando + 1;
+    }
+}
+recibir liberar() {
+    if (esperando == 0) { ocupado = false; return; }
+    enviar(cola[primero], permiso);     // el permiso pasa al siguiente
+    primero = (primero + 1) % COLA;
+    esperando = esperando - 1;
+}
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{semaforo.djl}, líneas 13--34.}
+
+\textbf{Registros MMIO.} La entrada se lee en la máquina 1 con \texttt{read}
+(teclado MMIO, 0xFFFF0000); los mensajes entre el cliente de la máquina 2, el
+semáforo y el recurso cruzan por \texttt{RED\_ENVIAR}/\texttt{RED\_RECIBIR}.
+La exclusión mutua no depende de ningún candado de hardware: la garantiza el
+despachador cooperativo, porque cada manejador del semáforo corre entero.
+
+\subsection{Escenario 3 — \texttt{celda\_movil.djl}: movilidad fuerte}
+\textbf{Qué demuestra.} \emph{Strong mobility}. La celda nace en la máquina 1,
+recibe valores, y luego migra a la 2 con todo su estado (un arreglo, un real y
+un \texttt{struct}), sigue atendiendo allá con el mismo identificador y al
+final regresa a la 1, con el estado intacto
+(\texttt{md/PLAN\_PROYECTO\_ACTORES.md}, línea 141).
+
+\begin{lstlisting}[language=DJL]
+recibir mover(int maquina) {
+    print("la celda sale de la maquina ", aqui, " con ",
+          marca.fijados, " valores\n");
+    migrar(maquina);                    // se va cuando termine este manejador
+    mudanzas = mudanzas + 1;
+}
+// en el guion:
+enviar(celda, mover, 2);                // los siguientes la alcanzan alla
+enviar(celda, fijar, 40);
+\end{lstlisting}
+{\footnotesize Fuente: \texttt{celda\_movil.djl}, líneas 27--31 y 49--50.}
+
+\textbf{Registros MMIO.} El paquete \texttt{MIGRAR} (tipo 3) con el estado
+serializado sale por \texttt{RED\_ENVIAR} y llega por \texttt{RED\_RECIBIR};
+los mensajes que estaban en el buzón de la celda la siguen detrás. El valor de
+\texttt{aqui} (vía \texttt{RED\_NODO}) cambia de 1 a 2 y de vuelta a 1 a medida
+que la celda viaja, lo que se ve en los \texttt{print}. Con \texttt{-t} la
+traza muestra cada paquete que cruza la red.
+
+% =====================================================================
+\section{Cómo se compila y ejecuta}
+% =====================================================================
+
+El guion \texttt{spl/spl.sh} orquesta todas las etapas: preprocesador,
+compilador (DJL $\to$ ASM), ensamblador (ASM $\to$ \texttt{.obj}/\texttt{.hex})
+y ejecución.
+
+\begin{lstlisting}[language=ASMDJ]
+; un solo DJ-64 (sirve para anillo.djl, que no necesita red):
+./spl.sh -e pruebas/actores/anillo.djl
+
+; DOS DJ-64 unidos por la red (los escenarios distribuidos):
+./spl.sh -r      pruebas/actores/celda.djl
+./spl.sh -r -t   pruebas/actores/celda_movil.djl   ; -t: traza de paquetes
+echo 1 | ./spl.sh -r pruebas/actores/semaforo.djl  ; 1 con semaforo, 0 sin el
+\end{lstlisting}
+
+Con \texttt{-r}, \texttt{spl.sh} llama a \texttt{spl/correr\_red.py}, que:
+\begin{itemize}[leftmargin=1.3em]
+  \item elige un \textbf{puerto libre} del sistema (\texttt{puerto\_libre});
+  \item lanza \textbf{dos procesos} \texttt{correr\_dj64.py}, uno con
+  \texttt{--nodo 1} y otro con \texttt{--nodo 2}, ambos con el mismo
+  \texttt{--puerto} y la misma imagen \texttt{.hex};
+  \item el nodo 1 escucha en \texttt{127.0.0.1:puerto} y el nodo 2 se conecta
+  (\texttt{red.py}, \texttt{ConexionTCP});
+  \item recoge las dos pantallas y las muestra con prefijo \texttt{M1 |} /
+  \texttt{M2 |} en el orden en que se completan. El teclado de \texttt{read}
+  solo va a la máquina 1; la 2 no tiene teclado.
+\end{itemize}
+
+Con \texttt{-t} se pasa \texttt{--traza} a cada emulador y el \texttt{Monitor}
+de \texttt{red.py} describe cada paquete que entra o sale. El puerto por
+omisión es 6464, pero \texttt{correr\_red.py} usa uno libre para no chocar con
+otras ejecuciones. La verificación automática de los escenarios está en
+\texttt{pruebas/actores/verificar\_actores.py}.
+
+% =====================================================================
+\appendix
+\section{Apéndice: EBNF de las reglas nuevas de actores}
+% =====================================================================
+
+Reglas tomadas literalmente de \texttt{pruebas/gramatica/djl.ebnf} (notación
+W3C que lee el Railroad Diagram Generator):
+
+\begin{lstlisting}[style=ebnf]
+DefinicionActor ::= 'actor' Identificador ( '(' Parametros? ')' )?
+                    '{' ( Declaracion | Manejador )* '}'
+
+Manejador       ::= 'recibir' Identificador '(' Parametros? ')' Bloque
+
+Tipo            ::= 'int' | 'float' | 'bool' | 'char' | 'void'
+                  | 'struct' Identificador
+                  | 'actor'  Identificador                 /* nuevo */
+
+SentenciaEnviar ::= 'enviar' '(' Expresion ',' Identificador
+                    ( ',' Expresion )* ')' ';'
+
+SentenciaMigrar ::= 'migrar' '(' Expresion ')' ';'
+
+Creacion        ::= 'crear' Identificador
+                    '(' ( Expresion ( ',' Expresion )* )? ')'
+                    ( 'en' Suma )?
+
+Expresion       ::= ( Conjuncion | Creacion ) ( '||' Conjuncion )*
+
+Primario        ::= ... | 'yo' | 'aqui' | ...              /* nuevos */
+
+/* palabras reservadas nuevas (lexico.l, 120-127) */
+PalabraReservada ::= ... | 'actor' | 'recibir' | 'crear' | 'en'
+                       | 'enviar' | 'migrar' | 'yo' | 'aqui'
+\end{lstlisting}
+
+\vfill
+\begin{nota}
+\textbf{Nota de verificación.} Todas las afirmaciones de este documento se
+tomaron del código real: \texttt{pruebas/actores/*.djl},
+\texttt{pruebas/gramatica/djl.ebnf}, \texttt{spl/\{lexico.l, compilador.y,
+semantico.c, generador.c\}}, \texttt{spl/programas/actores.asm},
+\texttt{core/dj64/\{isa.py, perifericos.py, red.py\}} y
+\texttt{md/PLAN\_PROYECTO\_ACTORES.md}. El hallazgo central —que el proyecto
+de actores no agrega opcodes al ISA y usa solo MMIO— se verificó contando las
+41 instrucciones de \texttt{isa.py} y comprobando que no aparece ninguna
+instrucción de red.
+\end{nota}
+
+\end{document}

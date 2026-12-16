@@ -1,0 +1,27 @@
+// anillo.djl - Actores en una sola maquina: un testigo da vueltas por un
+// anillo. Corre igual con ./spl.sh -e (un DJ-64) y con -r (dos).
+
+
+actor Puesto(int n) {
+    int numero = n, pases;
+    actor Puesto siguiente;
+    recibir enlazar(actor Puesto otro) { siguiente = otro; }
+    recibir testigo(int faltan) {
+        pases = pases + 1;
+        if (faltan == 0) {
+            print("el testigo termina en el puesto ", numero, " (", pases, " pases)\n");
+            return;
+        }
+        enviar(siguiente, testigo, faltan - 1);
+    }
+}
+
+int main() {
+    actor Puesto p[5];
+    int i;
+    for (i = 0; i < 5; i = i + 1) { p[i] = crear Puesto(i); }
+    for (i = 0; i < 5; i = i + 1) { enviar(p[i], enlazar, p[(i + 1) % 5]); }
+    enviar(p[0], testigo, 1002);
+    print("main termino\n");
+    return 0;
+}

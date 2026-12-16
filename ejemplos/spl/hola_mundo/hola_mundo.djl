@@ -1,0 +1,6 @@
+#define H "hola mundo"
+
+int main() {    
+    print(H);
+    return 0;
+}

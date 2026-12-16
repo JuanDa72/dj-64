@@ -1,0 +1,368 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 5}
+\rhead{\small\color{suave}Análisis semántico}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 5 — Análisis semántico}\\[4pt]
+  {\large La fase que comprueba que el programa \emph{tiene sentido}}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} expones el \textbf{análisis semántico}, la tercera fase del compilador. Tras el léxico (FLEX) y el sintáctico (Bison), tú explicas la fase que comprueba que el programa \textbf{tiene sentido}, no solo que está bien escrito. Tu archivo es \texttt{spl/semantico.c}, \textbf{947 líneas de C puro escritas a mano}. \textbf{Demo posible:} compilar a propósito un programa lleno de errores semánticos y mostrar cómo el compilador los detecta todos, uno por línea.
+\end{idea}
+
+% ====================== 1. QUÉ ES ======================
+\section{Qué es el análisis semántico}
+
+El analizador sintáctico comprueba la \textbf{forma}: que los tokens se ordenen según la gramática. El analizador semántico comprueba el \textbf{significado}: que lo que se escribió, aunque esté bien formado, quiera decir algo válido. Un ejemplo claro: \texttt{x = y + 1;} es sintácticamente correcto siempre, pero solo tiene sentido si \texttt{y} está declarada, es un número, y \texttt{x} no es una constante. Esas comprobaciones son semánticas.
+
+\begin{clave}
+\textbf{La frase para abrir:} ``El sintáctico revisa la \textbf{forma} del programa; yo reviso su \textbf{significado}. Mi fase responde a preguntas como: ¿esta variable existe?, ¿se puede sumar un \texttt{float} con un \texttt{int}?, ¿esta función devuelve lo que promete? Si el programa está bien escrito pero no tiene sentido, yo lo detengo antes de generar código.''
+\end{clave}
+
+\subsection{Dos cosas que te van a preguntar seguro}
+
+\begin{nota}
+\textbf{¿Por qué está escrito en C puro a mano y no generado con una herramienta?} Porque las reglas semánticas \textbf{no tienen un formalismo que una herramienta sepa traducir}. El léxico se describe con \textbf{expresiones regulares} y FLEX las convierte en código; el sintáctico se describe con una \textbf{gramática} y Bison la convierte en un parser. Pero ``no comparar structs'' o ``\texttt{break} solo dentro de un ciclo'' no se expresan en ningún formalismo equivalente: hay que escribirlas como funciones de C. Por eso \texttt{semantico.c} es C puro, compilado directo con \texttt{gcc} junto al parser.
+\end{nota}
+
+\begin{nota}
+\textbf{¿Es una pasada aparte?} No. El análisis semántico \textbf{no recorre el programa por separado}: son funciones que las \textbf{acciones de \texttt{compilador.y} llaman al reducir cada regla}. Ocurre en la \textbf{misma pasada} que el análisis sintáctico. Y hay \textbf{un solo árbol}: mientras Bison reconoce la gramática, mis funciones construyen y validan el mismo árbol que después usa el generador de código. No se crea un segundo árbol.
+\end{nota}
+
+% ====================== 2. RESPONSABILIDADES ======================
+\section{Las cuatro responsabilidades de \texttt{semantico.c}}
+
+El archivo se organiza en bloques, cada uno con una responsabilidad clara. Esto es lo que debes saber explicar:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|L{10.4cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Bloque} & \textbf{Qué comprueba / hace} \\ \hline
+\textbf{(a) Tabla de símbolos con ámbitos} & Una \textbf{pila}: cada bloque \texttt{\{\}} abre un ámbito (\texttt{abrir\_ambito}) y al cerrarlo (\texttt{cerrar\_ambito}) sus nombres desaparecen. \texttt{buscar} mira del ámbito más interno al más externo. Detecta: \emph{variable no declarada}, \emph{nombre declarado dos veces}, \emph{asignar a una \texttt{const}}. \\ \hline
+\rowcolor{filagris}\textbf{(b) Tipos} & Calcula el tipo de cada expresión y valida las operaciones: \texttt{\%} solo con enteros, el índice de un arreglo debe ser entero, no se pueden comparar structs. \\ \hline
+\textbf{(c) Conversiones} & Al mezclar \texttt{int} y \texttt{float} inserta un nodo de conversión: \texttt{int}$\to$\texttt{float} con la FPU (\texttt{fpu\_desde\_entero}); \texttt{float}$\to$\texttt{int} trunca y emite un \textbf{aviso}. \\ \hline
+\rowcolor{filagris}\textbf{(d) Comprobaciones de contexto} & Lo que la gramática no puede comprobar: \texttt{break}/\texttt{continue} solo dentro de un ciclo (contador \texttt{ciclos\_abiertos}); \texttt{return} según el tipo de la función; que exista \texttt{main}. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{clave}
+\textbf{Frase para (d):} ``Hay reglas que la gramática \emph{no puede} expresar. Un \texttt{break} es sintácticamente válido en cualquier parte, pero solo tiene sentido dentro de un ciclo. Eso no lo sabe Bison; lo sé yo, con un simple contador de ciclos abiertos.''
+\end{clave}
+
+% ====================== 3. FUNCIONES REPRESENTATIVAS ======================
+\section{Dos funciones por dentro}
+
+Las funciones del semántico siguen siempre el mismo patrón: \textbf{(1)} si un operando ya venía con error, no insistir; \textbf{(2)} validar los tipos; \textbf{(3)} construir el nodo del árbol. Dos ejemplos reales del archivo.
+
+\subsection{\texttt{condicion}: exige un valor simple}
+
+Verifica que una expresión sea \textbf{escalar} (\texttt{int}, \texttt{float}, \texttt{bool} o \texttt{char}) y la devuelve; rechaza arreglos y structs. La usan el \texttt{if}, el \texttt{while}, el \texttt{do-while}, el \texttt{for} y los operadores lógicos.
+
+\begin{lstlisting}[language=C]
+Nodo *condicion(Nodo *e, const char *contexto)
+{
+    if (e->tipo->clase != T_ERROR && !es_escalar(e->tipo)) {
+        char b[64];
+        error_semantico(e->linea, "%s debe ser un valor simple (int, float, bool o char), no %s",
+                        contexto, nombre_tipo(e->tipo, b, sizeof b));
+    }
+    return e;
+}
+\end{lstlisting}
+
+\textbf{Léelo así:} salta si ya había error (\texttt{T\_ERROR}); si la expresión no es escalar, reporta el error con el contexto (``la condición del if'', por ejemplo); en todo caso devuelve la expresión para que el árbol siga armándose.
+
+\subsection{\texttt{binario}: calcula el tipo de una operación aritmética}
+
+Recibe un operador y dos operandos (\texttt{+ - * / \%}), verifica que sean numéricos, calcula el tipo resultante (\texttt{float} si alguno es \texttt{float}, si no \texttt{int}), prohíbe \texttt{\%} con \texttt{float}, y construye el nodo \textbf{insertando las conversiones} necesarias.
+
+\begin{lstlisting}[language=C]
+Nodo *binario(int op, Nodo *a, Nodo *b, int linea)
+{
+    if (a->tipo->clase == T_ERROR || b->tipo->clase == T_ERROR) return nodo_error(linea);
+    if (!es_numerico(a->tipo) || !es_numerico(b->tipo)) {
+        char b1[64], b2[64];
+        error_semantico(linea, "operandos no validos para '%s' (%s y %s)", operador(op),
+                        nombre_tipo(a->tipo, b1, sizeof b1), nombre_tipo(b->tipo, b2, sizeof b2));
+        return nodo_error(linea);
+    }
+    Tipo *t = (a->tipo->clase == T_FLOAT || b->tipo->clase == T_FLOAT) ? tipo_basico(T_FLOAT)
+                                                                        : tipo_basico(T_INT);
+    if (op == 705 && t->clase == T_FLOAT) {          /* 705 = '%' */
+        error_semantico(linea, "'%%' solo se aplica a enteros");
+        return nodo_error(linea);
+    }
+    Nodo *n = nodo(N_BINARIO, linea);
+    n->op = op;
+    n->a = convertir(a, t, linea, "la operacion");   /* inserta N_CONVERSION si hace falta */
+    n->b = convertir(b, t, linea, "la operacion");
+    n->tipo = t;
+    return n;
+}
+\end{lstlisting}
+
+\textbf{Mismo patrón:} primero el chequeo de error previo, luego la validación de tipos (numéricos y la regla del \texttt{\%}), y al final construye el nodo llamando a \texttt{convertir}, que es quien decide si hay que promover un \texttt{int} a \texttt{float}.
+
+% ====================== 4. INT -> FLOAT ======================
+\section{Cómo un \texttt{int} se vuelve \texttt{float}: tres fases colaborando}
+
+Este punto conecta tu fase con el punto flotante y suele impresionar: la conversión de tipos la empieza el semántico pero la terminan otras dos fases.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|l|L{7.2cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Fase} & \textbf{Archivo} & \textbf{Qué hace con el \texttt{int}} \\ \hline
+Semántico & \texttt{semantico.c} & \textbf{Decide} convertir: envuelve el \texttt{int} en un nodo \texttt{N\_CONVERSION} dentro del árbol. \\ \hline
+\rowcolor{filagris}Generador & \texttt{generador.c} & \textbf{Emite} la instrucción \texttt{Llamar fpu\_desde\_entero}. \\ \hline
+FPU (runtime) & \texttt{fpu.asm} & \textbf{Hace} el cálculo real en tiempo de ejecución. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{clave}
+\textbf{Frase clave:} ``El DJ-64 no tiene coma flotante en hardware. Cuando escribo \texttt{1.5 + 2}, yo (el semántico) \emph{decido} que el \texttt{2} hay que convertirlo y lo marco en el árbol con un nodo \texttt{N\_CONVERSION}. El generador \emph{traduce} esa marca a \texttt{Llamar fpu\_desde\_entero}. Y la FPU, que es software de la Tarea 17, \emph{hace la cuenta} al ejecutar. Tres fases colaborando para una sola suma.''
+\end{clave}
+
+% ====================== 5. TABLA DE ÁMBITOS ======================
+\section{Cómo se construye la tabla de ámbitos}
+
+La tabla de símbolos es \textbf{un arreglo usado como pila}. No se construye en un paso aparte: se arma sola mientras Bison analiza, porque las acciones llaman a estas funciones a medida que reconocen declaraciones y bloques.
+
+\begin{lstlisting}[language=C]
+static Simbolo *pila[MAX_PILA];        /* simbolos visibles, del mas externo al mas interno */
+static int n_pila = 0;
+static int inicio_nivel[MAX_NIVELES];  /* donde empieza cada ambito en la pila */
+static int nivel = 0;
+
+void abrir_ambito(void)                 /* un bloque { } : marca la posicion actual */
+{
+    if (nivel + 1 == MAX_NIVELES) { error_semantico(lex_linea(), "demasiados bloques anidados"); return; }
+    inicio_nivel[++nivel] = n_pila;
+}
+
+void cerrar_ambito(void)                /* al salir del bloque: retrocede el contador */
+{
+    if (nivel == 0) return;
+    n_pila = inicio_nivel[nivel--];
+}
+
+Simbolo *buscar(const char *nombre)     /* del ambito mas interno hacia afuera */
+{
+    for (int i = n_pila - 1; i >= 0; i--)
+        if (strcmp(pila[i]->nombre, nombre) == 0) return pila[i];
+    return NULL;
+}
+\end{lstlisting}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \texttt{abrir\_ambito} entra en un bloque: guarda en \texttt{inicio\_nivel} \textbf{dónde empieza} el nuevo ámbito dentro de la pila.
+  \item \texttt{instalar} (al declarar) \textbf{añade} un símbolo al final de la pila, tras comprobar que no esté ya en el ámbito actual (así detecta ``declarado dos veces'').
+  \item \texttt{buscar} recorre la pila \textbf{de atrás hacia adelante}, así encuentra primero la declaración más interna (la variable local tapa a la global).
+  \item \texttt{cerrar\_ambito} al salir del bloque simplemente \textbf{retrocede \texttt{n\_pila}} hasta donde empezaba: los nombres del bloque dejan de verse de golpe, sin borrar nada.
+\end{itemize}
+
+\begin{nota}
+\textbf{La idea en una línea:} abrir y cerrar un ámbito es solo mover un contador. Entrar a un bloque marca la posición; salir vuelve a esa marca. Barato y correcto.
+\end{nota}
+
+% ====================== 6. DEMO ======================
+\section{Demo en vivo: 20 errores detectados a propósito}
+
+\begin{idea}
+\textbf{Demo en vivo.} El archivo \texttt{pruebas/compilador/errores\_semanticos.djl} está bien escrito en lo léxico y en lo sintáctico, pero tiene \textbf{20 errores semánticos y 1 aviso} puestos a propósito, uno por línea marcada. La \textbf{prueba 6e} de la suite verifica que el compilador los detecta todos en las líneas correctas.
+\end{idea}
+
+\textbf{Paso 1 — compilar el compilador} (desde \texttt{spl/}, igual que en \texttt{spl.sh}):
+
+\begin{lstlisting}[language=bash]
+cd spl
+bison -d -o compilador.tab.c compilador.y && flex -o lexico.yy.c lexico.l && \
+gcc -O2 -DCOMPILADOR -o compilador compilador.tab.c lexico.yy.c semantico.c generador.c
+\end{lstlisting}
+
+\textbf{Paso 2 — compilar el programa con errores a propósito:}
+
+\begin{lstlisting}[language=bash]
+./compilador pruebas/compilador/errores_semanticos.djl
+\end{lstlisting}
+
+\textbf{Salida real (fragmento verificado):}
+
+\begin{lstlisting}
+linea 8: error semantico: 'tabla' ya esta declarado en este ambito (linea 7)
+linea 11: error semantico: la funcion 'mitad' debe devolver un valor
+linea 17: error semantico: 'sin_declarar' no esta declarado
+linea 18: error semantico: no se puede asignar a la constante 'MAXIMO'
+linea 21: error semantico: el indice de un arreglo debe ser entero, no float
+linea 22: error semantico: '%' solo se aplica a enteros
+linea 23: error semantico: 'struct Punto' no tiene el campo 'z'
+linea 32: error semantico: la condicion del if debe ser un valor simple (int, float, bool o char), no struct Punto
+linea 40: aviso: en la inicializacion el valor float se trunca a int
+linea 37: error semantico: la funcion 'prototipo' se usa pero no se define
+compilador: pruebas/compilador/errores_semanticos.djl: 0 error(es) lexico(s), 0 sintactico(s) y 20 semantico(s); no se genera codigo
+\end{lstlisting}
+
+Cada línea del fragmento cae en uno de los cuatro bloques: redeclaración y \texttt{const} son la \textbf{tabla de ámbitos} (a); índice \texttt{float}, \texttt{\%} con \texttt{float} y el campo inexistente son \textbf{tipos} (b); el aviso de truncado es una \textbf{conversión} (c); y ``\texttt{return} debe devolver un valor'' y ``se usa pero no se define'' son \textbf{contexto} (d).
+
+\begin{clave}
+\textbf{Frase de cierre:} ``Puse 20 errores a propósito, de los cuatro tipos que vigila mi fase, y el compilador los encuentra todos, cada uno en su línea, y se niega a generar código. Eso prueba que el análisis semántico cumple su trabajo: dejar pasar solo programas que tienen sentido.''
+\end{clave}
+
+\begin{nota}
+\textbf{Dónde está todo:} \texttt{spl/semantico.c} (947 líneas, C puro). Se compila con \texttt{gcc} junto a \texttt{compilador.tab.c} (el parser de Bison), \texttt{lexico.yy.c} (el léxico de FLEX) y \texttt{generador.c}. La prueba automatizada es la \textbf{6e} dentro de \texttt{spl/compilar\_y\_probar.sh}.
+\end{nota}
+
+% ====================== 7. COMANDOS RÁPIDOS ======================
+\section{Comandos rápidos para probar la semántica}
+
+Si en la sustentación te piden ver la fase en acción sin usar el archivo grande de 20 errores, aquí tienes \textbf{programas mínimos} que disparan \textbf{un} solo error semántico cada uno. Son didácticos: una línea de código, un error, un mensaje. Todos salen de \texttt{spl/} con el compilador ya construido (Paso 1 de la sección anterior). La salida mostrada es \textbf{real}, copiada de la ejecución.
+
+\begin{clave}
+\textbf{La idea:} cada caso aísla \textbf{uno} de los cuatro tipos de comprobación. Escribes el programa con \texttt{printf} en \texttt{/tmp}, lo compilas, y el mensaje te dice exactamente qué regla se violó y en qué línea. El compilador termina con código de salida \texttt{1} y \textbf{no genera código}.
+\end{clave}
+
+\subsection{(a) Variable no declarada — tabla de símbolos}
+
+\begin{lstlisting}[language=bash]
+printf 'int main(){ x = 5; return 0; }\n' > /tmp/s1.djl
+./compilador /tmp/s1.djl -o /dev/null
+\end{lstlisting}
+
+\begin{lstlisting}
+linea 1: error semantico: 'x' no esta declarado
+compilador: /tmp/s1.djl: 0 error(es) lexico(s), 0 sintactico(s) y 1 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\textbf{Qué prueba:} \texttt{buscar} recorre la pila de ámbitos y no encuentra \texttt{x}. Ningún ámbito la declaró, así que es un uso sin definición.
+
+\subsection{(b) Módulo con \texttt{float} — reglas de tipos}
+
+\begin{lstlisting}[language=bash]
+printf 'int main(){ float a=1.0; int x = a %% 2; return 0; }\n' > /tmp/s2.djl
+./compilador /tmp/s2.djl -o /dev/null
+\end{lstlisting}
+
+\begin{lstlisting}
+linea 1: error semantico: '%' solo se aplica a enteros
+compilador: /tmp/s2.djl: 0 error(es) lexico(s), 0 sintactico(s) y 1 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\textbf{Qué prueba:} es exactamente la rama \texttt{if (op == 705 \&\& t->clase == T\_FLOAT)} de la función \texttt{binario} vista antes. Como \texttt{a} es \texttt{float}, el tipo resultante sería \texttt{float} y el \texttt{\%} queda prohibido.
+
+\subsection{(c) Asignar a una constante — tabla de símbolos}
+
+\begin{lstlisting}[language=bash]
+printf 'const int N = 5;\nint main(){ N = 7; return 0; }\n' > /tmp/s3.djl
+./compilador /tmp/s3.djl -o /dev/null
+\end{lstlisting}
+
+\begin{lstlisting}
+linea 2: error semantico: no se puede asignar a la constante 'N'
+compilador: /tmp/s3.djl: 0 error(es) lexico(s), 0 sintactico(s) y 1 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\textbf{Qué prueba:} el símbolo \texttt{N} existe en la tabla (está declarado), pero está marcado como \texttt{const}, así que el semántico rechaza la asignación aunque sintácticamente sea válida.
+
+\subsection{(d) \texttt{break} fuera de un ciclo — comprobación de contexto}
+
+\begin{lstlisting}[language=bash]
+printf 'int main(){ break; return 0; }\n' > /tmp/s4.djl
+./compilador /tmp/s4.djl -o /dev/null
+\end{lstlisting}
+
+\begin{lstlisting}
+linea 1: error semantico: 'break' solo puede usarse dentro de un ciclo
+compilador: /tmp/s4.djl: 0 error(es) lexico(s), 0 sintactico(s) y 1 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\textbf{Qué prueba:} el contador \texttt{ciclos\_abiertos} está en \texttt{0}. La gramática acepta \texttt{break} en cualquier parte; es el semántico quien sabe que fuera de un ciclo no tiene sentido.
+
+\subsection{Extra: ver la tabla de símbolos con \texttt{-t}}
+
+La opción \texttt{-t} vuelca la tabla de símbolos que el semántico construyó: nombre, clase, tipo, ámbito, nivel y dirección de cada identificador. Útil para mostrar \textbf{ámbitos y tipos} sin provocar ningún error.
+
+\begin{lstlisting}[language=bash]
+./compilador -t pruebas/compilador/mcd.djl -o /dev/null
+\end{lstlisting}
+
+\begin{lstlisting}
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE      CLASE      TIPO   AMBITO    NIV DIRECCION          LINEA USOS
+  1  mcd         funcion    int    global     0  f_mcd (marco 1)        3    1
+  2  y           parametro  int    mcd        1  R6+2                   3    4
+  3  x           parametro  int    mcd        1  R6+3                   3    3
+  4  r           variable   int    mcd        1  R6-1                   4    2
+  5  main        funcion    int    global     0  f_main (marco 0)      13    0
+\end{lstlisting}
+
+\textbf{Léelo así:} \texttt{mcd} y \texttt{main} viven en el ámbito \texttt{global} (nivel 0); los parámetros \texttt{x}, \texttt{y} y la variable local \texttt{r} viven dentro del ámbito \texttt{mcd} (nivel 1). La columna \texttt{DIRECCION} muestra cómo el semántico ya asignó posiciones relativas al marco de pila (\texttt{R6+2}, \texttt{R6-1}), el dato que después usa el generador de código.
+
+\end{document}

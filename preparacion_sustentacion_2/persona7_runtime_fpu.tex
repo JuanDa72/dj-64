@@ -1,0 +1,367 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 7}
+\rhead{\small\color{suave}Runtime y punto flotante IEEE 754}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 7 — Runtime y punto flotante IEEE 754}\\[4pt]
+  {\large La biblioteca de tiempo de ejecución y la aritmética real por software}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} cierras la exposición. Expones lo \emph{último} del pipeline: la \textbf{biblioteca de tiempo de ejecución (runtime)} que el compilador incluye al final de cada programa, y cómo se maneja el \textbf{punto flotante}. El DJ-64 no tiene FPU en hardware, así que toda la aritmética real IEEE 754 se hace \textbf{por software}, en ensamblador. Tu demo en vivo es ejecutar un programa con \texttt{float} (\texttt{estadistica.djl}) y mostrar que los números salen correctos. Como eres la última persona y tienes más tiempo, rematas con un repaso del \textbf{pipeline completo} y cómo todo converge en el DJ-64.
+\end{idea}
+
+% ====================== 1. QUÉ ES EL RUNTIME ======================
+\section{Qué es el runtime (la biblioteca de tiempo de ejecución)}
+
+El compilador de DJL no produce un programa autosuficiente. Cuando traduce una sentencia como \texttt{print(x, '\textbackslash n')} o \texttt{read(v[i])}, no emite el código que imprime dígitos o lee caracteres del teclado: emite un \texttt{Llamar} a una rutina que \emph{ya existe}. Esas rutinas viven en una biblioteca común, el \textbf{runtime}, y el compilador la pega al final de cada programa que genera.
+
+\begin{clave}
+\textbf{La frase para empezar:} ``El runtime es el pedazo de código que todo programa DJL necesita para funcionar pero que no vale la pena volver a generar cada vez: la entrada/salida de \texttt{print} y \texttt{read}, y la aritmética de punto flotante. Está escrito una sola vez en ensamblador, en \texttt{djl.asm}, y el compilador lo incluye al final de cada \texttt{.asm} que produce con \texttt{\#include "djl.asm"}.''
+\end{clave}
+
+\textbf{Dónde está:} \texttt{spl/programas/djl.asm} (225 líneas). Su primera línea es \texttt{\#include "fpu.asm"}, así que arrastra también la FPU. El archivo trae dos cosas:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{(a) La FPU de la Tarea 17} (\texttt{fpu.asm}, 752 líneas): la aritmética IEEE 754 y la impresión de enteros, reales y textos.
+  \item \textbf{(b) La entrada/salida que necesitan \texttt{print} y \texttt{read}}: las rutinas \texttt{djl\_*} que muestran caracteres y booleanos y que leen enteros, reales, booleanos y caracteres del teclado.
+\end{itemize}
+
+\subsection{La convención de llamado}
+
+Todas las rutinas del runtime siguen la misma convención, la misma de \texttt{fpu.asm}:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Entrada y salida en \texttt{R0}} (y \texttt{R1} como segundo operando cuando hace falta).
+  \item \textbf{\texttt{R1} a \texttt{R6} se conservan}: la rutina los guarda en la pila y los restaura antes de volver.
+  \item \textbf{\texttt{R7} es la pila} (lo usan \texttt{Push}, \texttt{Pop}, \texttt{Llamar}, \texttt{Ret}).
+\end{itemize}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|L{9.3cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Rutina \texttt{djl\_*}} & \textbf{Qué hace} \\ \hline
+\texttt{djl\_imprimir\_caracter} & muestra el carácter cuyo código está en \texttt{R0} \\ \hline
+\rowcolor{filagris}\texttt{djl\_imprimir\_bool} & muestra \texttt{"true"} si \texttt{R0 != 0}, \texttt{"false"} si \texttt{R0 = 0} \\ \hline
+\texttt{djl\_leer\_caracter} & \texttt{R0} = siguiente carácter que no sea un blanco \\ \hline
+\rowcolor{filagris}\texttt{djl\_leer\_entero} & \texttt{R0} = entero escrito como \texttt{[+-]dígitos} \\ \hline
+\texttt{djl\_leer\_bool} & \texttt{R0} = 1 si el entero leído es distinto de 0 \\ \hline
+\rowcolor{filagris}\texttt{djl\_leer\_real} & \texttt{R0} = doble IEEE 754 escrito como \texttt{[+-]díg[.díg][(e|E)[+-]díg]} \\ \hline
+\texttt{djl\_sin\_pila} & informa que la pila se desbordó y detiene la máquina \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nota}
+Detalle que te pueden preguntar: el teclado (\texttt{TECLADO\_DATO}, dirección \texttt{0xFFFF0000}) entrega un carácter por lectura y 0 cuando ya no hay datos. Al leer un número, el carácter que lo termina se consume. \texttt{djl\_leer\_real} lee las cifras como un entero \texttt{M} y un exponente decimal \texttt{E}, y arma el valor como \texttt{M $\times$ 10\textsuperscript{E}} apoyándose en la FPU (\texttt{fpu\_desde\_entero}, \texttt{fpu\_mult}, \texttt{fpu\_div}); así \texttt{"3.75"} da exactamente \texttt{375 / 100}.
+\end{nota}
+
+% ====================== 2. PUNTO FLOTANTE IEEE 754 ======================
+\section{El punto flotante IEEE 754 (el eje del tema)}
+
+Este es el corazón de tu exposición. El DJ-64 es una máquina \textbf{entera}: sus 41 instrucciones operan sobre palabras de 64 bits como enteros. \textbf{No tiene una FPU en hardware.} Pero el lenguaje DJL ofrece el tipo \texttt{float}, con el que se escriben medias, varianzas y raíces. ¿Cómo se calcula aritmética real en una máquina que solo sabe de enteros?
+
+\begin{clave}
+\textbf{La frase clave del tema:} ``Los \texttt{float} de DJL son dobles IEEE 754 de 64 bits: 1 bit de signo, 11 de exponente (sesgo 1023) y 52 de mantisa con un 1 implícito. Como el DJ-64 no tiene FPU, \textbf{toda} su aritmética se hace por software, instrucción entera por instrucción entera, en \texttt{fpu.asm}, que es el resultado de la Tarea 17.''
+\end{clave}
+
+\subsection{Qué es un doble de 64 bits}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|l|L{7.2cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Campo} & \textbf{Bits} & \textbf{Para qué} \\ \hline
+Signo & 1 & 0 positivo, 1 negativo \\ \hline
+\rowcolor{filagris}Exponente & 11 & potencia de 2 con sesgo 1023 (el 2047 marca infinito/NaN; el 0, el cero) \\ \hline
+Fracción (mantisa) & 52 & los bits significativos, con un 1 implícito delante \\ \hline
+\end{tabular}
+\end{center}
+
+\texttt{fpu.asm} \emph{desempaca} un doble en esos tres campos, opera con ellos como enteros (desplaza la mantisa, suma exponentes, normaliza, redondea al par más cercano que es el modo por omisión de IEEE 754) y vuelve a \emph{empacar} el resultado. Los subnormales se tratan como cero (modo ``flush to zero''). Maneja los casos especiales: cero, infinitos y NaN.
+
+\subsection{Las rutinas públicas de la FPU}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|L{8.6cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Rutina} & \textbf{Qué calcula (entrada \texttt{R0}, \texttt{R1}; salida \texttt{R0})} \\ \hline
+\texttt{fpu\_sumar} & \texttt{R0 = a + b} \\ \hline
+\rowcolor{filagris}\texttt{fpu\_restar} & \texttt{R0 = a - b} \\ \hline
+\texttt{fpu\_mult} & \texttt{R0 = a * b} \\ \hline
+\rowcolor{filagris}\texttt{fpu\_div} & \texttt{R0 = a / b} \\ \hline
+\texttt{fpu\_comparar} & \texttt{R0 = -1} (a<b), \texttt{0} (a=b), \texttt{1} (a>b), \texttt{2} (NaN); deja banderas \\ \hline
+\rowcolor{filagris}\texttt{fpu\_desde\_entero} & entero con signo $\rightarrow$ doble \\ \hline
+\texttt{fpu\_a\_entero} & doble $\rightarrow$ entero (trunca hacia cero) \\ \hline
+\rowcolor{filagris}\texttt{fpu\_neg}, \texttt{fpu\_abs} & \texttt{R0 = -a}, \texttt{|a|} \\ \hline
+\texttt{fpu\_imprimir} & muestra \texttt{R0} en pantalla con \texttt{R1} decimales \\ \hline
+\end{tabular}
+\end{center}
+
+% ====================== 3. CÓMO EL COMPILADOR USA LA FPU ======================
+\section{Cómo el compilador usa la FPU}
+
+Aquí se ve por qué el runtime y el generador van de la mano. Cuando el generador de código traduce una operación, mira el \textbf{tipo} del resultado que el semántico ya anotó en el árbol. Si es \texttt{int}, emite la instrucción entera del DJ-64 directamente. Si es \texttt{float}, no puede: emite un \texttt{Llamar} a la rutina de la FPU.
+
+\begin{lstlisting}[language=C]
+// generador.c -- traduccion de un operador binario
+if (e->tipo->clase == T_FLOAT) {
+    static const char *rutina[] = {"fpu_sumar","fpu_restar","fpu_mult","fpu_div"};
+    ins("Llamar", "%s", rutina[e->op - 701]);   // float: delega en la FPU
+    return;
+}
+switch (e->op) {                                  // int: instruccion directa
+case 701: ins("Sumar",  "R0, R1"); break;
+case 702: ins("Restar", "R0, R1"); break;
+...
+\end{lstlisting}
+
+El mismo criterio gobierna todo lo demás sobre \texttt{float} (archivo \texttt{spl/generador.c}):
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Comparar} dos floats $\rightarrow$ \texttt{Llamar fpu\_comparar} (el resultado \texttt{-1/0/1} y las banderas permiten resolver \texttt{<}, \texttt{<=}, \texttt{==}, etc.).
+  \item \textbf{Negar} un float $\rightarrow$ \texttt{Llamar fpu\_neg} (en vez de \texttt{Neg R0}).
+  \item \textbf{Convertir} \texttt{int} $\rightarrow$ \texttt{float} $\rightarrow$ \texttt{Llamar fpu\_desde\_entero}.
+  \item \textbf{Convertir} \texttt{float} $\rightarrow$ \texttt{int} $\rightarrow$ \texttt{Llamar fpu\_a\_entero} (trunca).
+  \item \textbf{Imprimir} un float $\rightarrow$ cargar los decimales en \texttt{R1} y \texttt{Llamar fpu\_imprimir}.
+\end{itemize}
+
+\subsection{El flujo int$\rightarrow$float en tres fases}
+
+Tómalo como ejemplo: en \texttt{estadistica.djl}, \texttt{media} hace \texttt{return suma / n}, donde \texttt{suma} es \texttt{float} y \texttt{n} es \texttt{int}. El \texttt{n} tiene que volverse \texttt{float} antes de dividir. Ese único hecho recorre tres fases del compilador, y conviene decirlo así en voz alta:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|L{10.2cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Fase} & \textbf{Qué hace con la conversión} \\ \hline
+1. Semántico & \emph{Decide}: ve \texttt{float / int}, concluye que \texttt{n} debe convertirse y mete un \textbf{nodo de conversión} en el árbol. \\ \hline
+\rowcolor{filagris}2. Generador & \emph{Emite}: al recorrer ese nodo, escribe \texttt{Llamar fpu\_desde\_entero}. No calcula nada; solo deja la llamada. \\ \hline
+3. FPU (runtime) & \emph{Calcula}: en ejecución, \texttt{fpu\_desde\_entero} toma el entero de \texttt{R0} y devuelve su representación en doble; después \texttt{fpu\_div} hace la división real. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nota}
+La idea para recordar: \textbf{el semántico decide, el generador emite el \texttt{Llamar}, la FPU hace el cálculo real.} El compilador nunca manipula los bits del doble; solo sabe \emph{a qué rutina llamar}. Toda la matemática está en el runtime.
+\end{nota}
+
+% ====================== 4. POR QUÉ POR SOFTWARE ======================
+\section{Por qué por software y no en hardware}
+
+Te pueden preguntar por qué no se le puso una FPU al DJ-64. La respuesta es una decisión de diseño defendible:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item La ISA del DJ-64 es \textbf{mínima y entera} (41 instrucciones, sin coma flotante). Mantenerla pequeña hace la máquina y el ensamblador más simples de entender y verificar.
+  \item Hacer la aritmética real por software \textbf{demuestra} que con una ISA entera mínima se puede construir el estándar completo IEEE 754: suma, resta, multiplicación, división, comparación, conversiones, infinitos y NaN. Eso es exactamente lo que probó la Tarea 17.
+  \item Es el mismo principio con que las máquinas sin FPU (micros pequeños, primeras CPU) corrían coma flotante: una \emph{biblioteca de emulación}. Aquí esa biblioteca es \texttt{fpu.asm}.
+\end{itemize}
+
+\begin{clave}
+\textbf{La frase para defenderlo:} ``No le faltó una FPU al DJ-64: se decidió a propósito. Con un conjunto mínimo de instrucciones enteras reconstruimos el estándar IEEE 754 completo por software. El costo es velocidad; la ganancia es una máquina simple y la prueba de que la aritmética real no necesita hardware especial, solo los enteros y el algoritmo correcto.''
+\end{clave}
+
+% ====================== 5. DEMO Y PRUEBAS ======================
+\section{Demo y pruebas (la validación del punto flotante)}
+
+Si la FPU por software tuviera un error, los números no coincidirían con la referencia. Por eso el escenario de punto flotante compara la salida del DJ-64, \textbf{carácter por carácter}, con el mismo algoritmo escrito en Python (\texttt{pruebas/compilador/referencia.py}). Dos programas lo ejercitan:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \texttt{estadistica.djl}: media, varianza y desviación estándar (raíz por el método de Newton), todo en \texttt{float}.
+  \item \texttt{primos.djl}: entre otras cosas, la suma parcial de la constante de Brun, que acumula recíprocos de primos gemelos en \texttt{float}.
+\end{itemize}
+
+\begin{tcolorbox}[colback=verde!8,colframe=verde,boxrule=1pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt]
+\textbf{\color{verde}DEMO EN VIVO.} Compila, ensambla, carga y ejecuta \texttt{estadistica.djl} en la máquina DJ-64; la parte \texttt{<} le da los números que el programa lee del teclado:
+\begin{lstlisting}[language=bash]
+cd spl
+./spl.sh -e pruebas/compilador/estadistica.djl < pruebas/compilador/estadistica.entrada
+\end{lstlisting}
+\textbf{Entrada:} \texttt{2.5 3.75 -1.25 8 0.5 4.0 6.25 1e1 3 7.5}
+\end{tcolorbox}
+
+\textbf{Salida real (verificada al ejecutarla):}
+
+\begin{lstlisting}
+muestra: 2.500000 3.750000 -1.250000 8.000000 0.500000 4.000000 6.250000 10.000000 3.000000 7.500000
+media      = 4.425000
+varianza   = 12.292361
+desviacion = 3.506046
+ordenada: -1.250000 0.500000 2.500000 3.000000 3.750000 4.000000 6.250000 7.500000 8.000000 10.000000
+minimo     = -1.250000
+maximo     = 10.000000
+mediana    = 3.875000
+raiz(2)    = 1.414214
+\end{lstlisting}
+
+\begin{nota}
+Qué señalar al jurado: \texttt{raiz(2) = 1.414214} y \texttt{desviacion = 3.506046} salieron de \texttt{fpu\_sumar}, \texttt{fpu\_mult}, \texttt{fpu\_div} y \texttt{fpu\_comparar} ejecutándose como software en una máquina entera, y coinciden con Python. Además \texttt{1e1} en la entrada se leyó como \texttt{10.000000}: eso prueba que \texttt{djl\_leer\_real} maneja la notación con exponente.
+\end{nota}
+
+\textbf{La constante de Brun} (programa \texttt{primos.djl}), también verificada al ejecutarla:
+
+\begin{lstlisting}
+suma parcial de Brun B(2000) = 1.554881
+\end{lstlisting}
+
+\textbf{Los bordes de 64 bits} se prueban aparte en la prueba \textbf{6i} de la suite (\texttt{limites.djl}): el entero más pequeño \texttt{-9223372036854775808}, que no tiene positivo, y las constantes que se calculan al compilar. Confirma que la aritmética no se corrompe en el extremo del rango. La suite completa (\texttt{./compilar\_y\_probar.sh}) termina con \texttt{== Pruebas que fallaron: 0}.
+
+\subsection{Comandos rápidos para probar la FPU y el runtime}
+
+Si en la sustentación piden ver la FPU ``en chiquito'', no hace falta todo \texttt{estadistica.djl}. Estos cuatro comandos usan un programa de dos líneas y corren en segundos. Todos se ejecutaron tal cual se citan; la salida es la real.
+
+\textbf{(1) Un programa \texttt{float} de principio a fin.} Crea el fuente mínimo y córrelo con \texttt{-e} (compilar + ensamblar + cargar + ejecutar en el DJ-64):
+
+\begin{lstlisting}[language=bash]
+cd spl
+printf 'int main(){ float a = 1.5; float b = 2.5; print("suma = ", a + b, %s); return 0; }\n' "'\n'" > /tmp/f1.djl
+./spl.sh -e /tmp/f1.djl
+\end{lstlisting}
+
+La suma \texttt{1.5 + 2.5} la hace \texttt{fpu\_sumar} por software y \texttt{fpu\_imprimir} la muestra. Salida real:
+
+\begin{lstlisting}
+suma = 4.000000
+\end{lstlisting}
+
+\begin{nota}
+El \texttt{\%s} del \texttt{printf} recibe el \texttt{'\textbackslash n'} de DJL como cadena entre comillas, de modo que el salto de línea llegue literal al archivo sin que el shell lo interprete. Conviene hacer \texttt{cat /tmp/f1.djl} antes de compilar para confirmar que el \texttt{.djl} quedó bien escrito.
+\end{nota}
+
+\textbf{(2) Cambiar los decimales con \texttt{-p}.} El mismo programa, pidiendo 2 decimales en vez de los 6 por omisión:
+
+\begin{lstlisting}[language=bash]
+./spl.sh -p 2 -e /tmp/f1.djl      # -> suma = 4.00
+./spl.sh    -e /tmp/f1.djl        # -> suma = 4.000000  (por omision 6)
+./spl.sh -p 0 -e /tmp/f1.djl      # -> suma = 4
+\end{lstlisting}
+
+El flag \texttt{-p N} viaja hasta \texttt{fpu\_imprimir}, que recibe los decimales en \texttt{R1}; cambia solo cuántas cifras se muestran, no el cálculo.
+
+\textbf{(3) Ver el ensamblador generado.} Sin \texttt{-o}, el compilador escribe el \texttt{.asm} por la salida estándar, útil para mostrar que un \texttt{float} se traduce en un \texttt{Llamar} a la FPU y que el runtime se pega al final:
+
+\begin{lstlisting}[language=bash]
+./compilador /tmp/f1.djl
+\end{lstlisting}
+
+Fragmento real (la suma, la impresión y el \texttt{\#include} del runtime):
+
+\begin{lstlisting}
+            Llamar        fpu_sumar
+            CargarValor   R1, 6
+            Llamar        fpu_imprimir
+            ...
+; libreria de tiempo de ejecucion de DJL (incluye la FPU de la Tarea 17)
+#include "djl.asm"
+\end{lstlisting}
+
+\textbf{(4) Una división para ver otra rutina de la FPU.} Un programa con \texttt{a / b} emite \texttt{Llamar fpu\_div}:
+
+\begin{lstlisting}[language=bash]
+printf 'int main(){ float a = 7.0; float b = 2.0; float c = a / b; print("div = ", c, %s); return 0; }\n' "'\n'" > /tmp/f2.djl
+./spl.sh -e /tmp/f2.djl           # -> div = 3.500000
+./compilador /tmp/f2.djl | grep Llamar
+\end{lstlisting}
+
+El \texttt{grep} muestra la cadena de llamadas real del programa: \texttt{f\_main}, \texttt{fpu\_div}, \texttt{imprimir\_texto}, \texttt{fpu\_imprimir} y \texttt{djl\_imprimir\_caracter}. Es la prueba corta de que \texttt{7.0 / 2.0 = 3.500000} lo resuelve \texttt{fpu\_div} por software.
+
+% ====================== 6. CIERRE: EL PIPELINE COMPLETO ======================
+\section{Cierre: el pipeline completo converge en el DJ-64}
+
+Como última persona, cierras uniendo todo lo que expusieron los demás. Un programa DJL atraviesa el compilador en cuatro fases y luego el resto del SPL, y todo termina ejecutándose en la máquina:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|L{6.6cm}|l|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Fase} & \textbf{Qué hace} & \textbf{Archivo} \\ \hline
+Análisis léxico & agrupa caracteres en \emph{tokens} & \texttt{lexico.l} \\ \hline
+\rowcolor{filagris}Análisis sintáctico & arma el \emph{árbol} según la gramática & \texttt{compilador.y} \\ \hline
+Análisis semántico & valida tipos y ámbitos; inserta los nodos de \textbf{conversión} (ej. \texttt{int}$\rightarrow$\texttt{float}) & \texttt{semantico.c} \\ \hline
+\rowcolor{filagris}Generación de código & recorre el árbol y emite ensamblador; donde hay \texttt{float}, emite \texttt{Llamar fpu\_*} & \texttt{generador.c} \\ \hline
+Runtime & se incluye al final: E/S de \texttt{print}/\texttt{read} y la FPU & \texttt{djl.asm} + \texttt{fpu.asm} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small\ttfamily
+programa.djl $\to$ [léxico+sintáctico+semántico+generación] $\to$ .asm (+ \#include djl.asm) \\[2pt]
+$\to$ [ensamblador] $\to$ .obj $\to$ [cargador] $\to$ .hex $\to$ [DJ-64] $\to$ pantalla
+\end{center}
+
+El compilador (Taller 2) produce el \texttt{.asm}; de ahí en adelante reutiliza el ensamblador y el cargador del Taller 1. El \texttt{.asm} termina con \texttt{\#include "djl.asm"}, así que el programa y su runtime quedan en un solo módulo autocontenido que el DJ-64 ejecuta.
+
+\begin{clave}
+\textbf{La frase de cierre de toda la sustentación:} ``El mismo programa pasa por las cuatro fases del compilador, se junta con el runtime que trae la FPU, se ensambla y se carga, y corre en una máquina de solo 41 instrucciones enteras. Que \texttt{estadistica.djl} dé exactamente los mismos números que Python demuestra que todo el pipeline está bien, desde el primer token hasta el último bit de la mantisa IEEE 754. Con eso cerramos: de texto DJL a resultados correctos en el DJ-64.''
+\end{clave}
+
+\end{document}

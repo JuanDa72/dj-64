@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{hyperref}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+\definecolor{tcabe}{RGB}{165,28,48}
+
+% ---------- hyperref ----------
+\hypersetup{
+  colorlinks=true,
+  linkcolor=unalrojo,
+  urlcolor=azul,
+  citecolor=verde,
+  pdftitle={Reorganizacion de carpetas del repositorio DJ-64},
+  pdfauthor={Proyecto DJ-64}
+}
+
+% ---------- titulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Proyecto DJ-64}
+\rhead{\small\color{suave}Reorganizacion de carpetas}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- estilo de arboles de directorio ----------
+\lstdefinestyle{arbol}{
+  backgroundcolor=\color{cajafondo},
+  basicstyle=\ttfamily\small\color{tinta},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+  columns=fullflexible,
+  keepspaces=true,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\begin{document}
+\shorthandoff{"}
+
+% ======================= PORTADA =======================
+\begin{titlepage}
+\centering
+\vspace*{2.2cm}
+{\color{unalrojo}\rule{\linewidth}{1.2pt}}\\[0.6cm]
+{\Huge\bfseries\color{tinta} Reorganizacion de carpetas\\[0.3cm] del repositorio DJ-64}\\[0.5cm]
+{\large\color{suave} Orden por componente y por ejemplo en tres fases}\\[0.4cm]
+{\color{unalrojo}\rule{\linewidth}{1.2pt}}\\[1.6cm]
+
+\begin{minipage}{0.85\linewidth}
+\centering\color{tinta}
+Este documento describe como quedo organizado el repositorio del proyecto
+DJ-64 / SPL / DJL tras una reorganizacion hecha en tres fases: pruebas agrupadas
+por componente, ejemplos del nucleo agrupados por ejemplo y ejemplos de alto
+nivel (DJL) agrupados por ejemplo con su librer\'ia compartida. El contenido se
+verific\'o contra la estructura real del repositorio en la rama \texttt{main}.
+\end{minipage}
+
+\vfill
+{\large\color{tinta}\bfseries Proyecto DJ-64}\\[0.2cm]
+{\color{suave} Rama \texttt{main}}\\[0.2cm]
+{\color{suave}\today}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ======================= 1. INTRODUCCION =======================
+\section{Introducci\'on: por qu\'e se reorganiz\'o}
+
+El repositorio del proyecto DJ-64 re\'une un emulador de 64 bits escrito en
+Python (\texttt{core/}), un compilador y las etapas del lenguaje SPL/DJL escritas
+en FLEX/Bison/C (\texttt{spl/}), programas de ejemplo en ensamblador y en DJL, y
+las suites de prueba de cada etapa. Antes de la reorganizaci\'on ese material
+estaba repartido con criterios inconsistentes.
+
+\subsection{Problemas que ten\'ia la organizaci\'on anterior}
+
+Apoyado en el diagn\'ostico de \texttt{md/PROPUESTA\_REORGANIZACION.md} y
+\texttt{md/PLAN\_MIGRACION\_DETALLADO.md}, los problemas principales eran:
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Pruebas dispersas en dos convenciones.} El emulador usaba archivos
+  sueltos \texttt{core/pruebas\_*.py} (componentes, FPU, red, tareas 9/17/29),
+  mientras el SPL usaba \texttt{spl/verificar.py} m\'as \texttt{spl/pruebas/<componente>/}.
+  No hab\'ia una sola carpeta de pruebas ni un criterio \'unico.
+  \item \textbf{Fuentes mezcladas con salidas generadas.} Las salidas regenerables
+  (\texttt{.pp.asm}, \texttt{.obj}, \texttt{.hex}, \texttt{.lst}\ldots) viv\'ian
+  en \texttt{spl/salidas/} y \texttt{core/programas/compilados/}, separadas de su
+  fuente y con los artefactos de todos los programas amontonados en la misma carpeta.
+  \item \textbf{Ra\'iz de \texttt{spl/} saturada.} Fuentes FLEX/Bison/C, scripts,
+  puentes de Python y binarios generados conviv\'ian en un mismo nivel.
+\end{enumerate}
+
+\subsection{Objetivo}
+
+\begin{clave}
+\textbf{Dos ideas rectoras:} ordenar las \emph{pruebas por componente}
+(una carpeta por etapa del pipeline) y ordenar los \emph{ejemplos por ejemplo}
+(una carpeta por ejemplo que agrupa la fuente y todos sus artefactos con el mismo
+nombre). As\'i cada cosa tiene un \'unico lugar predecible.
+\end{clave}
+
+\begin{nota}
+El ``antes'' y el ``porqu\'e'' se resumen de los documentos \texttt{.md} citados.
+El ``ahora'' de este PDF se verific\'o contra el \'arbol real del repositorio con
+\texttt{find} y \texttt{ls}; donde los \texttt{.md} describ\'ian un plan propuesto
+que luego se concret\'o distinto, prevalece la estructura real (ver secci\'on~8).
+\end{nota}
+
+% ======================= 2. VISTA GENERAL =======================
+\section{Vista general de la nueva estructura}
+
+La ra\'iz del repositorio qued\'o as\'i:
+
+\begin{lstlisting}[style=arbol]
+lenguajes_repo/
+|-- core/            Nucleo del emulador DJ-64 (Python) + GUI Tkinter
+|-- spl/             Compilador y etapas SPL/DJL (FLEX/Bison/C) + scripts
+|-- ejemplos/        Programas de ejemplo, una carpeta por ejemplo
+|   |-- core/        Ejemplos escritos directamente en ensamblador (.asm)
+|   `-- spl/         Ejemplos de DJL de alto nivel (y su libreria _lib/)
+|-- pruebas/         Pruebas agrupadas por componente/etapa
+|-- herramientas/    Ayudantes (compilar_ejemplos.py, correr_tarea17.py)
+|-- docs/            Documentacion del proyecto (.tex/.pdf/.txt)
+|-- md/              Notas y planes en Markdown (propuesta, plan de migracion)
+|-- capturas/        Imagenes de la GUI
+`-- preparacion_sustentacion_2/   Material de sustentacion
+\end{lstlisting}
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{3.2cm} L{11.5cm}}
+\rowcolor{tcabe}\color{white}\textbf{Carpeta} & \color{white}\textbf{Qu\'e contiene} \\
+\texttt{core/} & N\'ucleo del emulador (\texttt{dj64/}: cpu, memoria, isa, ensamblador, cargador, perifericos, red) y la GUI (\texttt{gui/}), m\'as \texttt{emulador.py} y \texttt{run\_gui.py}. \\
+\texttt{spl/} & Fuentes FLEX/Bison/C del preprocesador, l\'exico, ensamblador, enlazador y compilador DJL; los scripts \texttt{spl.sh} y \texttt{compilar\_y\_probar.sh}; los puentes \texttt{correr\_dj64.py} y \texttt{correr\_red.py}; \texttt{programas/} (incluido \texttt{actores.asm}) y \texttt{salidas/}. \\
+\texttt{ejemplos/} & Programas de ejemplo. Se divide en \texttt{ejemplos/core/} (ejemplos en ensamblador) y \texttt{ejemplos/spl/} (ejemplos DJL de alto nivel). Una carpeta por ejemplo. \\
+\texttt{pruebas/} & Casos y suites de prueba, con una subcarpeta por componente del pipeline. \\
+\texttt{herramientas/} & Ayudantes de compilaci\'on y ejecuci\'on de tareas. \\
+\texttt{docs/} & Documentaci\'on del proyecto (este PDF vive en \texttt{docs/proyecto/}). \\
+\texttt{md/} & Notas de dise\~no y planes (\texttt{PROPUESTA\_REORGANIZACION.md}, \texttt{PLAN\_MIGRACION\_DETALLADO.md}, etc.). \\
+\end{longtable}
+\end{center}
+
+% ======================= 3. PRUEBAS POR COMPONENTE =======================
+\section{Pruebas por componente}
+
+La carpeta \texttt{pruebas/} tiene \textbf{una subcarpeta por componente o etapa}
+del pipeline. Las suites de Python viven aqu\'i junto a sus datos de entrada.
+
+\begin{lstlisting}[style=arbol]
+pruebas/
+|-- actores/        ejemplos .djl de actores + verificar_actores.py
+|-- compilador/     errores_semanticos.djl, errores_sintacticos.djl, referencia.py
+|-- emulador/       pruebas_componentes.py (CPU, memoria, ISA, cargador)
+|-- enlazador/      brun_mod.asm, raiz_mod.asm, obj/
+|-- ensamblador/    pruebas_tarea9/17/29.py, verificar.py, asm/
+|-- fpu/            pruebas_fpu.py
+|-- gramatica/      djl.ebnf, verificar_ebnf.py
+|-- lexico/         errores.djl
+|-- preprocesador/  ciclo_a.djl, ciclo_b.djl, errores.djl, guarda.djl, usa_matematicas.djl
+`-- red/            pruebas_red.py
+\end{lstlisting}
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{2.8cm} L{5.1cm} L{6.0cm}}
+\rowcolor{tcabe}\color{white}\textbf{Componente} & \color{white}\textbf{Qu\'e prueba} & \color{white}\textbf{Archivos / suites} \\
+\endhead
+\texttt{emulador} & CPU, memoria, ISA y cargador del n\'ucleo & \texttt{pruebas\_componentes.py} \\
+\texttt{fpu} & Unidad de punto flotante & \texttt{pruebas\_fpu.py} \\
+\texttt{red} & Comunicaci\'on entre dos m\'aquinas DJ-64 & \texttt{pruebas\_red.py} \\
+\texttt{ensamblador} & Ensamblado y equivalencia Python vs FLEX & \texttt{pruebas\_tarea9.py}, \texttt{pruebas\_tarea17.py}, \texttt{pruebas\_tarea29.py}, \texttt{verificar.py}, \texttt{asm/} \\
+\texttt{preprocesador} & \texttt{\#include}/\texttt{\#define}, guardas y ciclos & \texttt{ciclo\_a.djl}, \texttt{ciclo\_b.djl}, \texttt{errores.djl}, \texttt{guarda.djl}, \texttt{usa\_matematicas.djl} \\
+\texttt{enlazador} & Enlace por m\'odulos y \texttt{.obj} inv\'alidos & \texttt{brun\_mod.asm}, \texttt{raiz\_mod.asm}, \texttt{obj/} \\
+\texttt{lexico} & An\'alisis l\'exico del DJL & \texttt{errores.djl} \\
+\texttt{compilador} & Errores sem\'anticos y sint\'acticos del DJL & \texttt{errores\_semanticos.djl}, \texttt{errores\_sintacticos.djl}, \texttt{referencia.py} \\
+\texttt{gramatica} & Validaci\'on de la EBNF del lenguaje & \texttt{djl.ebnf}, \texttt{verificar\_ebnf.py} \\
+\texttt{actores} & Ejemplos y verificaci\'on del modelo de actores/red & \texttt{saludo.djl}, \texttt{banco.djl}, \texttt{calculadora.djl}, \texttt{celda.djl}, \texttt{semaforo.djl}, \texttt{celda\_movil.djl}, \texttt{anillo.djl}, \texttt{cercania.djl}, \texttt{estres.djl}, \texttt{errores\_actores.djl}, \texttt{falla\_*.djl}, \texttt{verificar\_actores.py} \\
+\end{longtable}
+\end{center}
+
+\begin{nota}
+El runner integral \texttt{spl/compilar\_y\_probar.sh} orquesta la compilaci\'on de
+las etapas y la ejecuci\'on de las suites (incluida \texttt{pruebas/red/pruebas\_red.py}).
+Las suites de Python viven dentro de \texttt{pruebas/} agrupadas por el componente
+que ejercitan.
+\end{nota}
+
+% ======================= 4. EJEMPLOS POR CARPETA =======================
+\section{Ejemplos por carpeta (punto clave 1)}
+
+\begin{clave}
+\textbf{Los ejemplos normales de DJL (alto nivel) est\'an en
+\texttt{ejemplos/spl/}, y ah\'i cada carpeta es un ejemplo distinto} que agrupa el
+archivo en todas sus extensiones. La convenci\'on es:
+\textbf{una carpeta = un ejemplo con toda su cadena del pipeline}.
+\end{clave}
+
+\subsection{\texttt{ejemplos/spl/}: DJL de alto nivel}
+
+Cada subcarpeta de \texttt{ejemplos/spl/} es un ejemplo con su fuente \texttt{.djl}
+y todos los artefactos que produce el pipeline, con el mismo prefijo de nombre.
+Las carpetas existentes son:
+\texttt{hola\_mundo}, \texttt{mcd}, \texttt{insercion}, \texttt{primos},
+\texttt{euclides}, \texttt{estadistica}, \texttt{matrices}, \texttt{recursion},
+\texttt{estructuras\_demo}, \texttt{heron}, \texttt{estudiantes}, \texttt{limites},
+\texttt{local\_enorme}, \texttt{sin\_pila}, m\'as \texttt{\_lib/} (librer\'ias).
+
+Ejemplo concreto, \texttt{ejemplos/spl/mcd/}, con sus 7 archivos:
+
+\begin{lstlisting}[style=arbol]
+ejemplos/spl/mcd/
+|-- mcd.djl       <- fuente DJL (alto nivel), lo que escribe el programador
+|-- mcd.pp.djl    <- DJL preprocesado (#include / #define ya resueltos)
+|-- mcd.asm       <- ensamblador generado por el compilador DJL
+|-- mcd.pp.asm    <- ensamblador preprocesado y unido (listo para ensamblar)
+|-- mcd.obj       <- modulo objeto autocontenido (salida del ensamblador)
+|-- mcd.hex       <- imagen en memoria (salida del enlazador/cargador)
+`-- mcd.lst       <- listado del compilador
+\end{lstlisting}
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{2.6cm} L{11.8cm}}
+\rowcolor{tcabe}\color{white}\textbf{Extensi\'on} & \color{white}\textbf{Qu\'e es} \\
+\texttt{.djl} & Fuente DJL de alto nivel escrito por el programador. \\
+\texttt{.pp.djl} & El \texttt{.djl} despu\'es del preprocesador (\texttt{\#include}/\texttt{\#define} resueltos). \\
+\texttt{.asm} & Ensamblador generado por el compilador DJL a partir del \texttt{.djl}. \\
+\texttt{.pp.asm} & El ensamblador preprocesado y unido, listo para ensamblar. \\
+\texttt{.obj} & M\'odulo objeto autocontenido producido por el ensamblador. \\
+\texttt{.hex} & Imagen en memoria lista para cargar en el DJ-64. \\
+\texttt{.lst} & Listado del compilador (correspondencia fuente/c\'odigo). \\
+\end{longtable}
+\end{center}
+
+\subsection{\texttt{ejemplos/core/}: ejemplos en ensamblador}
+
+\texttt{ejemplos/core/} re\'une los ejemplos escritos directamente en ensamblador
+(\texttt{.asm}) del n\'ucleo, tambi\'en con una carpeta por ejemplo:
+\texttt{brun}, \texttt{busqueda}, \texttt{caminos\_grafo}, \texttt{euclides},
+\texttt{factorial}, \texttt{fibonacci}, \texttt{mergesort}, \texttt{perifericos},
+\texttt{produccion\_matricial}, \texttt{raiz}, \texttt{suma}. Cada carpeta tiene el
+\texttt{.asm} y, si existen, sus \texttt{.obj}/\texttt{.hex}:
+
+\begin{lstlisting}[style=arbol]
+ejemplos/core/factorial/
+|-- factorial.asm   <- fuente en ensamblador
+|-- factorial.obj   <- modulo objeto
+`-- factorial.hex   <- imagen en memoria
+\end{lstlisting}
+
+\subsection{\texttt{ejemplos/spl/\_lib/}: librer\'ias compartidas}
+
+La carpeta \texttt{ejemplos/spl/\_lib/} re\'une las librer\'ias que varios ejemplos
+incluyen. Contiene tanto librer\'ias de alto nivel (DJL) como de bajo nivel (\texttt{.asm}):
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{3.0cm} L{3.0cm} L{7.6cm}}
+\rowcolor{tcabe}\color{white}\textbf{Archivo} & \color{white}\textbf{Nivel} & \color{white}\textbf{Qu\'e aporta} \\
+\texttt{estructuras.djl} & Alto nivel (DJL) & Definiciones de estructuras reutilizables. \\
+\texttt{matematicas.djl} & Alto nivel (DJL) & Funciones matem\'aticas (la incluye, por ejemplo, \texttt{heron}). \\
+\texttt{djl.asm} & Bajo nivel (ASM) & Soporte base que incluye el \texttt{.asm} generado por el compilador DJL. \\
+\texttt{fpu.asm} & Bajo nivel (ASM) & Rutinas de punto flotante. \\
+\texttt{vectores.asm} & Bajo nivel (ASM) & Operaciones sobre vectores. \\
+\texttt{matrices.asm} & Bajo nivel (ASM) & Operaciones sobre matrices. \\
+\end{longtable}
+\end{center}
+
+\begin{nota}
+\texttt{actores.asm} \textbf{no} est\'a en \texttt{\_lib/}: vive en
+\texttt{spl/programas/actores.asm} (verificado en el repositorio real). Es la
+librer\'ia base en ensamblador del modelo de actores que usa el lado SPL.
+\end{nota}
+
+% ======================= 5. ACTORES =======================
+\section{Los ejemplos de actores (punto clave 2)}
+
+\begin{clave}
+\textbf{Los ejemplos de actores no est\'an en \texttt{ejemplos/spl/}: est\'an en
+\texttt{pruebas/actores/}.} Ah\'i viven los \texttt{.djl} de actores. Est\'an en
+\texttt{pruebas/} porque forman parte de las pruebas del componente de actores/red
+y se ejecutan con el panel de la GUI o con \texttt{spl.sh -e}/\texttt{-r}.
+\end{clave}
+
+Los \texttt{.djl} de actores presentes en \texttt{pruebas/actores/} son:
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{4.2cm} L{10.0cm}}
+\rowcolor{tcabe}\color{white}\textbf{Archivo} & \color{white}\textbf{Papel} \\
+\texttt{saludo.djl} & Ejemplo m\'inimo de env\'io de mensaje entre actores. \\
+\texttt{banco.djl} & Actor con estado (cuenta) que atiende operaciones. \\
+\texttt{calculadora.djl} & Actor que responde a mensajes de c\'alculo. \\
+\texttt{celda.djl} & Celda de memoria como actor. \\
+\texttt{celda\_movil.djl} & Celda que migra entre m\'aquinas (movilidad). \\
+\texttt{semaforo.djl} & Sincronizaci\'on tipo sem\'aforo entre actores. \\
+\texttt{anillo.djl} & Actores en anillo pasando un testigo. \\
+\texttt{cercania.djl} & Escenario con variantes de cercan\'ia/red. \\
+\texttt{estres.djl} & Prueba de carga del sistema de actores. \\
+\texttt{errores\_actores.djl} & Casos de error del modelo de actores. \\
+\texttt{falla\_buzon.djl}, \texttt{falla\_maquina.djl}, & Escenarios de falla (buz\'on, m\'aquina, \\
+\texttt{falla\_pila.djl}, \texttt{falla\_referencia.djl} & pila y referencia). \\
+\end{longtable}
+\end{center}
+
+Estos ejemplos se ejecutan desde el panel de actores de la GUI o por l\'inea de
+comandos con \texttt{spl.sh}: la opci\'on \texttt{-e} corre el programa en el
+emulador del DJ-64 y la opci\'on \texttt{-r} lo corre en \emph{dos m\'aquinas}
+DJ-64 unidas por la red (necesario para los escenarios de env\'io y migraci\'on
+entre m\'aquinas). La verificaci\'on autom\'atica la hace
+\texttt{pruebas/actores/verificar\_actores.py}.
+
+\begin{idea}
+\textbf{Contraste expl\'icito:}\\[2pt]
+DJL normal \quad$\rightarrow$\quad \texttt{ejemplos/spl/<ejemplo>/} (una carpeta por ejemplo con todas sus extensiones).\\[2pt]
+Actores \quad$\rightarrow$\quad \texttt{pruebas/actores/<ejemplo>.djl} (dentro de las pruebas del componente de actores/red).
+\end{idea}
+
+% ======================= 6. COMO SE HIZO =======================
+\section{C\'omo se hizo: las tres fases}
+
+La reorganizaci\'on se realiz\'o en tres fases, de menor a mayor alcance, siguiendo
+\texttt{md/PLAN\_MIGRACION\_DETALLADO.md}. Se preserv\'o el historial de cada archivo
+y, al terminar cada fase, las suites de prueba quedaron en verde.
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Fase 1 — Pruebas por componente.} Se unificaron las dos convenciones
+  anteriores en una sola carpeta \texttt{pruebas/} con una subcarpeta por componente
+  (emulador, fpu, red, ensamblador, preprocesador, enlazador, lexico, compilador,
+  gramatica, actores). Las suites \texttt{pruebas\_*.py} del core y los casos del SPL
+  pasaron a la subcarpeta del componente que ejercitan.
+  \item \textbf{Fase 2 — Ejemplos del core por ejemplo.} Los programas en ensamblador
+  del n\'ucleo se agruparon en \texttt{ejemplos/core/<ejemplo>/}, cada carpeta con su
+  \texttt{.asm} y sus artefactos (\texttt{.obj}/\texttt{.hex}) cuando existen.
+  \item \textbf{Fase 3 — Ejemplos SPL por ejemplo m\'as \texttt{\_lib/}.} Los ejemplos
+  DJL de alto nivel se agruparon en \texttt{ejemplos/spl/<ejemplo>/}, cada carpeta con
+  su fuente \texttt{.djl} y toda su cadena (\texttt{.pp.djl}, \texttt{.asm},
+  \texttt{.pp.asm}, \texttt{.obj}, \texttt{.hex}, \texttt{.lst}). Las librer\'ias
+  compartidas se reunieron en \texttt{ejemplos/spl/\_lib/}.
+\end{enumerate}
+
+\begin{nota}
+En cada fase se movieron los archivos preservando su historial y se volvieron a
+ejecutar las suites para confirmar que todo segu\'ia pasando antes de continuar.
+\end{nota}
+
+% ======================= 7. APENDICE =======================
+\section{Ap\'endice: d\'onde est\'a cada cosa ahora}
+
+\begin{center}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{4.4cm} L{9.8cm}}
+\rowcolor{tcabe}\color{white}\textbf{Qu\'e} & \color{white}\textbf{D\'onde est\'a ahora} \\
+\endhead
+Fuentes DJL (alto nivel) & \texttt{ejemplos/spl/<ejemplo>/<ejemplo>.djl} \\
+Fuentes ASM de ejemplos del core & \texttt{ejemplos/core/<ejemplo>/<ejemplo>.asm} \\
+Salidas generadas de ejemplos & Junto a su fuente, en la misma carpeta del ejemplo (\texttt{.pp.djl}, \texttt{.asm}, \texttt{.pp.asm}, \texttt{.obj}, \texttt{.hex}, \texttt{.lst}) \\
+Pruebas por componente & \texttt{pruebas/<componente>/} (emulador, fpu, red, ensamblador, preprocesador, enlazador, lexico, compilador, gramatica, actores) \\
+Librer\'ias compartidas (DJL y ASM) & \texttt{ejemplos/spl/\_lib/} (\texttt{estructuras.djl}, \texttt{matematicas.djl}, \texttt{djl.asm}, \texttt{fpu.asm}, \texttt{vectores.asm}, \texttt{matrices.asm}) \\
+Ejemplos de actores & \texttt{pruebas/actores/<ejemplo>.djl} \\
+Librer\'ia base de actores (ASM) & \texttt{spl/programas/actores.asm} \\
+Scripts & \texttt{spl/spl.sh}, \texttt{spl/compilar\_y\_probar.sh} \\
+Binarios y fuentes del compilador SPL & \texttt{spl/} (\texttt{*.l}, \texttt{compilador.y}, \texttt{semantico.c}, \texttt{generador.c}, \texttt{djl.h}) \\
+Ayudantes & \texttt{herramientas/} (\texttt{compilar\_ejemplos.py}, \texttt{correr\_tarea17.py}) \\
+\end{longtable}
+\end{center}
+
+\section{Discrepancias entre los \texttt{.md} y la estructura real}
+
+Los documentos \texttt{md/PROPUESTA\_REORGANIZACION.md} y
+\texttt{md/PLAN\_MIGRACION\_DETALLADO.md} describen un \emph{plan propuesto}; la
+estructura real concret\'o algunas decisiones de otra forma. Prevalece lo verificado
+con \texttt{find}/\texttt{ls}:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Ejemplos de actores.} El plan contemplaba llevarlos a
+  \texttt{ejemplos/spl/actores/}. En el repositorio real los \texttt{.djl} de actores
+  quedaron en \texttt{pruebas/actores/} (como parte de las pruebas del componente),
+  no en \texttt{ejemplos/spl/}.
+  \item \textbf{Ejemplos SPL presentes.} \texttt{ejemplos/spl/} contiene adem\'as
+  \texttt{insercion} y \texttt{estructuras\_demo}, que no figuraban en las tablas del
+  plan; en cambio \texttt{hola\_mundo}, \texttt{mcd}, \texttt{euclides},
+  \texttt{estadistica}, \texttt{matrices}, \texttt{recursion}, \texttt{heron},
+  \texttt{estudiantes}, \texttt{primos}, \texttt{limites}, \texttt{local\_enorme} y
+  \texttt{sin\_pila} s\'i coinciden.
+  \item \textbf{Scripts y \texttt{spl/}.} Tal como recomendaba el plan, los fuentes
+  FLEX/Bison/C y los scripts \texttt{spl.sh} y \texttt{compilar\_y\_probar.sh} se
+  quedaron en \texttt{spl/}; no se movieron a \texttt{pruebas/} ni a \texttt{scripts/}.
+  \item \textbf{\texttt{actores.asm}.} Confirmado que vive en
+  \texttt{spl/programas/actores.asm} (no en \texttt{ejemplos/spl/\_lib/}).
+  \item \textbf{\texttt{herramientas/}.} Es una carpeta en la ra\'iz del repositorio
+  (\texttt{herramientas/compilar\_ejemplos.py}, \texttt{correr\_tarea17.py}), no bajo
+  \texttt{core/} como alguna variante del plan sugiere.
+\end{itemize}
+
+\end{document}

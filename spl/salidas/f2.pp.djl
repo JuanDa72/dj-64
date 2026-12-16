@@ -1,0 +1,1 @@
+int main(){ float a = 7.0; float b = 2.0; float c = a / b; print("div = ", c, '\n'); return 0; }

@@ -1,0 +1,653 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/semaforo.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+   11    1  actor                  PALABRA_RESERVADA     120
+   11    7  Semaforo               IDENTIFICADOR         200  S1
+   11   16  {                      DELIMITADOR          1105
+   12    5  bool                   PALABRA_RESERVADA     103
+   12   10  ocupado                IDENTIFICADOR         200  S2
+   12   17  ;                      DELIMITADOR          1107
+   13    5  actor                  PALABRA_RESERVADA     120
+   13   11  Cliente                IDENTIFICADOR         200  S3
+   13   19  cola                   IDENTIFICADOR         200  S4
+   13   23  [                      DELIMITADOR          1103
+   13   24  8                      CONSTANTE_ENTERA      300  C1
+   13   25  ]                      DELIMITADOR          1104
+   13   26  ;                      DELIMITADOR          1107
+   14    5  int                    PALABRA_RESERVADA     101
+   14    9  primero                IDENTIFICADOR         200  S5
+   14   16  ,                      DELIMITADOR          1108
+   14   18  esperando              IDENTIFICADOR         200  S6
+   14   27  ;                      DELIMITADOR          1107
+   16    5  recibir                PALABRA_RESERVADA     121
+   16   13  adquirir               IDENTIFICADOR         200  S7
+   16   21  (                      DELIMITADOR          1101
+   16   22  actor                  PALABRA_RESERVADA     120
+   16   28  Cliente                IDENTIFICADOR         200  S3
+   16   36  quien                  IDENTIFICADOR         200  S8
+   16   41  )                      DELIMITADOR          1102
+   16   43  {                      DELIMITADOR          1105
+   17    9  if                     PALABRA_RESERVADA     108
+   17   12  (                      DELIMITADOR          1101
+   17   13  !                      OP_LOGICO             903
+   17   14  ocupado                IDENTIFICADOR         200  S2
+   17   21  )                      DELIMITADOR          1102
+   17   23  {                      DELIMITADOR          1105
+   18   13  ocupado                IDENTIFICADOR         200  S2
+   18   21  =                      ASIGNACION           1001
+   18   23  true                   PALABRA_RESERVADA     118
+   18   27  ;                      DELIMITADOR          1107
+   19   13  enviar                 PALABRA_RESERVADA     124
+   19   19  (                      DELIMITADOR          1101
+   19   20  quien                  IDENTIFICADOR         200  S8
+   19   25  ,                      DELIMITADOR          1108
+   19   27  permiso                IDENTIFICADOR         200  S9
+   19   34  )                      DELIMITADOR          1102
+   19   35  ;                      DELIMITADOR          1107
+   20    9  }                      DELIMITADOR          1106
+   20   11  else                   PALABRA_RESERVADA     109
+   20   16  {                      DELIMITADOR          1105
+   21   13  cola                   IDENTIFICADOR         200  S4
+   21   17  [                      DELIMITADOR          1103
+   21   18  (                      DELIMITADOR          1101
+   21   19  primero                IDENTIFICADOR         200  S5
+   21   27  +                      OP_ARITMETICO         701
+   21   29  esperando              IDENTIFICADOR         200  S6
+   21   38  )                      DELIMITADOR          1102
+   21   40  %                      OP_ARITMETICO         705
+   21   42  8                      CONSTANTE_ENTERA      300  C1
+   21   43  ]                      DELIMITADOR          1104
+   21   45  =                      ASIGNACION           1001
+   21   47  quien                  IDENTIFICADOR         200  S8
+   21   52  ;                      DELIMITADOR          1107
+   22   13  esperando              IDENTIFICADOR         200  S6
+   22   23  =                      ASIGNACION           1001
+   22   25  esperando              IDENTIFICADOR         200  S6
+   22   35  +                      OP_ARITMETICO         701
+   22   37  1                      CONSTANTE_ENTERA      300  C2
+   22   38  ;                      DELIMITADOR          1107
+   23    9  }                      DELIMITADOR          1106
+   24    5  }                      DELIMITADOR          1106
+   26    5  recibir                PALABRA_RESERVADA     121
+   26   13  liberar                IDENTIFICADOR         200  S10
+   26   20  (                      DELIMITADOR          1101
+   26   21  )                      DELIMITADOR          1102
+   26   23  {                      DELIMITADOR          1105
+   27    9  if                     PALABRA_RESERVADA     108
+   27   12  (                      DELIMITADOR          1101
+   27   13  esperando              IDENTIFICADOR         200  S6
+   27   23  ==                     OP_RELACIONAL         801
+   27   26  0                      CONSTANTE_ENTERA      300  C3
+   27   27  )                      DELIMITADOR          1102
+   27   29  {                      DELIMITADOR          1105
+   27   31  ocupado                IDENTIFICADOR         200  S2
+   27   39  =                      ASIGNACION           1001
+   27   41  false                  PALABRA_RESERVADA     119
+   27   46  ;                      DELIMITADOR          1107
+   27   48  return                 PALABRA_RESERVADA     115
+   27   54  ;                      DELIMITADOR          1107
+   27   56  }                      DELIMITADOR          1106
+   28    9  enviar                 PALABRA_RESERVADA     124
+   28   15  (                      DELIMITADOR          1101
+   28   16  cola                   IDENTIFICADOR         200  S4
+   28   20  [                      DELIMITADOR          1103
+   28   21  primero                IDENTIFICADOR         200  S5
+   28   28  ]                      DELIMITADOR          1104
+   28   29  ,                      DELIMITADOR          1108
+   28   31  permiso                IDENTIFICADOR         200  S9
+   28   38  )                      DELIMITADOR          1102
+   28   39  ;                      DELIMITADOR          1107
+   29    9  primero                IDENTIFICADOR         200  S5
+   29   17  =                      ASIGNACION           1001
+   29   19  (                      DELIMITADOR          1101
+   29   20  primero                IDENTIFICADOR         200  S5
+   29   28  +                      OP_ARITMETICO         701
+   29   30  1                      CONSTANTE_ENTERA      300  C2
+   29   31  )                      DELIMITADOR          1102
+   29   33  %                      OP_ARITMETICO         705
+   29   35  8                      CONSTANTE_ENTERA      300  C1
+   29   36  ;                      DELIMITADOR          1107
+   30    9  esperando              IDENTIFICADOR         200  S6
+   30   19  =                      ASIGNACION           1001
+   30   21  esperando              IDENTIFICADOR         200  S6
+   30   31  -                      OP_ARITMETICO         702
+   30   33  1                      CONSTANTE_ENTERA      300  C2
+   30   34  ;                      DELIMITADOR          1107
+   31    5  }                      DELIMITADOR          1106
+   32    1  }                      DELIMITADOR          1106
+   34    1  actor                  PALABRA_RESERVADA     120
+   34    7  Recurso                IDENTIFICADOR         200  S11
+   34   14  (                      DELIMITADOR          1101
+   34   15  int                    PALABRA_RESERVADA     101
+   34   19  esperados              IDENTIFICADOR         200  S12
+   34   28  )                      DELIMITADOR          1102
+   34   30  {                      DELIMITADOR          1105
+   35    5  int                    PALABRA_RESERVADA     101
+   35    9  adentro                IDENTIFICADOR         200  S13
+   35   16  ,                      DELIMITADOR          1108
+   35   18  maximo                 IDENTIFICADOR         200  S14
+   35   24  ,                      DELIMITADOR          1108
+   35   26  usos                   IDENTIFICADOR         200  S15
+   35   30  ,                      DELIMITADOR          1108
+   35   32  total                  IDENTIFICADOR         200  S16
+   35   38  =                      ASIGNACION           1001
+   35   40  esperados              IDENTIFICADOR         200  S12
+   35   49  ;                      DELIMITADOR          1107
+   37    5  recibir                PALABRA_RESERVADA     121
+   37   13  entrar                 IDENTIFICADOR         200  S17
+   37   19  (                      DELIMITADOR          1101
+   37   20  actor                  PALABRA_RESERVADA     120
+   37   26  Cliente                IDENTIFICADOR         200  S3
+   37   34  quien                  IDENTIFICADOR         200  S8
+   37   39  ,                      DELIMITADOR          1108
+   37   41  int                    PALABRA_RESERVADA     101
+   37   45  maquina                IDENTIFICADOR         200  S18
+   37   52  )                      DELIMITADOR          1102
+   37   54  {                      DELIMITADOR          1105
+   38    9  adentro                IDENTIFICADOR         200  S13
+   38   17  =                      ASIGNACION           1001
+   38   19  adentro                IDENTIFICADOR         200  S13
+   38   27  +                      OP_ARITMETICO         701
+   38   29  1                      CONSTANTE_ENTERA      300  C2
+   38   30  ;                      DELIMITADOR          1107
+   39    9  if                     PALABRA_RESERVADA     108
+   39   12  (                      DELIMITADOR          1101
+   39   13  adentro                IDENTIFICADOR         200  S13
+   39   21  >                      OP_RELACIONAL         805
+   39   23  maximo                 IDENTIFICADOR         200  S14
+   39   29  )                      DELIMITADOR          1102
+   39   31  {                      DELIMITADOR          1105
+   39   33  maximo                 IDENTIFICADOR         200  S14
+   39   40  =                      ASIGNACION           1001
+   39   42  adentro                IDENTIFICADOR         200  S13
+   39   49  ;                      DELIMITADOR          1107
+   39   51  }                      DELIMITADOR          1106
+   40    9  print                  PALABRA_RESERVADA     117
+   40   14  (                      DELIMITADOR          1101
+   40   15  "entra el cliente de l CONSTANTE_CADENA      600  C4
+   40   48  ,                      DELIMITADOR          1108
+   40   50  maquina                IDENTIFICADOR         200  S18
+   40   57  ,                      DELIMITADOR          1108
+   40   59  " (adentro: "          CONSTANTE_CADENA      600  C5
+   40   72  ,                      DELIMITADOR          1108
+   40   74  adentro                IDENTIFICADOR         200  S13
+   40   81  ,                      DELIMITADOR          1108
+   40   83  ")\n"                  CONSTANTE_CADENA      600  C6
+   40   88  )                      DELIMITADOR          1102
+   40   89  ;                      DELIMITADOR          1107
+   41    9  enviar                 PALABRA_RESERVADA     124
+   41   15  (                      DELIMITADOR          1101
+   41   16  quien                  IDENTIFICADOR         200  S8
+   41   21  ,                      DELIMITADOR          1108
+   41   23  trabajar               IDENTIFICADOR         200  S19
+   41   31  ,                      DELIMITADOR          1108
+   41   33  25                     CONSTANTE_ENTERA      300  C7
+   41   35  )                      DELIMITADOR          1102
+   41   36  ;                      DELIMITADOR          1107
+   42    5  }                      DELIMITADOR          1106
+   44    5  recibir                PALABRA_RESERVADA     121
+   44   13  salir                  IDENTIFICADOR         200  S20
+   44   18  (                      DELIMITADOR          1101
+   44   19  actor                  PALABRA_RESERVADA     120
+   44   25  Cliente                IDENTIFICADOR         200  S3
+   44   33  quien                  IDENTIFICADOR         200  S8
+   44   38  ,                      DELIMITADOR          1108
+   44   40  int                    PALABRA_RESERVADA     101
+   44   44  maquina                IDENTIFICADOR         200  S18
+   44   51  )                      DELIMITADOR          1102
+   44   53  {                      DELIMITADOR          1105
+   45    9  adentro                IDENTIFICADOR         200  S13
+   45   17  =                      ASIGNACION           1001
+   45   19  adentro                IDENTIFICADOR         200  S13
+   45   27  -                      OP_ARITMETICO         702
+   45   29  1                      CONSTANTE_ENTERA      300  C2
+   45   30  ;                      DELIMITADOR          1107
+   46    9  print                  PALABRA_RESERVADA     117
+   46   14  (                      DELIMITADOR          1101
+   46   15  "sale  el cliente de l CONSTANTE_CADENA      600  C8
+   46   48  ,                      DELIMITADOR          1108
+   46   50  maquina                IDENTIFICADOR         200  S18
+   46   57  ,                      DELIMITADOR          1108
+   46   59  '\n'                   CONSTANTE_CARACTER    500  C9
+   46   63  )                      DELIMITADOR          1102
+   46   64  ;                      DELIMITADOR          1107
+   47    9  usos                   IDENTIFICADOR         200  S15
+   47   14  =                      ASIGNACION           1001
+   47   16  usos                   IDENTIFICADOR         200  S15
+   47   21  +                      OP_ARITMETICO         701
+   47   23  1                      CONSTANTE_ENTERA      300  C2
+   47   24  ;                      DELIMITADOR          1107
+   48    9  enviar                 PALABRA_RESERVADA     124
+   48   15  (                      DELIMITADOR          1101
+   48   16  quien                  IDENTIFICADOR         200  S8
+   48   21  ,                      DELIMITADOR          1108
+   48   23  afuera                 IDENTIFICADOR         200  S21
+   48   29  )                      DELIMITADOR          1102
+   48   30  ;                      DELIMITADOR          1107
+   49    9  if                     PALABRA_RESERVADA     108
+   49   12  (                      DELIMITADOR          1101
+   49   13  usos                   IDENTIFICADOR         200  S15
+   49   18  ==                     OP_RELACIONAL         801
+   49   21  total                  IDENTIFICADOR         200  S16
+   49   26  )                      DELIMITADOR          1102
+   49   28  {                      DELIMITADOR          1105
+   50   13  print                  PALABRA_RESERVADA     117
+   50   18  (                      DELIMITADOR          1101
+   50   19  "usos: "               CONSTANTE_CADENA      600  C10
+   50   27  ,                      DELIMITADOR          1108
+   50   29  usos                   IDENTIFICADOR         200  S15
+   50   33  ,                      DELIMITADOR          1108
+   50   35  ", maximo adentro a la CONSTANTE_CADENA      600  C11
+   50   64  ,                      DELIMITADOR          1108
+   50   66  maximo                 IDENTIFICADOR         200  S14
+   50   72  ,                      DELIMITADOR          1108
+   50   74  '\n'                   CONSTANTE_CARACTER    500  C9
+   50   78  )                      DELIMITADOR          1102
+   50   79  ;                      DELIMITADOR          1107
+   51    9  }                      DELIMITADOR          1106
+   52    5  }                      DELIMITADOR          1106
+   53    1  }                      DELIMITADOR          1106
+   55    1  actor                  PALABRA_RESERVADA     120
+   55    7  Cliente                IDENTIFICADOR         200  S3
+   55   14  (                      DELIMITADOR          1101
+   55   15  actor                  PALABRA_RESERVADA     120
+   55   21  Semaforo               IDENTIFICADOR         200  S1
+   55   30  s                      IDENTIFICADOR         200  S22
+   55   31  ,                      DELIMITADOR          1108
+   55   33  actor                  PALABRA_RESERVADA     120
+   55   39  Recurso                IDENTIFICADOR         200  S11
+   55   47  r                      IDENTIFICADOR         200  S23
+   55   48  ,                      DELIMITADOR          1108
+   55   50  bool                   PALABRA_RESERVADA     103
+   55   55  pedir                  IDENTIFICADOR         200  S24
+   55   60  )                      DELIMITADOR          1102
+   55   62  {                      DELIMITADOR          1105
+   56    5  actor                  PALABRA_RESERVADA     120
+   56   11  Semaforo               IDENTIFICADOR         200  S1
+   56   20  semaforo               IDENTIFICADOR         200  S25
+   56   29  =                      ASIGNACION           1001
+   56   31  s                      IDENTIFICADOR         200  S22
+   56   32  ;                      DELIMITADOR          1107
+   57    5  actor                  PALABRA_RESERVADA     120
+   57   11  Recurso                IDENTIFICADOR         200  S11
+   57   19  recurso                IDENTIFICADOR         200  S26
+   57   27  =                      ASIGNACION           1001
+   57   29  r                      IDENTIFICADOR         200  S23
+   57   30  ;                      DELIMITADOR          1107
+   58    5  bool                   PALABRA_RESERVADA     103
+   58   10  con_permiso            IDENTIFICADOR         200  S27
+   58   22  =                      ASIGNACION           1001
+   58   24  pedir                  IDENTIFICADOR         200  S24
+   58   29  ;                      DELIMITADOR          1107
+   59    5  int                    PALABRA_RESERVADA     101
+   59    9  hechas                 IDENTIFICADOR         200  S28
+   59   15  ;                      DELIMITADOR          1107
+   61    5  recibir                PALABRA_RESERVADA     121
+   61   13  empezar                IDENTIFICADOR         200  S29
+   61   20  (                      DELIMITADOR          1101
+   61   21  )                      DELIMITADOR          1102
+   61   23  {                      DELIMITADOR          1105
+   62    9  if                     PALABRA_RESERVADA     108
+   62   12  (                      DELIMITADOR          1101
+   62   13  con_permiso            IDENTIFICADOR         200  S27
+   62   24  )                      DELIMITADOR          1102
+   62   26  {                      DELIMITADOR          1105
+   62   28  enviar                 PALABRA_RESERVADA     124
+   62   34  (                      DELIMITADOR          1101
+   62   35  semaforo               IDENTIFICADOR         200  S25
+   62   43  ,                      DELIMITADOR          1108
+   62   45  adquirir               IDENTIFICADOR         200  S7
+   62   53  ,                      DELIMITADOR          1108
+   62   55  yo                     PALABRA_RESERVADA     126
+   62   57  )                      DELIMITADOR          1102
+   62   58  ;                      DELIMITADOR          1107
+   62   60  }                      DELIMITADOR          1106
+   63    9  else                   PALABRA_RESERVADA     109
+   63   14  {                      DELIMITADOR          1105
+   63   16  enviar                 PALABRA_RESERVADA     124
+   63   22  (                      DELIMITADOR          1101
+   63   23  yo                     PALABRA_RESERVADA     126
+   63   25  ,                      DELIMITADOR          1108
+   63   27  permiso                IDENTIFICADOR         200  S9
+   63   34  )                      DELIMITADOR          1102
+   63   35  ;                      DELIMITADOR          1107
+   63   37  }                      DELIMITADOR          1106
+   64    5  }                      DELIMITADOR          1106
+   65    5  recibir                PALABRA_RESERVADA     121
+   65   13  permiso                IDENTIFICADOR         200  S9
+   65   20  (                      DELIMITADOR          1101
+   65   21  )                      DELIMITADOR          1102
+   65   23  {                      DELIMITADOR          1105
+   65   25  enviar                 PALABRA_RESERVADA     124
+   65   31  (                      DELIMITADOR          1101
+   65   32  recurso                IDENTIFICADOR         200  S26
+   65   39  ,                      DELIMITADOR          1108
+   65   41  entrar                 IDENTIFICADOR         200  S17
+   65   47  ,                      DELIMITADOR          1108
+   65   49  yo                     PALABRA_RESERVADA     126
+   65   51  ,                      DELIMITADOR          1108
+   65   53  aqui                   PALABRA_RESERVADA     127
+   65   57  )                      DELIMITADOR          1102
+   65   58  ;                      DELIMITADOR          1107
+   65   60  }                      DELIMITADOR          1106
+   67    5  recibir                PALABRA_RESERVADA     121
+   67   13  trabajar               IDENTIFICADOR         200  S19
+   67   21  (                      DELIMITADOR          1101
+   67   22  int                    PALABRA_RESERVADA     101
+   67   26  faltan                 IDENTIFICADOR         200  S30
+   67   32  )                      DELIMITADOR          1102
+   67   34  {                      DELIMITADOR          1105
+   68    9  if                     PALABRA_RESERVADA     108
+   68   12  (                      DELIMITADOR          1101
+   68   13  faltan                 IDENTIFICADOR         200  S30
+   68   20  >                      OP_RELACIONAL         805
+   68   22  0                      CONSTANTE_ENTERA      300  C3
+   68   23  )                      DELIMITADOR          1102
+   68   25  {                      DELIMITADOR          1105
+   68   27  enviar                 PALABRA_RESERVADA     124
+   68   33  (                      DELIMITADOR          1101
+   68   34  yo                     PALABRA_RESERVADA     126
+   68   36  ,                      DELIMITADOR          1108
+   68   38  trabajar               IDENTIFICADOR         200  S19
+   68   46  ,                      DELIMITADOR          1108
+   68   48  faltan                 IDENTIFICADOR         200  S30
+   68   55  -                      OP_ARITMETICO         702
+   68   57  1                      CONSTANTE_ENTERA      300  C2
+   68   58  )                      DELIMITADOR          1102
+   68   59  ;                      DELIMITADOR          1107
+   68   61  }                      DELIMITADOR          1106
+   69    9  else                   PALABRA_RESERVADA     109
+   69   14  {                      DELIMITADOR          1105
+   69   16  enviar                 PALABRA_RESERVADA     124
+   69   22  (                      DELIMITADOR          1101
+   69   23  recurso                IDENTIFICADOR         200  S26
+   69   30  ,                      DELIMITADOR          1108
+   69   32  salir                  IDENTIFICADOR         200  S20
+   69   37  ,                      DELIMITADOR          1108
+   69   39  yo                     PALABRA_RESERVADA     126
+   69   41  ,                      DELIMITADOR          1108
+   69   43  aqui                   PALABRA_RESERVADA     127
+   69   47  )                      DELIMITADOR          1102
+   69   48  ;                      DELIMITADOR          1107
+   69   50  }                      DELIMITADOR          1106
+   70    5  }                      DELIMITADOR          1106
+   71    5  recibir                PALABRA_RESERVADA     121
+   71   13  afuera                 IDENTIFICADOR         200  S21
+   71   19  (                      DELIMITADOR          1101
+   71   20  )                      DELIMITADOR          1102
+   71   22  {                      DELIMITADOR          1105
+   72    9  if                     PALABRA_RESERVADA     108
+   72   12  (                      DELIMITADOR          1101
+   72   13  con_permiso            IDENTIFICADOR         200  S27
+   72   24  )                      DELIMITADOR          1102
+   72   26  {                      DELIMITADOR          1105
+   72   28  enviar                 PALABRA_RESERVADA     124
+   72   34  (                      DELIMITADOR          1101
+   72   35  semaforo               IDENTIFICADOR         200  S25
+   72   43  ,                      DELIMITADOR          1108
+   72   45  liberar                IDENTIFICADOR         200  S10
+   72   52  )                      DELIMITADOR          1102
+   72   53  ;                      DELIMITADOR          1107
+   72   55  }                      DELIMITADOR          1106
+   73    9  hechas                 IDENTIFICADOR         200  S28
+   73   16  =                      ASIGNACION           1001
+   73   18  hechas                 IDENTIFICADOR         200  S28
+   73   25  +                      OP_ARITMETICO         701
+   73   27  1                      CONSTANTE_ENTERA      300  C2
+   73   28  ;                      DELIMITADOR          1107
+   74    9  if                     PALABRA_RESERVADA     108
+   74   12  (                      DELIMITADOR          1101
+   74   13  hechas                 IDENTIFICADOR         200  S28
+   74   20  <                      OP_RELACIONAL         803
+   74   22  3                      CONSTANTE_ENTERA      300  C12
+   74   23  )                      DELIMITADOR          1102
+   74   25  {                      DELIMITADOR          1105
+   74   27  enviar                 PALABRA_RESERVADA     124
+   74   33  (                      DELIMITADOR          1101
+   74   34  yo                     PALABRA_RESERVADA     126
+   74   36  ,                      DELIMITADOR          1108
+   74   38  empezar                IDENTIFICADOR         200  S29
+   74   45  )                      DELIMITADOR          1102
+   74   46  ;                      DELIMITADOR          1107
+   74   48  }                      DELIMITADOR          1106
+   75    9  else                   PALABRA_RESERVADA     109
+   75   14  {                      DELIMITADOR          1105
+   75   16  print                  PALABRA_RESERVADA     117
+   75   21  (                      DELIMITADOR          1101
+   75   22  "cliente de la maquina CONSTANTE_CADENA      600  C13
+   75   46  ,                      DELIMITADOR          1108
+   75   48  aqui                   PALABRA_RESERVADA     127
+   75   52  ,                      DELIMITADOR          1108
+   75   54  ": "                   CONSTANTE_CADENA      600  C14
+   75   58  ,                      DELIMITADOR          1108
+   75   60  hechas                 IDENTIFICADOR         200  S28
+   75   66  ,                      DELIMITADOR          1108
+   75   68  " rondas\n"            CONSTANTE_CADENA      600  C15
+   75   79  )                      DELIMITADOR          1102
+   75   80  ;                      DELIMITADOR          1107
+   75   82  }                      DELIMITADOR          1106
+   76    5  }                      DELIMITADOR          1106
+   77    1  }                      DELIMITADOR          1106
+   79    1  int                    PALABRA_RESERVADA     101
+   79    5  main                   IDENTIFICADOR         200  S31
+   79    9  (                      DELIMITADOR          1101
+   79   10  )                      DELIMITADOR          1102
+   79   12  {                      DELIMITADOR          1105
+   80    5  bool                   PALABRA_RESERVADA     103
+   80   10  pedir                  IDENTIFICADOR         200  S24
+   80   15  ;                      DELIMITADOR          1107
+   81    5  actor                  PALABRA_RESERVADA     120
+   81   11  Semaforo               IDENTIFICADOR         200  S1
+   81   20  s                      IDENTIFICADOR         200  S22
+   81   22  =                      ASIGNACION           1001
+   81   24  crear                  PALABRA_RESERVADA     122
+   81   30  Semaforo               IDENTIFICADOR         200  S1
+   81   38  (                      DELIMITADOR          1101
+   81   39  )                      DELIMITADOR          1102
+   81   40  ;                      DELIMITADOR          1107
+   82    5  actor                  PALABRA_RESERVADA     120
+   82   11  Recurso                IDENTIFICADOR         200  S11
+   82   19  r                      IDENTIFICADOR         200  S23
+   82   21  =                      ASIGNACION           1001
+   82   23  crear                  PALABRA_RESERVADA     122
+   82   29  Recurso                IDENTIFICADOR         200  S11
+   82   36  (                      DELIMITADOR          1101
+   82   37  2                      CONSTANTE_ENTERA      300  C16
+   82   39  *                      OP_ARITMETICO         703
+   82   41  3                      CONSTANTE_ENTERA      300  C12
+   82   42  )                      DELIMITADOR          1102
+   82   43  ;                      DELIMITADOR          1107
+   83    5  actor                  PALABRA_RESERVADA     120
+   83   11  Cliente                IDENTIFICADOR         200  S3
+   83   19  a                      IDENTIFICADOR         200  S32
+   83   20  ,                      DELIMITADOR          1108
+   83   22  b                      IDENTIFICADOR         200  S33
+   83   23  ;                      DELIMITADOR          1107
+   84    5  read                   PALABRA_RESERVADA     116
+   84    9  (                      DELIMITADOR          1101
+   84   10  pedir                  IDENTIFICADOR         200  S24
+   84   15  )                      DELIMITADOR          1102
+   84   16  ;                      DELIMITADOR          1107
+   85    5  print                  PALABRA_RESERVADA     117
+   85   10  (                      DELIMITADOR          1101
+   85   11  "con semaforo: "       CONSTANTE_CADENA      600  C17
+   85   27  ,                      DELIMITADOR          1108
+   85   29  pedir                  IDENTIFICADOR         200  S24
+   85   34  ,                      DELIMITADOR          1108
+   85   36  '\n'                   CONSTANTE_CARACTER    500  C9
+   85   40  )                      DELIMITADOR          1102
+   85   41  ;                      DELIMITADOR          1107
+   86    5  a                      IDENTIFICADOR         200  S32
+   86    7  =                      ASIGNACION           1001
+   86    9  crear                  PALABRA_RESERVADA     122
+   86   15  Cliente                IDENTIFICADOR         200  S3
+   86   22  (                      DELIMITADOR          1101
+   86   23  s                      IDENTIFICADOR         200  S22
+   86   24  ,                      DELIMITADOR          1108
+   86   26  r                      IDENTIFICADOR         200  S23
+   86   27  ,                      DELIMITADOR          1108
+   86   29  pedir                  IDENTIFICADOR         200  S24
+   86   34  )                      DELIMITADOR          1102
+   86   36  en                     PALABRA_RESERVADA     123
+   86   39  1                      CONSTANTE_ENTERA      300  C2
+   86   40  ;                      DELIMITADOR          1107
+   87    5  b                      IDENTIFICADOR         200  S33
+   87    7  =                      ASIGNACION           1001
+   87    9  crear                  PALABRA_RESERVADA     122
+   87   15  Cliente                IDENTIFICADOR         200  S3
+   87   22  (                      DELIMITADOR          1101
+   87   23  s                      IDENTIFICADOR         200  S22
+   87   24  ,                      DELIMITADOR          1108
+   87   26  r                      IDENTIFICADOR         200  S23
+   87   27  ,                      DELIMITADOR          1108
+   87   29  pedir                  IDENTIFICADOR         200  S24
+   87   34  )                      DELIMITADOR          1102
+   87   36  en                     PALABRA_RESERVADA     123
+   87   39  2                      CONSTANTE_ENTERA      300  C16
+   87   40  ;                      DELIMITADOR          1107
+   88    5  enviar                 PALABRA_RESERVADA     124
+   88   11  (                      DELIMITADOR          1101
+   88   12  b                      IDENTIFICADOR         200  S33
+   88   13  ,                      DELIMITADOR          1108
+   88   15  empezar                IDENTIFICADOR         200  S29
+   88   22  )                      DELIMITADOR          1102
+   88   23  ;                      DELIMITADOR          1107
+   89    5  enviar                 PALABRA_RESERVADA     124
+   89   11  (                      DELIMITADOR          1101
+   89   12  a                      IDENTIFICADOR         200  S32
+   89   13  ,                      DELIMITADOR          1108
+   89   15  empezar                IDENTIFICADOR         200  S29
+   89   22  )                      DELIMITADOR          1102
+   89   23  ;                      DELIMITADOR          1107
+   90    5  return                 PALABRA_RESERVADA     115
+   90   12  0                      CONSTANTE_ENTERA      300  C3
+   90   13  ;                      DELIMITADOR          1107
+   91    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  Semaforo                        IDENTIFICADOR     8     5  -     -       -    11, 55, 56, 81
+  2  ocupado                         IDENTIFICADOR     7     4  -     -       -    12, 17, 18, 27
+  3  Cliente                         IDENTIFICADOR     7     8  -     -       -    13, 16, 37, 44, 55, 83, 86, 87
+  4  cola                            IDENTIFICADOR     4     3  -     -       -    13, 21, 28
+  5  primero                         IDENTIFICADOR     7     5  -     -       -    14, 21, 28, 29
+  6  esperando                       IDENTIFICADOR     9     7  -     -       -    14, 21, 22, 27, 30
+  7  adquirir                        IDENTIFICADOR     8     2  -     -       -    16, 62
+  8  quien                           IDENTIFICADOR     5     7  -     -       -    16, 19, 21, 37, 41, 44, 48
+  9  permiso                         IDENTIFICADOR     7     4  -     -       -    19, 28, 63, 65
+ 10  liberar                         IDENTIFICADOR     7     2  -     -       -    26, 72
+ 11  Recurso                         IDENTIFICADOR     7     5  -     -       -    34, 55, 57, 82
+ 12  esperados                       IDENTIFICADOR     9     2  -     -       -    34, 35
+ 13  adentro                         IDENTIFICADOR     7     8  -     -       -    35, 38, 39, 40, 45
+ 14  maximo                          IDENTIFICADOR     6     4  -     -       -    35, 39, 50
+ 15  usos                            IDENTIFICADOR     4     5  -     -       -    35, 47, 49, 50
+ 16  total                           IDENTIFICADOR     5     2  -     -       -    35, 49
+ 17  entrar                          IDENTIFICADOR     6     2  -     -       -    37, 65
+ 18  maquina                         IDENTIFICADOR     7     4  -     -       -    37, 40, 44, 46
+ 19  trabajar                        IDENTIFICADOR     8     3  -     -       -    41, 67, 68
+ 20  salir                           IDENTIFICADOR     5     2  -     -       -    44, 69
+ 21  afuera                          IDENTIFICADOR     6     2  -     -       -    48, 71
+ 22  s                               IDENTIFICADOR     1     5  -     -       -    55, 56, 81, 86, 87
+ 23  r                               IDENTIFICADOR     1     5  -     -       -    55, 57, 82, 86, 87
+ 24  pedir                           IDENTIFICADOR     5     7  -     -       -    55, 58, 80, 84, 85, 86, 87
+ 25  semaforo                        IDENTIFICADOR     8     3  -     -       -    56, 62, 72
+ 26  recurso                         IDENTIFICADOR     7     3  -     -       -    57, 65, 69
+ 27  con_permiso                     IDENTIFICADOR    11     3  -     -       -    58, 62, 72
+ 28  hechas                          IDENTIFICADOR     6     5  -     -       -    59, 73, 74, 75
+ 29  empezar                         IDENTIFICADOR     7     4  -     -       -    61, 74, 88, 89
+ 30  faltan                          IDENTIFICADOR     6     3  -     -       -    67, 68
+ 31  main                            IDENTIFICADOR     4     1  -     -       -    79
+ 32  a                               IDENTIFICADOR     1     3  -     -       -    83, 86, 89
+ 33  b                               IDENTIFICADOR     1     3  -     -       -    83, 87, 88
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    8                      8                      0000000000000008     3  13, 21, 29
+  2  ENTERA    1                      1                      0000000000000001     9  22, 29, 30, 38, 45, 47, 68, 73, 86
+  3  ENTERA    0                      0                      0000000000000000     3  27, 68, 90
+  4  CADENA    "entra el cliente de l 31 caracteres          32 palabras          1  40
+  5  CADENA    " (adentro: "          11 caracteres          12 palabras          1  40
+  6  CADENA    ")\n"                  2 caracteres           3 palabras           1  40
+  7  ENTERA    25                     25                     0000000000000019     1  41
+  8  CADENA    "sale  el cliente de l 31 caracteres          32 palabras          1  46
+  9  CARACTER  '\n'                   10                     000000000000000A     3  46, 50, 85
+ 10  CADENA    "usos: "               6 caracteres           7 palabras           1  50
+ 11  CADENA    ", maximo adentro a la 27 caracteres          28 palabras          1  50
+ 12  ENTERA    3                      3                      0000000000000003     2  74, 82
+ 13  CADENA    "cliente de la maquina 22 caracteres          23 palabras          1  75
+ 14  CADENA    ": "                   2 caracteres           3 palabras           1  75
+ 15  CADENA    " rondas\n"            8 caracteres           9 palabras           1  75
+ 16  ENTERA    2                      2                      0000000000000002     2  82, 87
+ 17  CADENA    "con semaforo: "       14 caracteres          15 palabras          1  85
+
+RESUMEN
+  PALABRA_RESERVADA       84
+  IDENTIFICADOR          131
+  CONSTANTE_ENTERA        20
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       3
+  CONSTANTE_CADENA        10
+  OP_ARITMETICO           12
+  OP_RELACIONAL            5
+  OP_LOGICO                1
+  ASIGNACION              19
+  DELIMITADOR            237
+  TOTAL DE TOKENS        522
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  Semaforo             actor      void                   global           0 c1_Semaforo (marco 0)       11    1 S1
+  2  ocupado              estado     bool                   Semaforo         1 estado+3                    12    3 S2
+  3  cola                 estado     actor Cliente[8]       Semaforo         1 estado+4                    13    2 S4
+  4  primero              estado     int                    Semaforo         1 estado+12                   14    4 S5
+  5  esperando            estado     int                    Semaforo         1 estado+13                   14    6 S6
+  6  adquirir             manejador  void                   Semaforo         1 m1_adquirir (marco 0)       16    1 S7
+  7  quien                parametro  actor Cliente          adquirir         2 R6+2                        16    2 S8
+  8  liberar              manejador  void                   Semaforo         1 m1_liberar (marco 0)        26    1 S10
+  9  Recurso              actor      void                   global           0 c3_Recurso (marco 0)        34    1 S11
+ 10  esperados            parametro  int                    Recurso          1 R6+2                        34    1 S12
+ 11  adentro              estado     int                    Recurso          1 estado+3                    35    7 S13
+ 12  maximo               estado     int                    Recurso          1 estado+4                    35    3 S14
+ 13  usos                 estado     int                    Recurso          1 estado+5                    35    4 S15
+ 14  total                estado     int                    Recurso          1 estado+6                    35    1 S16
+ 15  entrar               manejador  void                   Recurso          1 m3_entrar (marco 0)         37    1 S17
+ 16  maquina              parametro  int                    entrar           2 R6+2                        37    1 S18
+ 17  quien                parametro  actor Cliente          entrar           2 R6+3                        37    1 S8
+ 18  salir                manejador  void                   Recurso          1 m3_salir (marco 0)          44    1 S20
+ 19  maquina              parametro  int                    salir            2 R6+2                        44    1 S18
+ 20  quien                parametro  actor Cliente          salir            2 R6+3                        44    1 S8
+ 21  Cliente              actor      void                   global           0 c2_Cliente (marco 0)        55    2 S3
+ 22  pedir                parametro  bool                   Cliente          1 R6+2                        55    1 S24
+ 23  r                    parametro  actor Recurso          Cliente          1 R6+3                        55    1 S23
+ 24  s                    parametro  actor Semaforo         Cliente          1 R6+4                        55    1 S22
+ 25  semaforo             estado     actor Semaforo         Cliente          1 estado+3                    56    2 S25
+ 26  recurso              estado     actor Recurso          Cliente          1 estado+4                    57    2 S26
+ 27  con_permiso          estado     bool                   Cliente          1 estado+5                    58    2 S27
+ 28  hechas               estado     int                    Cliente          1 estado+6                    59    4 S28
+ 29  empezar              manejador  void                   Cliente          1 m2_empezar (marco 0)        61    3 S29
+ 30  permiso              manejador  void                   Cliente          1 m2_permiso (marco 0)        65    3 S9
+ 31  trabajar             manejador  void                   Cliente          1 m2_trabajar (marco 0)       67    2 S19
+ 32  faltan               parametro  int                    trabajar         2 R6+2                        67    2 S30
+ 33  afuera               manejador  void                   Cliente          1 m2_afuera (marco 0)         71    1 S21
+ 34  main                 funcion    int                    global           0 f_main (marco 5)            79    0 S31
+ 35  pedir                variable   bool                   main             1 R6-1                        80    4 S24
+ 36  s                    variable   actor Semaforo         main             1 R6-2                        81    2 S22
+ 37  r                    variable   actor Recurso          main             1 R6-3                        82    2 S23
+ 38  a                    variable   actor Cliente          main             1 R6-4                        83    2 S32
+ 39  b                    variable   actor Cliente          main             1 R6-5                        83    2 S33
+
+ACTORES
+  1. actor Semaforo: 11 palabra(s) de estado, 14 con el encabezado
+      operacion 0   adquirir
+      operacion 1   liberar
+  2. actor Cliente: 4 palabra(s) de estado, 7 con el encabezado
+      operacion 0   empezar
+      operacion 1   permiso
+      operacion 2   trabajar
+      operacion 3   afuera
+  3. actor Recurso: 4 palabra(s) de estado, 7 con el encabezado
+      operacion 0   entrar
+      operacion 1   salir

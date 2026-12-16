@@ -1,0 +1,280 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 1}
+\rhead{\small\color{suave}Panorama del Taller 2}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 1 — Panorama de la entrega}\\[4pt]
+  {\large Qué construimos, sobre qué máquina y qué es el Taller 2}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} abrir la exposición dando la vista general. Explicas \emph{qué} se construyó, \emph{sobre qué máquina} corre, \emph{qué es el Taller 2} y \emph{cómo se conecta con el Taller 1}. No te piden demostración en vivo; sí te preguntan por los \textbf{manuales} y las \textbf{pruebas creadas}. Las personas siguientes entran al detalle de cada fase del compilador.
+\end{idea}
+
+% ====================== 1. QUÉ SE HIZO ======================
+\section{Qué es la entrega}
+
+A lo largo del curso construimos un \textbf{computador emulado de 64 bits, el DJ-64}, y todo su \textbf{Sistema de Procesamiento del Lenguaje (SPL)}. El SPL es la cadena completa de software que convierte un programa de alto nivel en algo que la máquina ejecuta. Se construyó en dos fases:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Taller 1 (Fase 1):} la infraestructura de bajo nivel — \emph{preprocesador}, \emph{analizador léxico}, \emph{ensamblador} y \emph{enlazador-cargador}, en FLEX + C.
+  \item \textbf{Taller 2 (Fase 2):} completa el \textbf{compilador de alto nivel} — \emph{analizador sintáctico}, \emph{analizador semántico} y \emph{generación de código}, en FLEX + Bison (YACC) + C.
+\end{itemize}
+
+\begin{clave}
+\textbf{La frase para abrir:} ``El Taller 2 es la segunda y última fase del SPL. Toma el lenguaje de alto nivel que diseñamos, \textbf{DJL}, y lo traduce a ensamblador del DJ-64, que luego el Taller 1 ensambla y carga en la máquina. Es un compilador imperativo con tipos de datos, arreglos, matrices, estructuras de control, funciones y aritmética de punto flotante IEEE 754.''
+\end{clave}
+
+% ====================== 2. LA MÁQUINA ======================
+\section{La máquina DJ-64 (el destino del compilador)}
+
+El compilador no genera código en el vacío: produce ensamblador para una máquina concreta, con restricciones que condicionan cómo se traduce cada sentencia.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item Arquitectura \textbf{Von Neumann}, palabra de \textbf{64 bits}.
+  \item \textbf{8 registros} R0--R7; \textbf{R7 es el puntero de pila} (usado por \texttt{Push}, \texttt{Pop}, \texttt{Llamar}, \texttt{Ret}).
+  \item \textbf{41 instrucciones} en \textbf{5 formatos} (F1--F5); banderas Z (cero), N (negativo), P (positivo).
+  \item \textbf{No tiene FPU en hardware}: los \texttt{float} IEEE 754 de doble precisión se hacen \textbf{por software} (rutinas de la Tarea 17).
+  \item Módulo objeto \textbf{contiguo} (\texttt{H}/\texttt{D}/\texttt{C}/\texttt{R}/\texttt{E}): datos tras el código, reubicación en línea con la marca \texttt{R}.
+\end{itemize}
+
+\textbf{Dónde está:} carpeta \texttt{core/}. Núcleo en \texttt{core/dj64/} (\texttt{isa.py}, \texttt{cpu.py}, \texttt{memoria.py}, \texttt{ensamblador.py}, \texttt{cargador.py}); interfaz gráfica en \texttt{core/gui/}.
+
+% ====================== 3. EL TALLER 2 POR DENTRO ======================
+\section{Qué es el Taller 2: las fases del compilador}
+
+Un compilador traduce por \textbf{fases}, cada una con una responsabilidad. Las tres primeras \emph{analizan} el programa (front-end); la última \emph{sintetiza} el código (back-end). Este es el corazón de la exposición y lo explican las personas siguientes; tú das el mapa.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|L{4.3cm}|L{3.2cm}|l|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Fase} & \textbf{Qué hace} & \textbf{Recibe $\rightarrow$ entrega} & \textbf{Archivo} \\ \hline
+Análisis léxico & agrupa caracteres en \emph{tokens} y arma las tablas de símbolos y constantes & caracteres $\rightarrow$ tokens & \texttt{lexico.l} \\ \hline
+\rowcolor{filagris}Análisis sintáctico & comprueba que los tokens siguen la gramática y construye el \emph{árbol} & tokens $\rightarrow$ árbol & \texttt{compilador.y} \\ \hline
+Análisis semántico & valida tipos, ámbitos y conversiones; detecta errores de significado & árbol $\rightarrow$ árbol validado & \texttt{semantico.c} \\ \hline
+\rowcolor{filagris}Generación de código & recorre el árbol y emite ensamblador del DJ-64 & árbol $\rightarrow$ \texttt{.asm} & \texttt{generador.c} \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Dónde está todo:} carpeta \texttt{spl/}. El analizador léxico es el del Taller 1 (\texttt{lexico.l}) reutilizado en modo compilador. El runtime de los programas (entrada/salida y la FPU) está en \texttt{spl/programas/djl.asm}.
+
+\subsection{El lenguaje DJL (qué se puede escribir)}
+
+DJL es imperativo con tipos de datos abstractos. Soporta: tipos \texttt{int}, \texttt{float}, \texttt{bool}, \texttt{char}; arreglos y matrices; registros (\texttt{struct}); constantes (\texttt{const}); secuencia, selección (\texttt{if}/\texttt{else}), iteración (\texttt{while}, \texttt{do}, \texttt{for}); funciones (con recursión); y entrada/salida (\texttt{read}, \texttt{print}).
+
+\begin{lstlisting}[language=C]
+int mcd(int x, int y) {         // funcion con recursion / iteracion
+    while (y != 0) { int r = x % y; x = y; y = r; }
+    return x;
+}
+int main() {
+    print("mcd = ", mcd(48, 36), '\n');
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Cifras de lo construido (para responder ``¿qué tan grande es?'')}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item Gramática E-BNF con \textbf{53 no terminales} (archivo \texttt{spl/gramatica/djl.ebnf}).
+  \item Gramática en Bison con \textbf{105 producciones}, cada una con su acción semántica (\texttt{compilador.y}).
+  \item La gramática no tiene \textbf{conflictos} en Bison (es LALR(1) limpia).
+  \item Analizador semántico y generador de código escritos a mano en C.
+\end{itemize}
+
+\begin{nota}
+\textbf{Conexión con el Taller 1 (te lo pueden preguntar):} el compilador solo produce un \texttt{.asm}. De ahí en adelante reutiliza \emph{exactamente} el preprocesador, el ensamblador y el cargador del Taller 1. El \texttt{.asm} generado incluye \texttt{djl.asm}, que trae la FPU. Por eso el Taller 1 es la base del Taller 2.
+\end{nota}
+
+% ====================== 4. EL FLUJO COMPLETO ======================
+\section{El flujo completo, de principio a fin}
+
+Un programa DJL recorre todo el SPL con un solo comando. Así se ven las dos fases trabajando juntas:
+
+\begin{center}
+\small\ttfamily
+programa.djl $\;\to\;$ [preprocesador] $\;\to\;$ .pp.djl $\;\to\;$ [\textbf{compilador}] $\;\to\;$ .asm \\[2pt]
+$\to\;$ [ensamblador] $\;\to\;$ .obj $\;\to\;$ [cargador] $\;\to\;$ .hex $\;\to\;$ [DJ-64] $\;\to\;$ pantalla
+\end{center}
+
+De esos pasos, el \textbf{compilador} (las 4 fases) es el Taller 2; todo lo demás es el Taller 1. El orquestador \texttt{spl.sh} encadena todo.
+
+% ====================== 5. MANUALES Y ENTREGABLES ======================
+\section{Manuales y entregables (te preguntan por esto)}
+
+Los documentos del Taller 2 están en LaTeX en \texttt{docs/taller2/}:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|L{10cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Documento} & \textbf{Qué contiene} \\ \hline
+\texttt{Entregable\_02} & \textbf{Informe}: marco teórico, descripción del problema, diseño (gramática E-BNF, diagramas de sintaxis, acciones semánticas en \textbf{UML}), implementación y experimentación con los escenarios de prueba. Incluye la tabla con la interpretación semántica de las 105 producciones. \\ \hline
+\texttt{Entregable\_03} & \textbf{Manual de usuario}: qué es DJL, cómo escribir y ejecutar programas, el lenguaje, los comandos de \texttt{spl.sh} y del compilador. \\ \hline
+\texttt{Entregable\_04} & \textbf{Manual técnico}: cómo está construido el compilador por dentro — la gramática, los diagramas de sintaxis, el analizador en Bison, el léxico, la tabla de símbolos y la generación de código. \\ \hline
+\end{tabular}
+\end{center}
+
+También hay documentos de estado y decisiones de diseño: \texttt{README.md}, \texttt{TALLER\_2\_DJ64\_SPL.md} y \texttt{CORRECCIONES\_TALLER1.md}.
+
+\begin{nota}
+Si preguntan por los \textbf{diagramas}: la gramática en notación E-BNF (archivo \texttt{.ebnf}) genera los \textbf{diagramas de sintaxis} (ferroviarios) en la herramienta \texttt{bottlecaps.de/rr/ui}; y cada \textbf{acción semántica} está modelada en \textbf{UML} en el informe (Entregable 02).
+\end{nota}
+
+% ====================== 6. LAS PRUEBAS ======================
+\section{Cómo probamos todo (te preguntan por esto)}
+
+El enunciado pedía al menos \textbf{5 programas de prueba representativos}, incluyendo obligatoriamente el \textbf{algoritmo de Euclides}. Entregamos \textbf{6} programas que entre todos ejercitan la gramática completa:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|L{9.3cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Programa} & \textbf{Qué ejercita} \\ \hline
+\texttt{euclides} & mcd iterativo y recursivo, Euclides extendido, mcm, arreglos, \texttt{read}, \texttt{\#define} \\ \hline
+\texttt{estadistica} & \texttt{float}: media, varianza, desviación (Newton); arreglos por referencia; \texttt{do-while} \\ \hline
+\texttt{matrices} & matrices \texttt{float}, producto, transpuesta, determinante por Gauss \\ \hline
+\texttt{estudiantes} & \texttt{struct}, arreglo de registros, \texttt{const}, \texttt{break}, \texttt{continue} \\ \hline
+\texttt{primos} & criba de Eratóstenes en \texttt{bool[]}, primos gemelos, Goldbach \\ \hline
+\texttt{recursion} & factorial, Fibonacci, Hanói, Ackermann, quicksort, recursión mutua \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{El método de validación en tres niveles} (esto es lo importante que debes decir):
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Casos correctos:} cada programa se compila, se ejecuta en el emulador DJ-64, y su salida se compara \textbf{carácter por carácter con el mismo algoritmo escrito en Python} (archivo \texttt{pruebas/compilador/referencia.py}). Si coinciden, el código generado es correcto.
+  \item \textbf{Casos de error:} programas mal escritos a propósito, para confirmar que el compilador \textbf{detecta} los errores (léxicos, sintácticos y semánticos) y se recupera para reportar varios.
+  \item \textbf{Casos límite:} bordes de los 64 bits y desbordamiento de pila, para confirmar que no se corrompe.
+\end{enumerate}
+
+Todo está automatizado en una sola suite que compila los módulos (con \texttt{flex}, \texttt{bison}, \texttt{gcc}) y corre todos los escenarios de los dos talleres.
+
+\subsection{Prueba 1 — La suite completa}
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilar_y_probar.sh
+\end{lstlisting}
+
+\textbf{Qué debe salir al final:} \texttt{== Pruebas que fallaron: 0}. \emph{(Verificado: la suite pasa con cero fallos.)}
+
+\subsection{Prueba 2 — Un programa compilado y ejecutado (el de Euclides)}
+
+Compila, ensambla, carga y ejecuta el algoritmo de Euclides en la máquina DJ-64; la parte \texttt{<} le da la entrada que el programa lee del teclado:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./spl.sh -e pruebas/compilador/euclides.djl < pruebas/compilador/euclides.entrada
+\end{lstlisting}
+
+\textbf{Qué demuestra:} el programa calcula el mcd de varios pares, el mcm y los coeficientes de Bézout, y muestra la traza de divisiones del par que lee del teclado. Que dé el resultado correcto prueba que todo el flujo (compilar $\to$ ensamblar $\to$ cargar $\to$ ejecutar) funciona.
+
+\subsection{Comandos rápidos adicionales (cortos, para mencionar o teclear)}
+
+Tres comandos de un vistazo, todos verificados. Sirven si te piden algo concreto sin entrar en una demo técnica; cada salida se explica en una frase.
+
+\textbf{a) ¿Cuántos programas de prueba hay?} Cuenta los \texttt{.djl} del compilador:
+
+\begin{lstlisting}[language=bash]
+cd spl
+ls pruebas/compilador/*.djl | wc -l
+\end{lstlisting}
+
+\textbf{Qué sale:} \texttt{12}. Son los 6 programas representativos más los casos de error y de límite de la suite.
+
+\textbf{b) Un programa completo de principio a fin, sin teclado.} \texttt{mcd.djl} es el Euclides mínimo y no lee del teclado, así que la ejecución es directa:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./spl.sh -e pruebas/compilador/mcd.djl
+\end{lstlisting}
+
+\textbf{Qué sale:} imprime \texttt{21}, que es el mcd de 1071 y 462. Con eso se ve todo el flujo (compilar $\to$ ensamblar $\to$ cargar $\to$ ejecutar) en una línea.
+
+\textbf{c) ¿La suite pasa? Solo el final.} Corre todo pero muestra apenas las últimas líneas:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilar_y_probar.sh 2>&1 | tail -3
+\end{lstlisting}
+
+\textbf{Qué sale:} termina con \texttt{== Pruebas que fallaron: 0}. Confirma en segundos que la entrega está sana sin leer todo el registro.
+
+\begin{nota}
+Si quieres enseñar cómo se ve un programa DJL de verdad, \texttt{cat pruebas/compilador/mcd.djl} muestra la función \texttt{mcd} y el \texttt{main} completos en pocas líneas.
+\end{nota}
+
+\begin{clave}
+\textbf{Frase de cierre para las pruebas:} ``Probamos que lo correcto da el resultado esperado comparándolo con Python, que lo incorrecto se detecta, y que los casos límite no rompen nada. Todo está en \texttt{compilar\_y\_probar.sh}, que termina con cero fallos.''
+\end{clave}
+
+\end{document}

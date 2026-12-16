@@ -1,0 +1,357 @@
+// estructuras_demo.djl - prueba de la biblioteca estructuras.djl: ejercita
+// CADA operacion de la pila (LIFO), la cola circular (FIFO) y el deque
+// (cola doble), incluidos los casos de error (sacar de vacio) y el anillo
+// de la cola (desencolar y volver a encolar para reusar el espacio).
+// Taller 02 / Fase 3 - Grupo 2 - Universidad Nacional de Colombia
+// estructuras.djl - biblioteca de DJL con estructuras de datos de alto nivel
+// que se incluye con #include "estructuras.djl" (igual que matematicas.djl).
+// Taller 02 / Fase 3 - Grupo 2 - Universidad Nacional de Colombia
+//
+// =====================================================================
+// MODELO DE IMPLEMENTACION
+// =====================================================================
+// DJL (el que compila el SPL del DJ-64) ofrece: tipos int/float/bool/char,
+// arreglos globales de tamano fijo, arreglos por referencia como parametro,
+// structs (registros) por valor, const, #define, funciones con retorno y
+// recursion. NO tiene punteros, ni memoria dinamica, ni genericos, ni varias
+// instancias faciles de una misma estructura. Por eso cada estructura se
+// implementa sobre un ARREGLO GLOBAL de tamano fijo + indices enteros.
+//
+// LIMITACION DE INSTANCIAS (importante y honesta):
+//   Como el estado vive en arreglos y variables GLOBALES, esta biblioteca
+//   ofrece UNA sola pila global, UNA sola cola global y UN solo deque global.
+//   No se pueden crear dos pilas distintas a la vez con estas funciones. Para
+//   varias instancias habria que pasar el arreglo y sus indices por parametro
+//   en cada llamada (el lenguaje lo permite con v[] por referencia, pero los
+//   indices tendrian que viajar aparte y el codigo deja de ser didactico);
+//   se eligio la version global de una sola instancia por claridad.
+//
+// Los valores guardados son int. Para senalar operaciones invalidas (sacar de
+// una estructura vacia) se imprime un aviso y se devuelve el valor centinela
+// CENTINELA; el llamador puede comprobar vacia() antes para evitarlo. DJL no
+// tiene excepciones, asi que este es el modo idiomatico de reportar el error.
+// =====================================================================
+
+
+
+
+
+
+
+// =====================================================================
+// 1. PILA (stack) - disciplina LIFO (ultimo en entrar, primero en salir)
+//    Arreglo + indice 'cima_pila' = numero de elementos usados.
+//    La cima real esta en pila_datos[cima_pila - 1].
+// =====================================================================
+
+int  pila_datos[64];
+int  cima_pila = 0;        // cuantos elementos hay (0 = vacia)
+
+int pila_tamano() {
+    return cima_pila;
+}
+
+bool pila_vacia() {
+    return cima_pila == 0;
+}
+
+bool pila_llena() {
+    return cima_pila == 64;
+}
+
+// apila x en la cima; si esta llena avisa y no hace nada
+void apilar(int x) {
+    if (pila_llena()) {
+        print("[pila] desbordamiento: no se pudo apilar ", x, '\n');
+        return;
+    }
+    pila_datos[cima_pila] = x;
+    cima_pila = cima_pila + 1;
+}
+
+// devuelve el elemento de la cima SIN quitarlo; CENTINELA si esta vacia
+int tope() {
+    if (pila_vacia()) {
+        print("[pila] vacia: tope() no esta definido\n");
+        return -999999;
+    }
+    return pila_datos[cima_pila - 1];
+}
+
+// quita y devuelve el elemento de la cima; CENTINELA si esta vacia
+int desapilar() {
+    int x;
+    if (pila_vacia()) {
+        print("[pila] vacia: desapilar() no esta definido\n");
+        return -999999;
+    }
+    cima_pila = cima_pila - 1;
+    x = pila_datos[cima_pila];
+    return x;
+}
+
+// deja la pila sin elementos
+void pila_limpiar() {
+    cima_pila = 0;
+}
+
+
+// =====================================================================
+// 2. COLA CIRCULAR (queue) - disciplina FIFO (primero en entrar, primero
+//    en salir). Arreglo tratado como un anillo: 'frente_cola' apunta al
+//    primer elemento y 'tam_cola' cuenta cuantos hay. La posicion del
+//    fondo se calcula con modulo, asi el espacio liberado al desencolar
+//    se reutiliza sin tener que mover los datos.
+// =====================================================================
+
+int  cola_datos[64];
+int  frente_cola = 0;      // indice del primer elemento
+int  tam_cola = 0;         // cuantos elementos hay
+
+int cola_tamano() {
+    return tam_cola;
+}
+
+bool cola_vacia() {
+    return tam_cola == 0;
+}
+
+bool cola_llena() {
+    return tam_cola == 64;
+}
+
+// mete x al final de la cola; si esta llena avisa y no hace nada
+void encolar(int x) {
+    int fondo;
+    if (cola_llena()) {
+        print("[cola] desbordamiento: no se pudo encolar ", x, '\n');
+        return;
+    }
+    fondo = (frente_cola + tam_cola) % 64;   // primera posicion libre
+    cola_datos[fondo] = x;
+    tam_cola = tam_cola + 1;
+}
+
+// devuelve el primer elemento SIN quitarlo; CENTINELA si esta vacia
+int frente() {
+    if (cola_vacia()) {
+        print("[cola] vacia: frente() no esta definido\n");
+        return -999999;
+    }
+    return cola_datos[frente_cola];
+}
+
+// quita y devuelve el primer elemento; CENTINELA si esta vacia
+int desencolar() {
+    int x;
+    if (cola_vacia()) {
+        print("[cola] vacia: desencolar() no esta definido\n");
+        return -999999;
+    }
+    x = cola_datos[frente_cola];
+    frente_cola = (frente_cola + 1) % 64;    // avanza el frente en el anillo
+    tam_cola = tam_cola - 1;
+    return x;
+}
+
+// deja la cola sin elementos
+void cola_limpiar() {
+    frente_cola = 0;
+    tam_cola = 0;
+}
+
+
+// =====================================================================
+// 3. DEQUE (cola doble / double-ended queue) - TERCERA estructura.
+//    Por que esta: generaliza pila y cola (inserta y saca por los DOS
+//    extremos), reutiliza el mismo anillo con modulo de la cola circular
+//    y es muy didactica: con solo las operaciones por el frente se
+//    comporta como pila, y con push al fondo + pop al frente como cola.
+//    Arreglo circular: 'frente_dq' apunta al primer elemento y 'tam_dq'
+//    cuenta cuantos hay.
+// =====================================================================
+
+int  dq_datos[64];
+int  frente_dq = 0;        // indice del primer elemento
+int  tam_dq = 0;           // cuantos elementos hay
+
+int deque_tamano() {
+    return tam_dq;
+}
+
+bool deque_vacia() {
+    return tam_dq == 0;
+}
+
+bool deque_llena() {
+    return tam_dq == 64;
+}
+
+// inserta x por el FRENTE (izquierda); si esta lleno avisa y no hace nada
+void deque_push_frente(int x) {
+    if (deque_llena()) {
+        print("[deque] desbordamiento: no se pudo push_frente ", x, '\n');
+        return;
+    }
+    // retrocede el frente en el anillo (sumar CAP evita el modulo de negativos)
+    frente_dq = (frente_dq + 64 - 1) % 64;
+    dq_datos[frente_dq] = x;
+    tam_dq = tam_dq + 1;
+}
+
+// inserta x por el FONDO (derecha); si esta lleno avisa y no hace nada
+void deque_push_fondo(int x) {
+    int fondo;
+    if (deque_llena()) {
+        print("[deque] desbordamiento: no se pudo push_fondo ", x, '\n');
+        return;
+    }
+    fondo = (frente_dq + tam_dq) % 64;
+    dq_datos[fondo] = x;
+    tam_dq = tam_dq + 1;
+}
+
+// mira el elemento del FRENTE sin quitarlo; CENTINELA si esta vacio
+int deque_frente() {
+    if (deque_vacia()) {
+        print("[deque] vacio: deque_frente() no esta definido\n");
+        return -999999;
+    }
+    return dq_datos[frente_dq];
+}
+
+// mira el elemento del FONDO sin quitarlo; CENTINELA si esta vacio
+int deque_fondo() {
+    int fondo;
+    if (deque_vacia()) {
+        print("[deque] vacio: deque_fondo() no esta definido\n");
+        return -999999;
+    }
+    fondo = (frente_dq + tam_dq - 1) % 64;  // ultimo ocupado
+    return dq_datos[fondo];
+}
+
+// quita y devuelve el elemento del FRENTE; CENTINELA si esta vacio
+int deque_pop_frente() {
+    int x;
+    if (deque_vacia()) {
+        print("[deque] vacio: deque_pop_frente() no esta definido\n");
+        return -999999;
+    }
+    x = dq_datos[frente_dq];
+    frente_dq = (frente_dq + 1) % 64;
+    tam_dq = tam_dq - 1;
+    return x;
+}
+
+// quita y devuelve el elemento del FONDO; CENTINELA si esta vacio
+int deque_pop_fondo() {
+    int fondo;
+    if (deque_vacia()) {
+        print("[deque] vacio: deque_pop_fondo() no esta definido\n");
+        return -999999;
+    }
+    fondo = (frente_dq + tam_dq - 1) % 64;
+    tam_dq = tam_dq - 1;
+    return dq_datos[fondo];
+}
+
+// deja el deque sin elementos
+void deque_limpiar() {
+    frente_dq = 0;
+    tam_dq = 0;
+}
+
+int main() {
+    int i, x;
+
+    // ---------------------------------------------------------------
+    // PILA (LIFO): apilar 10 20 30 y comprobar que sale 30 20 10
+    // ---------------------------------------------------------------
+    print("===== PILA (LIFO) =====\n");
+    print("vacia al inicio = ", pila_vacia(), "\n");
+    apilar(10);
+    apilar(20);
+    apilar(30);
+    print("apile 10, 20, 30 -> tamano = ", pila_tamano(), ", tope = ", tope(), "\n");
+    print("desapilando todo:");
+    while (!pila_vacia()) {
+        print(" ", desapilar());
+    }
+    print("\ntamano final = ", pila_tamano(), ", vacia = ", pila_vacia(), "\n");
+    print("error al desapilar de vacia: x = ", desapilar(), "\n");
+
+    // ---------------------------------------------------------------
+    // COLA CIRCULAR (FIFO): encolar 1 2 3 y comprobar que sale 1 2 3.
+    // Despues se fuerza el giro del anillo.
+    // ---------------------------------------------------------------
+    print("\n===== COLA CIRCULAR (FIFO) =====\n");
+    print("vacia al inicio = ", cola_vacia(), "\n");
+    encolar(1);
+    encolar(2);
+    encolar(3);
+    print("encole 1, 2, 3 -> tamano = ", cola_tamano(), ", frente = ", frente(), "\n");
+    print("desencolando todo:");
+    while (!cola_vacia()) {
+        print(" ", desencolar());
+    }
+    print("\ntamano final = ", cola_tamano(), ", vacia = ", cola_vacia(), "\n");
+    print("error al desencolar de vacia: x = ", desencolar(), "\n");
+
+    print("prueba del anillo (reuso de espacio):\n");
+    for (i = 1; i <= 5; i = i + 1) {    // llena, saca dos y vuelve a llenar
+        encolar(i * 10);
+    }
+    print("  encole 10 20 30 40 50, saco 2:");
+    print(" ", desencolar());
+    print(" ", desencolar());
+    encolar(60);                        // estos dos reusan las celdas liberadas
+    encolar(70);
+    print("\n  ahora quedan (debe salir 30 40 50 60 70):");
+    while (!cola_vacia()) {
+        print(" ", desencolar());
+    }
+    print("\n");
+
+    // ---------------------------------------------------------------
+    // DEQUE (cola doble): inserta y saca por los dos extremos.
+    // ---------------------------------------------------------------
+    print("\n===== DEQUE (cola doble) =====\n");
+    print("vacio al inicio = ", deque_vacia(), "\n");
+    deque_push_fondo(2);                // fondo:        [2]
+    deque_push_fondo(3);                // fondo:        [2 3]
+    deque_push_frente(1);               // frente:       [1 2 3]
+    deque_push_frente(0);               // frente:       [0 1 2 3]
+    print("push_fondo 2,3 y push_frente 1,0 -> tamano = ", deque_tamano(), "\n");
+    print("  frente = ", deque_frente(), ", fondo = ", deque_fondo(), "\n");
+    print("pop_frente (debe dar 0 1): ");
+    print(deque_pop_frente(), " ", deque_pop_frente(), "\n");
+    print("pop_fondo  (debe dar 3 2): ");
+    print(deque_pop_fondo(), " ", deque_pop_fondo(), "\n");
+    print("tamano final = ", deque_tamano(), ", vacio = ", deque_vacia(), "\n");
+    print("error al pop de vacio: frente = ", deque_pop_frente(),
+          ", fondo = ", deque_pop_fondo(), "\n");
+
+    // el deque como pila (solo por el frente) y como cola
+    print("deque usado como PILA (push/pop por el frente): ");
+    deque_push_frente(7);
+    deque_push_frente(8);
+    deque_push_frente(9);
+    while (!deque_vacia()) {
+        print(" ", deque_pop_frente());   // 9 8 7 -> LIFO
+    }
+    print("\ndeque usado como COLA (push fondo, pop frente): ");
+    deque_push_fondo(7);
+    deque_push_fondo(8);
+    deque_push_fondo(9);
+    while (!deque_vacia()) {
+        print(" ", deque_pop_frente());   // 7 8 9 -> FIFO
+    }
+    print("\n");
+
+    x = -999999;                        // usa el #define para evitar warning
+    if (x == -999999) {
+        print("fin de la demostracion\n");
+    }
+    return 0;
+}

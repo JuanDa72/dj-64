@@ -1,0 +1,71 @@
+// primos.djl - Criba de Eratostenes en un arreglo de bool, primos gemelos,
+// suma parcial de la constante de Brun (float) y verificacion de la
+// conjetura de Goldbach para los pares hasta LIMITE_G.
+// Taller 02 - programa de prueba 5 (bool, arreglos grandes, break, continue)
+
+
+
+bool compuesto[2000 + 1];
+
+void criba() {
+    int i, j;
+    compuesto[0] = true;
+    compuesto[1] = true;
+    for (i = 2; i * i <= 2000; i = i + 1) {
+        if (compuesto[i]) {
+            continue;
+        }
+        for (j = i * i; j <= 2000; j = j + i) {
+            compuesto[j] = true;
+        }
+    }
+}
+
+bool es_primo(int n) {
+    return !compuesto[n];
+}
+
+int main() {
+    int n, p, cuantos = 0, gemelos = 0, ultimo = 0;
+    float brun = 0.0;
+    bool encontrado;
+    criba();
+    for (n = 2; n <= 2000; n = n + 1) {
+        if (es_primo(n)) {
+            cuantos = cuantos + 1;
+            ultimo = n;
+        }
+    }
+    print("primos hasta ", 2000, ": ", cuantos, " (el mayor es ", ultimo, ")\n");
+    print("primeros 15:");
+    p = 0;
+    for (n = 2; p < 15; n = n + 1) {
+        if (!es_primo(n)) {
+            continue;
+        }
+        print(" ", n);
+        p = p + 1;
+    }
+    for (n = 3; n + 2 <= 2000; n = n + 2) {
+        if (es_primo(n) && es_primo(n + 2)) {
+            gemelos = gemelos + 1;
+            brun = brun + 1.0 / n + 1.0 / (n + 2);
+        }
+    }
+    print("\npares de primos gemelos: ", gemelos, '\n');
+    print("suma parcial de Brun B(", 2000, ") = ", brun, '\n');
+    for (n = 4; n <= 100; n = n + 2) {
+        encontrado = false;
+        for (p = 2; p <= n / 2; p = p + 1) {
+            if (es_primo(p) && es_primo(n - p)) {
+                encontrado = true;
+                break;
+            }
+        }
+        if (!encontrado) {
+            print("Goldbach falla en ", n, '\n');
+        }
+    }
+    print("Goldbach se cumple para los pares de 4 a ", 100, '\n');
+    return 0;
+}

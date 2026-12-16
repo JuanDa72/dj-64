@@ -1,0 +1,312 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/calculadora.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+   20    1  actor                  PALABRA_RESERVADA     120
+   20    7  Servidor               IDENTIFICADOR         200  S1
+   20   16  {                      DELIMITADOR          1105
+   22    5  recibir                PALABRA_RESERVADA     121
+   22   13  calcular               IDENTIFICADOR         200  S2
+   22   21  (                      DELIMITADOR          1101
+   22   22  actor                  PALABRA_RESERVADA     120
+   22   28  Cliente                IDENTIFICADOR         200  S3
+   22   36  quien                  IDENTIFICADOR         200  S4
+   22   41  ,                      DELIMITADOR          1108
+   22   43  int                    PALABRA_RESERVADA     101
+   22   47  n                      IDENTIFICADOR         200  S5
+   22   48  )                      DELIMITADOR          1102
+   22   50  {                      DELIMITADOR          1105
+   23    9  int                    PALABRA_RESERVADA     101
+   23   13  i                      IDENTIFICADOR         200  S6
+   23   14  ;                      DELIMITADOR          1107
+   24    9  int                    PALABRA_RESERVADA     101
+   24   13  fact                   IDENTIFICADOR         200  S7
+   24   18  =                      ASIGNACION           1001
+   24   20  1                      CONSTANTE_ENTERA      300  C1
+   24   21  ;                      DELIMITADOR          1107
+   25    9  for                    PALABRA_RESERVADA     112
+   25   13  (                      DELIMITADOR          1101
+   25   14  i                      IDENTIFICADOR         200  S6
+   25   16  =                      ASIGNACION           1001
+   25   18  2                      CONSTANTE_ENTERA      300  C2
+   25   19  ;                      DELIMITADOR          1107
+   25   21  i                      IDENTIFICADOR         200  S6
+   25   23  <=                     OP_RELACIONAL         804
+   25   26  n                      IDENTIFICADOR         200  S5
+   25   27  ;                      DELIMITADOR          1107
+   25   29  i                      IDENTIFICADOR         200  S6
+   25   31  =                      ASIGNACION           1001
+   25   33  i                      IDENTIFICADOR         200  S6
+   25   35  +                      OP_ARITMETICO         701
+   25   37  1                      CONSTANTE_ENTERA      300  C1
+   25   38  )                      DELIMITADOR          1102
+   25   40  {                      DELIMITADOR          1105
+   26   13  fact                   IDENTIFICADOR         200  S7
+   26   18  =                      ASIGNACION           1001
+   26   20  fact                   IDENTIFICADOR         200  S7
+   26   25  *                      OP_ARITMETICO         703
+   26   27  i                      IDENTIFICADOR         200  S6
+   26   28  ;                      DELIMITADOR          1107
+   27    9  }                      DELIMITADOR          1106
+   28    9  print                  PALABRA_RESERVADA     117
+   28   14  (                      DELIMITADOR          1101
+   28   15  "servidor (maquina "   CONSTANTE_CADENA      600  C3
+   28   35  ,                      DELIMITADOR          1108
+   28   37  aqui                   PALABRA_RESERVADA     127
+   28   41  ,                      DELIMITADOR          1108
+   28   43  "): calcule "          CONSTANTE_CADENA      600  C4
+   28   56  ,                      DELIMITADOR          1108
+   28   58  n                      IDENTIFICADOR         200  S5
+   28   59  ,                      DELIMITADOR          1108
+   28   61  "! = "                 CONSTANTE_CADENA      600  C5
+   28   67  ,                      DELIMITADOR          1108
+   28   69  fact                   IDENTIFICADOR         200  S7
+   28   73  ,                      DELIMITADOR          1108
+   28   75  "\n"                   CONSTANTE_CADENA      600  C6
+   28   79  )                      DELIMITADOR          1102
+   28   80  ;                      DELIMITADOR          1107
+   29    9  enviar                 PALABRA_RESERVADA     124
+   29   15  (                      DELIMITADOR          1101
+   29   16  quien                  IDENTIFICADOR         200  S4
+   29   21  ,                      DELIMITADOR          1108
+   29   23  resultado              IDENTIFICADOR         200  S8
+   29   32  ,                      DELIMITADOR          1108
+   29   34  n                      IDENTIFICADOR         200  S5
+   29   35  ,                      DELIMITADOR          1108
+   29   37  fact                   IDENTIFICADOR         200  S7
+   29   41  )                      DELIMITADOR          1102
+   29   42  ;                      DELIMITADOR          1107
+   30    5  }                      DELIMITADOR          1106
+   31    1  }                      DELIMITADOR          1106
+   33    1  actor                  PALABRA_RESERVADA     120
+   33    7  Cliente                IDENTIFICADOR         200  S3
+   33   14  (                      DELIMITADOR          1101
+   33   15  actor                  PALABRA_RESERVADA     120
+   33   21  Servidor               IDENTIFICADOR         200  S1
+   33   30  s                      IDENTIFICADOR         200  S9
+   33   31  )                      DELIMITADOR          1102
+   33   33  {                      DELIMITADOR          1105
+   34    5  actor                  PALABRA_RESERVADA     120
+   34   11  Servidor               IDENTIFICADOR         200  S1
+   34   20  servidor               IDENTIFICADOR         200  S10
+   34   29  =                      ASIGNACION           1001
+   34   31  s                      IDENTIFICADOR         200  S9
+   34   32  ;                      DELIMITADOR          1107
+   35    5  int                    PALABRA_RESERVADA     101
+   35    9  pendientes             IDENTIFICADOR         200  S11
+   35   19  ;                      DELIMITADOR          1107
+   37    5  recibir                PALABRA_RESERVADA     121
+   37   13  pedir                  IDENTIFICADOR         200  S12
+   37   18  (                      DELIMITADOR          1101
+   37   19  int                    PALABRA_RESERVADA     101
+   37   23  n                      IDENTIFICADOR         200  S5
+   37   24  )                      DELIMITADOR          1102
+   37   26  {                      DELIMITADOR          1105
+   38    9  print                  PALABRA_RESERVADA     117
+   38   14  (                      DELIMITADOR          1101
+   38   15  "cliente (maquina "    CONSTANTE_CADENA      600  C7
+   38   34  ,                      DELIMITADOR          1108
+   38   36  aqui                   PALABRA_RESERVADA     127
+   38   40  ,                      DELIMITADOR          1108
+   38   42  "): pido el factorial  CONSTANTE_CADENA      600  C8
+   38   68  ,                      DELIMITADOR          1108
+   38   70  n                      IDENTIFICADOR         200  S5
+   38   71  ,                      DELIMITADOR          1108
+   38   73  "\n"                   CONSTANTE_CADENA      600  C6
+   38   77  )                      DELIMITADOR          1102
+   38   78  ;                      DELIMITADOR          1107
+   39    9  pendientes             IDENTIFICADOR         200  S11
+   39   20  =                      ASIGNACION           1001
+   39   22  pendientes             IDENTIFICADOR         200  S11
+   39   33  +                      OP_ARITMETICO         701
+   39   35  1                      CONSTANTE_ENTERA      300  C1
+   39   36  ;                      DELIMITADOR          1107
+   40    9  enviar                 PALABRA_RESERVADA     124
+   40   15  (                      DELIMITADOR          1101
+   40   16  servidor               IDENTIFICADOR         200  S10
+   40   24  ,                      DELIMITADOR          1108
+   40   26  calcular               IDENTIFICADOR         200  S2
+   40   34  ,                      DELIMITADOR          1108
+   40   36  yo                     PALABRA_RESERVADA     126
+   40   38  ,                      DELIMITADOR          1108
+   40   40  n                      IDENTIFICADOR         200  S5
+   40   41  )                      DELIMITADOR          1102
+   40   42  ;                      DELIMITADOR          1107
+   41    5  }                      DELIMITADOR          1106
+   43    5  recibir                PALABRA_RESERVADA     121
+   43   13  resultado              IDENTIFICADOR         200  S8
+   43   22  (                      DELIMITADOR          1101
+   43   23  int                    PALABRA_RESERVADA     101
+   43   27  n                      IDENTIFICADOR         200  S5
+   43   28  ,                      DELIMITADOR          1108
+   43   30  int                    PALABRA_RESERVADA     101
+   43   34  valor                  IDENTIFICADOR         200  S13
+   43   39  )                      DELIMITADOR          1102
+   43   41  {                      DELIMITADOR          1105
+   44    9  print                  PALABRA_RESERVADA     117
+   44   14  (                      DELIMITADOR          1101
+   44   15  "cliente (maquina "    CONSTANTE_CADENA      600  C7
+   44   34  ,                      DELIMITADOR          1108
+   44   36  aqui                   PALABRA_RESERVADA     127
+   44   40  ,                      DELIMITADOR          1108
+   44   42  "): el factorial de "  CONSTANTE_CADENA      600  C9
+   44   63  ,                      DELIMITADOR          1108
+   44   65  n                      IDENTIFICADOR         200  S5
+   44   66  ,                      DELIMITADOR          1108
+   44   68  " es "                 CONSTANTE_CADENA      600  C10
+   44   74  ,                      DELIMITADOR          1108
+   44   76  valor                  IDENTIFICADOR         200  S13
+   44   81  ,                      DELIMITADOR          1108
+   44   83  "\n"                   CONSTANTE_CADENA      600  C6
+   44   87  )                      DELIMITADOR          1102
+   44   88  ;                      DELIMITADOR          1107
+   45    9  pendientes             IDENTIFICADOR         200  S11
+   45   20  =                      ASIGNACION           1001
+   45   22  pendientes             IDENTIFICADOR         200  S11
+   45   33  -                      OP_ARITMETICO         702
+   45   35  1                      CONSTANTE_ENTERA      300  C1
+   45   36  ;                      DELIMITADOR          1107
+   46    9  if                     PALABRA_RESERVADA     108
+   46   12  (                      DELIMITADOR          1101
+   46   13  pendientes             IDENTIFICADOR         200  S11
+   46   24  ==                     OP_RELACIONAL         801
+   46   27  0                      CONSTANTE_ENTERA      300  C11
+   46   28  )                      DELIMITADOR          1102
+   46   30  {                      DELIMITADOR          1105
+   47   13  print                  PALABRA_RESERVADA     117
+   47   18  (                      DELIMITADOR          1101
+   47   19  "cliente: no me quedan CONSTANTE_CADENA      600  C12
+   47   66  )                      DELIMITADOR          1102
+   47   67  ;                      DELIMITADOR          1107
+   48    9  }                      DELIMITADOR          1106
+   49    5  }                      DELIMITADOR          1106
+   50    1  }                      DELIMITADOR          1106
+   52    1  int                    PALABRA_RESERVADA     101
+   52    5  main                   IDENTIFICADOR         200  S14
+   52    9  (                      DELIMITADOR          1101
+   52   10  )                      DELIMITADOR          1102
+   52   12  {                      DELIMITADOR          1105
+   53    5  actor                  PALABRA_RESERVADA     120
+   53   11  Servidor               IDENTIFICADOR         200  S1
+   53   20  s                      IDENTIFICADOR         200  S9
+   53   22  =                      ASIGNACION           1001
+   53   24  crear                  PALABRA_RESERVADA     122
+   53   30  Servidor               IDENTIFICADOR         200  S1
+   53   38  (                      DELIMITADOR          1101
+   53   39  )                      DELIMITADOR          1102
+   53   41  en                     PALABRA_RESERVADA     123
+   53   44  1                      CONSTANTE_ENTERA      300  C1
+   53   45  ;                      DELIMITADOR          1107
+   54    5  actor                  PALABRA_RESERVADA     120
+   54   11  Cliente                IDENTIFICADOR         200  S3
+   54   19  c                      IDENTIFICADOR         200  S15
+   54   21  =                      ASIGNACION           1001
+   54   23  crear                  PALABRA_RESERVADA     122
+   54   29  Cliente                IDENTIFICADOR         200  S3
+   54   36  (                      DELIMITADOR          1101
+   54   37  s                      IDENTIFICADOR         200  S9
+   54   38  )                      DELIMITADOR          1102
+   54   40  en                     PALABRA_RESERVADA     123
+   54   43  2                      CONSTANTE_ENTERA      300  C2
+   54   44  ;                      DELIMITADOR          1107
+   56    5  enviar                 PALABRA_RESERVADA     124
+   56   11  (                      DELIMITADOR          1101
+   56   12  c                      IDENTIFICADOR         200  S15
+   56   13  ,                      DELIMITADOR          1108
+   56   15  pedir                  IDENTIFICADOR         200  S12
+   56   20  ,                      DELIMITADOR          1108
+   56   22  5                      CONSTANTE_ENTERA      300  C13
+   56   23  )                      DELIMITADOR          1102
+   56   24  ;                      DELIMITADOR          1107
+   57    5  enviar                 PALABRA_RESERVADA     124
+   57   11  (                      DELIMITADOR          1101
+   57   12  c                      IDENTIFICADOR         200  S15
+   57   13  ,                      DELIMITADOR          1108
+   57   15  pedir                  IDENTIFICADOR         200  S12
+   57   20  ,                      DELIMITADOR          1108
+   57   22  7                      CONSTANTE_ENTERA      300  C14
+   57   23  )                      DELIMITADOR          1102
+   57   24  ;                      DELIMITADOR          1107
+   59    5  return                 PALABRA_RESERVADA     115
+   59   12  0                      CONSTANTE_ENTERA      300  C11
+   59   13  ;                      DELIMITADOR          1107
+   60    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  Servidor                        IDENTIFICADOR     8     5  -     -       -    20, 33, 34, 53
+  2  calcular                        IDENTIFICADOR     8     2  -     -       -    22, 40
+  3  Cliente                         IDENTIFICADOR     7     4  -     -       -    22, 33, 54
+  4  quien                           IDENTIFICADOR     5     2  -     -       -    22, 29
+  5  n                               IDENTIFICADOR     1     9  -     -       -    22, 25, 28, 29, 37, 38, 40, 43, 44
+  6  i                               IDENTIFICADOR     1     6  -     -       -    23, 25, 26
+  7  fact                            IDENTIFICADOR     4     5  -     -       -    24, 26, 28, 29
+  8  resultado                       IDENTIFICADOR     9     2  -     -       -    29, 43
+  9  s                               IDENTIFICADOR     1     4  -     -       -    33, 34, 53, 54
+ 10  servidor                        IDENTIFICADOR     8     2  -     -       -    34, 40
+ 11  pendientes                      IDENTIFICADOR    10     6  -     -       -    35, 39, 45, 46
+ 12  pedir                           IDENTIFICADOR     5     3  -     -       -    37, 56, 57
+ 13  valor                           IDENTIFICADOR     5     2  -     -       -    43, 44
+ 14  main                            IDENTIFICADOR     4     1  -     -       -    52
+ 15  c                               IDENTIFICADOR     1     3  -     -       -    54, 56, 57
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    1                      1                      0000000000000001     5  24, 25, 39, 45, 53
+  2  ENTERA    2                      2                      0000000000000002     2  25, 54
+  3  CADENA    "servidor (maquina "   18 caracteres          19 palabras          1  28
+  4  CADENA    "): calcule "          11 caracteres          12 palabras          1  28
+  5  CADENA    "! = "                 4 caracteres           5 palabras           1  28
+  6  CADENA    "\n"                   1 caracteres           2 palabras           3  28, 38, 44
+  7  CADENA    "cliente (maquina "    17 caracteres          18 palabras          2  38, 44
+  8  CADENA    "): pido el factorial  24 caracteres          25 palabras          1  38
+  9  CADENA    "): el factorial de "  19 caracteres          20 palabras          1  44
+ 10  CADENA    " es "                 4 caracteres           5 palabras           1  44
+ 11  ENTERA    0                      0                      0000000000000000     2  46, 59
+ 12  CADENA    "cliente: no me quedan 44 caracteres          45 palabras          1  47
+ 13  ENTERA    5                      5                      0000000000000005     1  56
+ 14  ENTERA    7                      7                      0000000000000007     1  57
+
+RESUMEN
+  PALABRA_RESERVADA       37
+  IDENTIFICADOR           56
+  CONSTANTE_ENTERA        11
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       0
+  CONSTANTE_CADENA        12
+  OP_ARITMETICO            4
+  OP_RELACIONAL            2
+  OP_LOGICO                0
+  ASIGNACION               9
+  DELIMITADOR             98
+  TOTAL DE TOKENS        229
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  Servidor             actor      void                   global           0 c1_Servidor (marco 0)       20    1 S1
+  2  calcular             manejador  void                   Servidor         1 m1_calcular (marco 2)       22    1 S2
+  3  n                    parametro  int                    calcular         2 R6+2                        22    3 S5
+  4  quien                parametro  actor Cliente          calcular         2 R6+3                        22    1 S4
+  5  i                    variable   int                    calcular         2 R6-1                        23    5 S6
+  6  fact                 variable   int                    calcular         2 R6-2                        24    4 S7
+  7  Cliente              actor      void                   global           0 c2_Cliente (marco 0)        33    1 S3
+  8  s                    parametro  actor Servidor         Cliente          1 R6+2                        33    1 S9
+  9  servidor             estado     actor Servidor         Cliente          1 estado+3                    34    1 S10
+ 10  pendientes           estado     int                    Cliente          1 estado+4                    35    5 S11
+ 11  pedir                manejador  void                   Cliente          1 m2_pedir (marco 0)          37    2 S12
+ 12  n                    parametro  int                    pedir            2 R6+2                        37    2 S5
+ 13  resultado            manejador  void                   Cliente          1 m2_resultado (marco 0)      43    1 S8
+ 14  valor                parametro  int                    resultado        2 R6+2                        43    1 S13
+ 15  n                    parametro  int                    resultado        2 R6+3                        43    1 S5
+ 16  main                 funcion    int                    global           0 f_main (marco 2)            52    0 S14
+ 17  s                    variable   actor Servidor         main             1 R6-1                        53    1 S9
+ 18  c                    variable   actor Cliente          main             1 R6-2                        54    2 S15
+
+ACTORES
+  1. actor Servidor: 0 palabra(s) de estado, 3 con el encabezado
+      operacion 0   calcular
+  2. actor Cliente: 2 palabra(s) de estado, 5 con el encabezado
+      operacion 0   pedir
+      operacion 1   resultado

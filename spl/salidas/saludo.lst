@@ -1,0 +1,121 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/saludo.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+   12    1  actor                  PALABRA_RESERVADA     120
+   12    7  Saludador              IDENTIFICADOR         200  S1
+   12   16  (                      DELIMITADOR          1101
+   12   17  int                    PALABRA_RESERVADA     101
+   12   21  id                     IDENTIFICADOR         200  S2
+   12   23  )                      DELIMITADOR          1102
+   12   25  {                      DELIMITADOR          1105
+   13    5  int                    PALABRA_RESERVADA     101
+   13    9  numero                 IDENTIFICADOR         200  S3
+   13   16  =                      ASIGNACION           1001
+   13   18  id                     IDENTIFICADOR         200  S2
+   13   20  ;                      DELIMITADOR          1107
+   15    5  recibir                PALABRA_RESERVADA     121
+   15   13  saludar                IDENTIFICADOR         200  S4
+   15   20  (                      DELIMITADOR          1101
+   15   21  int                    PALABRA_RESERVADA     101
+   15   25  valor                  IDENTIFICADOR         200  S5
+   15   30  )                      DELIMITADOR          1102
+   15   32  {                      DELIMITADOR          1105
+   16    9  print                  PALABRA_RESERVADA     117
+   16   14  (                      DELIMITADOR          1101
+   16   15  "hola, soy el actor "  CONSTANTE_CADENA      600  C1
+   16   36  ,                      DELIMITADOR          1108
+   16   38  numero                 IDENTIFICADOR         200  S3
+   16   44  ,                      DELIMITADOR          1108
+   16   46  " y me mandaste "      CONSTANTE_CADENA      600  C2
+   16   63  ,                      DELIMITADOR          1108
+   16   65  valor                  IDENTIFICADOR         200  S5
+   16   70  ,                      DELIMITADOR          1108
+   16   72  "\n"                   CONSTANTE_CADENA      600  C3
+   16   76  )                      DELIMITADOR          1102
+   16   77  ;                      DELIMITADOR          1107
+   17    5  }                      DELIMITADOR          1106
+   18    1  }                      DELIMITADOR          1106
+   20    1  int                    PALABRA_RESERVADA     101
+   20    5  main                   IDENTIFICADOR         200  S6
+   20    9  (                      DELIMITADOR          1101
+   20   10  )                      DELIMITADOR          1102
+   20   12  {                      DELIMITADOR          1105
+   21    5  actor                  PALABRA_RESERVADA     120
+   21   11  Saludador              IDENTIFICADOR         200  S1
+   21   21  s                      IDENTIFICADOR         200  S7
+   21   23  =                      ASIGNACION           1001
+   21   25  crear                  PALABRA_RESERVADA     122
+   21   31  Saludador              IDENTIFICADOR         200  S1
+   21   40  (                      DELIMITADOR          1101
+   21   41  7                      CONSTANTE_ENTERA      300  C4
+   21   42  )                      DELIMITADOR          1102
+   21   43  ;                      DELIMITADOR          1107
+   22    5  enviar                 PALABRA_RESERVADA     124
+   22   11  (                      DELIMITADOR          1101
+   22   12  s                      IDENTIFICADOR         200  S7
+   22   13  ,                      DELIMITADOR          1108
+   22   15  saludar                IDENTIFICADOR         200  S4
+   22   22  ,                      DELIMITADOR          1108
+   22   24  42                     CONSTANTE_ENTERA      300  C5
+   22   26  )                      DELIMITADOR          1102
+   22   27  ;                      DELIMITADOR          1107
+   23    5  print                  PALABRA_RESERVADA     117
+   23   10  (                      DELIMITADOR          1101
+   23   11  "main termino\n"       CONSTANTE_CADENA      600  C6
+   23   27  )                      DELIMITADOR          1102
+   23   28  ;                      DELIMITADOR          1107
+   24    5  return                 PALABRA_RESERVADA     115
+   24   12  0                      CONSTANTE_ENTERA      300  C7
+   24   13  ;                      DELIMITADOR          1107
+   25    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  Saludador                       IDENTIFICADOR     9     3  -     -       -    12, 21
+  2  id                              IDENTIFICADOR     2     2  -     -       -    12, 13
+  3  numero                          IDENTIFICADOR     6     2  -     -       -    13, 16
+  4  saludar                         IDENTIFICADOR     7     2  -     -       -    15, 22
+  5  valor                           IDENTIFICADOR     5     2  -     -       -    15, 16
+  6  main                            IDENTIFICADOR     4     1  -     -       -    20
+  7  s                               IDENTIFICADOR     1     2  -     -       -    21, 22
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  CADENA    "hola, soy el actor "  19 caracteres          20 palabras          1  16
+  2  CADENA    " y me mandaste "      15 caracteres          16 palabras          1  16
+  3  CADENA    "\n"                   1 caracteres           2 palabras           1  16
+  4  ENTERA    7                      7                      0000000000000007     1  21
+  5  ENTERA    42                     42                     000000000000002A     1  22
+  6  CADENA    "main termino\n"       13 caracteres          14 palabras          1  23
+  7  ENTERA    0                      0                      0000000000000000     1  24
+
+RESUMEN
+  PALABRA_RESERVADA       12
+  IDENTIFICADOR           14
+  CONSTANTE_ENTERA         3
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       0
+  CONSTANTE_CADENA         4
+  OP_ARITMETICO            0
+  OP_RELACIONAL            0
+  OP_LOGICO                0
+  ASIGNACION               2
+  DELIMITADOR             32
+  TOTAL DE TOKENS         67
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  Saludador            actor      void                   global           0 c1_Saludador (marco 0)      12    1 S1
+  2  id                   parametro  int                    Saludador        1 R6+2                        12    1 S2
+  3  numero               estado     int                    Saludador        1 estado+3                    13    1 S3
+  4  saludar              manejador  void                   Saludador        1 m1_saludar (marco 0)        15    1 S4
+  5  valor                parametro  int                    saludar          2 R6+2                        15    1 S5
+  6  main                 funcion    int                    global           0 f_main (marco 1)            20    0 S6
+  7  s                    variable   actor Saludador        main             1 R6-1                        21    1 S7
+
+ACTORES
+  1. actor Saludador: 1 palabra(s) de estado, 4 con el encabezado
+      operacion 0   saludar

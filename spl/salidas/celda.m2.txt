@@ -1,0 +1,6 @@
+cliente en la maquina 2: fijar 10
+la celda vale 10
+cliente en la maquina 2: fijar 20
+la celda vale 20
+cliente en la maquina 2: fijar 40
+la celda vale 40

@@ -1,0 +1,2 @@
+maquina 2, celda 1000001: 10 25 40 57 0 | mudanzas 1
+la celda sale de la maquina 2 con 4 valores

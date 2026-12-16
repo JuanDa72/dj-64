@@ -1,0 +1,5 @@
+cliente (maquina 2): pido el factorial de 5
+cliente (maquina 2): pido el factorial de 7
+cliente (maquina 2): el factorial de 5 es 120
+cliente (maquina 2): el factorial de 7 es 5040
+cliente: no me quedan peticiones pendientes

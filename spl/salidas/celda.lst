@@ -1,0 +1,491 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/celda.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+    9    1  actor                  PALABRA_RESERVADA     120
+    9    7  Celda                  IDENTIFICADOR         200  S1
+    9   12  (                      DELIMITADOR          1101
+    9   13  int                    PALABRA_RESERVADA     101
+    9   17  inicial                IDENTIFICADOR         200  S2
+    9   24  )                      DELIMITADOR          1102
+    9   26  {                      DELIMITADOR          1105
+   10    5  int                    PALABRA_RESERVADA     101
+   10    9  valor                  IDENTIFICADOR         200  S3
+   10   15  =                      ASIGNACION           1001
+   10   17  inicial                IDENTIFICADOR         200  S2
+   10   24  ;                      DELIMITADOR          1107
+   11    5  int                    PALABRA_RESERVADA     101
+   11    9  sumas                  IDENTIFICADOR         200  S4
+   11   14  ;                      DELIMITADOR          1107
+   12    5  int                    PALABRA_RESERVADA     101
+   12    9  origen                 IDENTIFICADOR         200  S5
+   12   15  [                      DELIMITADOR          1103
+   12   16  2                      CONSTANTE_ENTERA      300  C1
+   12   18  *                      OP_ARITMETICO         703
+   12   20  12                     CONSTANTE_ENTERA      300  C2
+   12   22  ]                      DELIMITADOR          1104
+   12   23  ;                      DELIMITADOR          1107
+   14    5  recibir                PALABRA_RESERVADA     121
+   14   13  fijar                  IDENTIFICADOR         200  S6
+   14   18  (                      DELIMITADOR          1101
+   14   19  int                    PALABRA_RESERVADA     101
+   14   23  v                      IDENTIFICADOR         200  S7
+   14   24  )                      DELIMITADOR          1102
+   14   26  {                      DELIMITADOR          1105
+   14   28  valor                  IDENTIFICADOR         200  S3
+   14   34  =                      ASIGNACION           1001
+   14   36  v                      IDENTIFICADOR         200  S7
+   14   37  ;                      DELIMITADOR          1107
+   14   39  }                      DELIMITADOR          1106
+   16    5  recibir                PALABRA_RESERVADA     121
+   16   13  consultar              IDENTIFICADOR         200  S8
+   16   22  (                      DELIMITADOR          1101
+   16   23  actor                  PALABRA_RESERVADA     120
+   16   29  Cliente                IDENTIFICADOR         200  S9
+   16   37  quien                  IDENTIFICADOR         200  S10
+   16   42  )                      DELIMITADOR          1102
+   16   44  {                      DELIMITADOR          1105
+   17    9  enviar                 PALABRA_RESERVADA     124
+   17   15  (                      DELIMITADOR          1101
+   17   16  quien                  IDENTIFICADOR         200  S10
+   17   21  ,                      DELIMITADOR          1108
+   17   23  respuesta              IDENTIFICADOR         200  S11
+   17   32  ,                      DELIMITADOR          1108
+   17   34  valor                  IDENTIFICADOR         200  S3
+   17   39  )                      DELIMITADOR          1102
+   17   40  ;                      DELIMITADOR          1107
+   18    5  }                      DELIMITADOR          1106
+   20    5  recibir                PALABRA_RESERVADA     121
+   20   13  sumar                  IDENTIFICADOR         200  S12
+   20   18  (                      DELIMITADOR          1101
+   20   19  int                    PALABRA_RESERVADA     101
+   20   23  v                      IDENTIFICADOR         200  S7
+   20   24  ,                      DELIMITADOR          1108
+   20   26  int                    PALABRA_RESERVADA     101
+   20   30  maquina                IDENTIFICADOR         200  S13
+   20   37  )                      DELIMITADOR          1102
+   20   39  {                      DELIMITADOR          1105
+   21    9  int                    PALABRA_RESERVADA     101
+   21   13  i                      IDENTIFICADOR         200  S14
+   21   14  ;                      DELIMITADOR          1107
+   22    9  valor                  IDENTIFICADOR         200  S3
+   22   15  =                      ASIGNACION           1001
+   22   17  valor                  IDENTIFICADOR         200  S3
+   22   23  +                      OP_ARITMETICO         701
+   22   25  v                      IDENTIFICADOR         200  S7
+   22   26  ;                      DELIMITADOR          1107
+   23    9  origen                 IDENTIFICADOR         200  S5
+   23   15  [                      DELIMITADOR          1103
+   23   16  sumas                  IDENTIFICADOR         200  S4
+   23   21  ]                      DELIMITADOR          1104
+   23   23  =                      ASIGNACION           1001
+   23   25  maquina                IDENTIFICADOR         200  S13
+   23   32  ;                      DELIMITADOR          1107
+   24    9  sumas                  IDENTIFICADOR         200  S4
+   24   15  =                      ASIGNACION           1001
+   24   17  sumas                  IDENTIFICADOR         200  S4
+   24   23  +                      OP_ARITMETICO         701
+   24   25  1                      CONSTANTE_ENTERA      300  C3
+   24   26  ;                      DELIMITADOR          1107
+   25    9  if                     PALABRA_RESERVADA     108
+   25   12  (                      DELIMITADOR          1101
+   25   13  sumas                  IDENTIFICADOR         200  S4
+   25   19  ==                     OP_RELACIONAL         801
+   25   22  2                      CONSTANTE_ENTERA      300  C1
+   25   24  *                      OP_ARITMETICO         703
+   25   26  12                     CONSTANTE_ENTERA      300  C2
+   25   28  )                      DELIMITADOR          1102
+   25   30  {                      DELIMITADOR          1105
+   26   13  print                  PALABRA_RESERVADA     117
+   26   18  (                      DELIMITADOR          1101
+   26   19  "orden de llegada:"    CONSTANTE_CADENA      600  C4
+   26   38  )                      DELIMITADOR          1102
+   26   39  ;                      DELIMITADOR          1107
+   27   13  for                    PALABRA_RESERVADA     112
+   27   17  (                      DELIMITADOR          1101
+   27   18  i                      IDENTIFICADOR         200  S14
+   27   20  =                      ASIGNACION           1001
+   27   22  0                      CONSTANTE_ENTERA      300  C5
+   27   23  ;                      DELIMITADOR          1107
+   27   25  i                      IDENTIFICADOR         200  S14
+   27   27  <                      OP_RELACIONAL         803
+   27   29  sumas                  IDENTIFICADOR         200  S4
+   27   34  ;                      DELIMITADOR          1107
+   27   36  i                      IDENTIFICADOR         200  S14
+   27   38  =                      ASIGNACION           1001
+   27   40  i                      IDENTIFICADOR         200  S14
+   27   42  +                      OP_ARITMETICO         701
+   27   44  1                      CONSTANTE_ENTERA      300  C3
+   27   45  )                      DELIMITADOR          1102
+   27   47  {                      DELIMITADOR          1105
+   27   49  print                  PALABRA_RESERVADA     117
+   27   54  (                      DELIMITADOR          1101
+   27   55  " "                    CONSTANTE_CADENA      600  C6
+   27   58  ,                      DELIMITADOR          1108
+   27   60  origen                 IDENTIFICADOR         200  S5
+   27   66  [                      DELIMITADOR          1103
+   27   67  i                      IDENTIFICADOR         200  S14
+   27   68  ]                      DELIMITADOR          1104
+   27   69  )                      DELIMITADOR          1102
+   27   70  ;                      DELIMITADOR          1107
+   27   72  }                      DELIMITADOR          1106
+   28   13  print                  PALABRA_RESERVADA     117
+   28   18  (                      DELIMITADOR          1101
+   28   19  "\ntotal: "            CONSTANTE_CADENA      600  C7
+   28   30  ,                      DELIMITADOR          1108
+   28   32  valor                  IDENTIFICADOR         200  S3
+   28   37  ,                      DELIMITADOR          1108
+   28   39  '\n'                   CONSTANTE_CARACTER    500  C8
+   28   43  )                      DELIMITADOR          1102
+   28   44  ;                      DELIMITADOR          1107
+   29    9  }                      DELIMITADOR          1106
+   30    5  }                      DELIMITADOR          1106
+   31    1  }                      DELIMITADOR          1106
+   33    1  actor                  PALABRA_RESERVADA     120
+   33    7  Cliente                IDENTIFICADOR         200  S9
+   33   14  (                      DELIMITADOR          1101
+   33   15  actor                  PALABRA_RESERVADA     120
+   33   21  Celda                  IDENTIFICADOR         200  S1
+   33   27  c                      IDENTIFICADOR         200  S15
+   33   28  )                      DELIMITADOR          1102
+   33   30  {                      DELIMITADOR          1105
+   34    5  actor                  PALABRA_RESERVADA     120
+   34   11  Celda                  IDENTIFICADOR         200  S1
+   34   17  celda                  IDENTIFICADOR         200  S16
+   34   23  =                      ASIGNACION           1001
+   34   25  c                      IDENTIFICADOR         200  S15
+   34   26  ;                      DELIMITADOR          1107
+   35    5  int                    PALABRA_RESERVADA     101
+   35    9  ronda                  IDENTIFICADOR         200  S17
+   35   14  ;                      DELIMITADOR          1107
+   37    5  recibir                PALABRA_RESERVADA     121
+   37   13  empezar                IDENTIFICADOR         200  S18
+   37   20  (                      DELIMITADOR          1101
+   37   21  int                    PALABRA_RESERVADA     101
+   37   25  v                      IDENTIFICADOR         200  S7
+   37   26  )                      DELIMITADOR          1102
+   37   28  {                      DELIMITADOR          1105
+   38    9  print                  PALABRA_RESERVADA     117
+   38   14  (                      DELIMITADOR          1101
+   38   15  "cliente en la maquina CONSTANTE_CADENA      600  C9
+   38   39  ,                      DELIMITADOR          1108
+   38   41  aqui                   PALABRA_RESERVADA     127
+   38   45  ,                      DELIMITADOR          1108
+   38   47  ": fijar "             CONSTANTE_CADENA      600  C10
+   38   57  ,                      DELIMITADOR          1108
+   38   59  v                      IDENTIFICADOR         200  S7
+   38   60  ,                      DELIMITADOR          1108
+   38   62  '\n'                   CONSTANTE_CARACTER    500  C8
+   38   66  )                      DELIMITADOR          1102
+   38   67  ;                      DELIMITADOR          1107
+   39    9  enviar                 PALABRA_RESERVADA     124
+   39   15  (                      DELIMITADOR          1101
+   39   16  celda                  IDENTIFICADOR         200  S16
+   39   21  ,                      DELIMITADOR          1108
+   39   23  fijar                  IDENTIFICADOR         200  S6
+   39   28  ,                      DELIMITADOR          1108
+   39   30  v                      IDENTIFICADOR         200  S7
+   39   31  )                      DELIMITADOR          1102
+   39   32  ;                      DELIMITADOR          1107
+   40    9  enviar                 PALABRA_RESERVADA     124
+   40   15  (                      DELIMITADOR          1101
+   40   16  celda                  IDENTIFICADOR         200  S16
+   40   21  ,                      DELIMITADOR          1108
+   40   23  consultar              IDENTIFICADOR         200  S8
+   40   32  ,                      DELIMITADOR          1108
+   40   34  yo                     PALABRA_RESERVADA     126
+   40   36  )                      DELIMITADOR          1102
+   40   37  ;                      DELIMITADOR          1107
+   41    5  }                      DELIMITADOR          1106
+   43    5  recibir                PALABRA_RESERVADA     121
+   43   13  respuesta              IDENTIFICADOR         200  S11
+   43   22  (                      DELIMITADOR          1101
+   43   23  int                    PALABRA_RESERVADA     101
+   43   27  v                      IDENTIFICADOR         200  S7
+   43   28  )                      DELIMITADOR          1102
+   43   30  {                      DELIMITADOR          1105
+   44    9  print                  PALABRA_RESERVADA     117
+   44   14  (                      DELIMITADOR          1101
+   44   15  "la celda vale "       CONSTANTE_CADENA      600  C11
+   44   31  ,                      DELIMITADOR          1108
+   44   33  v                      IDENTIFICADOR         200  S7
+   44   34  ,                      DELIMITADOR          1108
+   44   36  '\n'                   CONSTANTE_CARACTER    500  C8
+   44   40  )                      DELIMITADOR          1102
+   44   41  ;                      DELIMITADOR          1107
+   45    9  ronda                  IDENTIFICADOR         200  S17
+   45   15  =                      ASIGNACION           1001
+   45   17  ronda                  IDENTIFICADOR         200  S17
+   45   23  +                      OP_ARITMETICO         701
+   45   25  1                      CONSTANTE_ENTERA      300  C3
+   45   26  ;                      DELIMITADOR          1107
+   46    9  if                     PALABRA_RESERVADA     108
+   46   12  (                      DELIMITADOR          1101
+   46   13  ronda                  IDENTIFICADOR         200  S17
+   46   19  <                      OP_RELACIONAL         803
+   46   21  3                      CONSTANTE_ENTERA      300  C12
+   46   22  )                      DELIMITADOR          1102
+   46   24  {                      DELIMITADOR          1105
+   46   26  enviar                 PALABRA_RESERVADA     124
+   46   32  (                      DELIMITADOR          1101
+   46   33  yo                     PALABRA_RESERVADA     126
+   46   35  ,                      DELIMITADOR          1108
+   46   37  empezar                IDENTIFICADOR         200  S18
+   46   44  ,                      DELIMITADOR          1108
+   46   46  v                      IDENTIFICADOR         200  S7
+   46   48  *                      OP_ARITMETICO         703
+   46   50  2                      CONSTANTE_ENTERA      300  C1
+   46   51  )                      DELIMITADOR          1102
+   46   52  ;                      DELIMITADOR          1107
+   46   54  }                      DELIMITADOR          1106
+   47    5  }                      DELIMITADOR          1106
+   48    1  }                      DELIMITADOR          1106
+   50    1  actor                  PALABRA_RESERVADA     120
+   50    7  Sumador                IDENTIFICADOR         200  S19
+   50   14  (                      DELIMITADOR          1101
+   50   15  actor                  PALABRA_RESERVADA     120
+   50   21  Celda                  IDENTIFICADOR         200  S1
+   50   27  c                      IDENTIFICADOR         200  S15
+   50   28  )                      DELIMITADOR          1102
+   50   30  {                      DELIMITADOR          1105
+   51    5  actor                  PALABRA_RESERVADA     120
+   51   11  Celda                  IDENTIFICADOR         200  S1
+   51   17  celda                  IDENTIFICADOR         200  S16
+   51   23  =                      ASIGNACION           1001
+   51   25  c                      IDENTIFICADOR         200  S15
+   51   26  ;                      DELIMITADOR          1107
+   52    5  recibir                PALABRA_RESERVADA     121
+   52   13  sumar                  IDENTIFICADOR         200  S12
+   52   18  (                      DELIMITADOR          1101
+   52   19  int                    PALABRA_RESERVADA     101
+   52   23  faltan                 IDENTIFICADOR         200  S20
+   52   29  )                      DELIMITADOR          1102
+   52   31  {                      DELIMITADOR          1105
+   53    9  if                     PALABRA_RESERVADA     108
+   53   12  (                      DELIMITADOR          1101
+   53   13  faltan                 IDENTIFICADOR         200  S20
+   53   20  ==                     OP_RELACIONAL         801
+   53   23  0                      CONSTANTE_ENTERA      300  C5
+   53   24  )                      DELIMITADOR          1102
+   53   26  {                      DELIMITADOR          1105
+   53   28  return                 PALABRA_RESERVADA     115
+   53   34  ;                      DELIMITADOR          1107
+   53   36  }                      DELIMITADOR          1106
+   54    9  enviar                 PALABRA_RESERVADA     124
+   54   15  (                      DELIMITADOR          1101
+   54   16  celda                  IDENTIFICADOR         200  S16
+   54   21  ,                      DELIMITADOR          1108
+   54   23  sumar                  IDENTIFICADOR         200  S12
+   54   28  ,                      DELIMITADOR          1108
+   54   30  aqui                   PALABRA_RESERVADA     127
+   54   34  ,                      DELIMITADOR          1108
+   54   36  aqui                   PALABRA_RESERVADA     127
+   54   40  )                      DELIMITADOR          1102
+   54   41  ;                      DELIMITADOR          1107
+   55    9  enviar                 PALABRA_RESERVADA     124
+   55   15  (                      DELIMITADOR          1101
+   55   16  yo                     PALABRA_RESERVADA     126
+   55   18  ,                      DELIMITADOR          1108
+   55   20  sumar                  IDENTIFICADOR         200  S12
+   55   25  ,                      DELIMITADOR          1108
+   55   27  faltan                 IDENTIFICADOR         200  S20
+   55   34  -                      OP_ARITMETICO         702
+   55   36  1                      CONSTANTE_ENTERA      300  C3
+   55   37  )                      DELIMITADOR          1102
+   55   38  ;                      DELIMITADOR          1107
+   56    5  }                      DELIMITADOR          1106
+   57    1  }                      DELIMITADOR          1106
+   59    1  int                    PALABRA_RESERVADA     101
+   59    5  main                   IDENTIFICADOR         200  S21
+   59    9  (                      DELIMITADOR          1101
+   59   10  )                      DELIMITADOR          1102
+   59   12  {                      DELIMITADOR          1105
+   60    5  actor                  PALABRA_RESERVADA     120
+   60   11  Celda                  IDENTIFICADOR         200  S1
+   60   17  celda                  IDENTIFICADOR         200  S16
+   60   23  =                      ASIGNACION           1001
+   60   25  crear                  PALABRA_RESERVADA     122
+   60   31  Celda                  IDENTIFICADOR         200  S1
+   60   36  (                      DELIMITADOR          1101
+   60   37  0                      CONSTANTE_ENTERA      300  C5
+   60   38  )                      DELIMITADOR          1102
+   60   39  ,                      DELIMITADOR          1108
+   60   41  total                  IDENTIFICADOR         200  S22
+   60   47  =                      ASIGNACION           1001
+   60   49  crear                  PALABRA_RESERVADA     122
+   60   55  Celda                  IDENTIFICADOR         200  S1
+   60   60  (                      DELIMITADOR          1101
+   60   61  0                      CONSTANTE_ENTERA      300  C5
+   60   62  )                      DELIMITADOR          1102
+   60   63  ;                      DELIMITADOR          1107
+   61    5  actor                  PALABRA_RESERVADA     120
+   61   11  Cliente                IDENTIFICADOR         200  S9
+   61   19  cliente                IDENTIFICADOR         200  S23
+   61   27  =                      ASIGNACION           1001
+   61   29  crear                  PALABRA_RESERVADA     122
+   61   35  Cliente                IDENTIFICADOR         200  S9
+   61   42  (                      DELIMITADOR          1101
+   61   43  celda                  IDENTIFICADOR         200  S16
+   61   48  )                      DELIMITADOR          1102
+   61   50  en                     PALABRA_RESERVADA     123
+   61   53  2                      CONSTANTE_ENTERA      300  C1
+   61   54  ;                      DELIMITADOR          1107
+   62    5  actor                  PALABRA_RESERVADA     120
+   62   11  Sumador                IDENTIFICADOR         200  S19
+   62   19  a                      IDENTIFICADOR         200  S24
+   62   21  =                      ASIGNACION           1001
+   62   23  crear                  PALABRA_RESERVADA     122
+   62   29  Sumador                IDENTIFICADOR         200  S19
+   62   36  (                      DELIMITADOR          1101
+   62   37  total                  IDENTIFICADOR         200  S22
+   62   42  )                      DELIMITADOR          1102
+   62   44  en                     PALABRA_RESERVADA     123
+   62   47  1                      CONSTANTE_ENTERA      300  C3
+   62   48  ,                      DELIMITADOR          1108
+   62   50  b                      IDENTIFICADOR         200  S25
+   62   52  =                      ASIGNACION           1001
+   62   54  crear                  PALABRA_RESERVADA     122
+   62   60  Sumador                IDENTIFICADOR         200  S19
+   62   67  (                      DELIMITADOR          1101
+   62   68  total                  IDENTIFICADOR         200  S22
+   62   73  )                      DELIMITADOR          1102
+   62   75  en                     PALABRA_RESERVADA     123
+   62   78  2                      CONSTANTE_ENTERA      300  C1
+   62   79  ;                      DELIMITADOR          1107
+   63    5  enviar                 PALABRA_RESERVADA     124
+   63   11  (                      DELIMITADOR          1101
+   63   12  cliente                IDENTIFICADOR         200  S23
+   63   19  ,                      DELIMITADOR          1108
+   63   21  empezar                IDENTIFICADOR         200  S18
+   63   28  ,                      DELIMITADOR          1108
+   63   30  10                     CONSTANTE_ENTERA      300  C13
+   63   32  )                      DELIMITADOR          1102
+   63   33  ;                      DELIMITADOR          1107
+   64    5  enviar                 PALABRA_RESERVADA     124
+   64   11  (                      DELIMITADOR          1101
+   64   12  b                      IDENTIFICADOR         200  S25
+   64   13  ,                      DELIMITADOR          1108
+   64   15  sumar                  IDENTIFICADOR         200  S12
+   64   20  ,                      DELIMITADOR          1108
+   64   22  12                     CONSTANTE_ENTERA      300  C2
+   64   24  )                      DELIMITADOR          1102
+   64   25  ;                      DELIMITADOR          1107
+   65    5  enviar                 PALABRA_RESERVADA     124
+   65   11  (                      DELIMITADOR          1101
+   65   12  a                      IDENTIFICADOR         200  S24
+   65   13  ,                      DELIMITADOR          1108
+   65   15  sumar                  IDENTIFICADOR         200  S12
+   65   20  ,                      DELIMITADOR          1108
+   65   22  12                     CONSTANTE_ENTERA      300  C2
+   65   24  )                      DELIMITADOR          1102
+   65   25  ;                      DELIMITADOR          1107
+   66    5  return                 PALABRA_RESERVADA     115
+   66   12  0                      CONSTANTE_ENTERA      300  C5
+   66   13  ;                      DELIMITADOR          1107
+   67    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  Celda                           IDENTIFICADOR     5     8  -     -       -    9, 33, 34, 50, 51, 60
+  2  inicial                         IDENTIFICADOR     7     2  -     -       -    9, 10
+  3  valor                           IDENTIFICADOR     5     6  -     -       -    10, 14, 17, 22, 28
+  4  sumas                           IDENTIFICADOR     5     6  -     -       -    11, 23, 24, 25, 27
+  5  origen                          IDENTIFICADOR     6     3  -     -       -    12, 23, 27
+  6  fijar                           IDENTIFICADOR     5     2  -     -       -    14, 39
+  7  v                               IDENTIFICADOR     1    10  -     -       -    14, 20, 22, 37, 38, 39, 43, 44, 46
+  8  consultar                       IDENTIFICADOR     9     2  -     -       -    16, 40
+  9  Cliente                         IDENTIFICADOR     7     4  -     -       -    16, 33, 61
+ 10  quien                           IDENTIFICADOR     5     2  -     -       -    16, 17
+ 11  respuesta                       IDENTIFICADOR     9     2  -     -       -    17, 43
+ 12  sumar                           IDENTIFICADOR     5     6  -     -       -    20, 52, 54, 55, 64, 65
+ 13  maquina                         IDENTIFICADOR     7     2  -     -       -    20, 23
+ 14  i                               IDENTIFICADOR     1     6  -     -       -    21, 27
+ 15  c                               IDENTIFICADOR     1     4  -     -       -    33, 34, 50, 51
+ 16  celda                           IDENTIFICADOR     5     7  -     -       -    34, 39, 40, 51, 54, 60, 61
+ 17  ronda                           IDENTIFICADOR     5     4  -     -       -    35, 45, 46
+ 18  empezar                         IDENTIFICADOR     7     3  -     -       -    37, 46, 63
+ 19  Sumador                         IDENTIFICADOR     7     4  -     -       -    50, 62
+ 20  faltan                          IDENTIFICADOR     6     3  -     -       -    52, 53, 55
+ 21  main                            IDENTIFICADOR     4     1  -     -       -    59
+ 22  total                           IDENTIFICADOR     5     3  -     -       -    60, 62
+ 23  cliente                         IDENTIFICADOR     7     2  -     -       -    61, 63
+ 24  a                               IDENTIFICADOR     1     2  -     -       -    62, 65
+ 25  b                               IDENTIFICADOR     1     2  -     -       -    62, 64
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    2                      2                      0000000000000002     5  12, 25, 46, 61, 62
+  2  ENTERA    12                     12                     000000000000000C     4  12, 25, 64, 65
+  3  ENTERA    1                      1                      0000000000000001     5  24, 27, 45, 55, 62
+  4  CADENA    "orden de llegada:"    17 caracteres          18 palabras          1  26
+  5  ENTERA    0                      0                      0000000000000000     5  27, 53, 60, 66
+  6  CADENA    " "                    1 caracteres           2 palabras           1  27
+  7  CADENA    "\ntotal: "            8 caracteres           9 palabras           1  28
+  8  CARACTER  '\n'                   10                     000000000000000A     3  28, 38, 44
+  9  CADENA    "cliente en la maquina 22 caracteres          23 palabras          1  38
+ 10  CADENA    ": fijar "             8 caracteres           9 palabras           1  38
+ 11  CADENA    "la celda vale "       14 caracteres          15 palabras          1  44
+ 12  ENTERA    3                      3                      0000000000000003     1  46
+ 13  ENTERA    10                     10                     000000000000000A     1  63
+
+RESUMEN
+  PALABRA_RESERVADA       64
+  IDENTIFICADOR           96
+  CONSTANTE_ENTERA        21
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       3
+  CONSTANTE_CADENA         6
+  OP_ARITMETICO            8
+  OP_RELACIONAL            4
+  OP_LOGICO                0
+  ASIGNACION              15
+  DELIMITADOR            164
+  TOTAL DE TOKENS        381
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  Celda                actor      void                   global           0 c1_Celda (marco 0)           9    2 S1
+  2  inicial              parametro  int                    Celda            1 R6+2                         9    1 S2
+  3  valor                estado     int                    Celda            1 estado+3                    10    5 S3
+  4  sumas                estado     int                    Celda            1 estado+4                    11    5 S4
+  5  origen               estado     int[24]                Celda            1 estado+5                    12    2 S5
+  6  fijar                manejador  void                   Celda            1 m1_fijar (marco 0)          14    1 S6
+  7  v                    parametro  int                    fijar            2 R6+2                        14    1 S7
+  8  consultar            manejador  void                   Celda            1 m1_consultar (marco 0)      16    1 S8
+  9  quien                parametro  actor Cliente          consultar        2 R6+2                        16    1 S10
+ 10  sumar                manejador  void                   Celda            1 m1_sumar (marco 1)          20    1 S12
+ 11  maquina              parametro  int                    sumar            2 R6+2                        20    1 S13
+ 12  v                    parametro  int                    sumar            2 R6+3                        20    1 S7
+ 13  i                    variable   int                    sumar            2 R6-1                        21    5 S14
+ 14  Cliente              actor      void                   global           0 c2_Cliente (marco 0)        33    1 S9
+ 15  c                    parametro  actor Celda            Cliente          1 R6+2                        33    1 S15
+ 16  celda                estado     actor Celda            Cliente          1 estado+3                    34    2 S16
+ 17  ronda                estado     int                    Cliente          1 estado+4                    35    3 S17
+ 18  empezar              manejador  void                   Cliente          1 m2_empezar (marco 0)        37    2 S18
+ 19  v                    parametro  int                    empezar          2 R6+2                        37    2 S7
+ 20  respuesta            manejador  void                   Cliente          1 m2_respuesta (marco 0)      43    1 S11
+ 21  v                    parametro  int                    respuesta        2 R6+2                        43    2 S7
+ 22  Sumador              actor      void                   global           0 c3_Sumador (marco 0)        50    2 S19
+ 23  c                    parametro  actor Celda            Sumador          1 R6+2                        50    1 S15
+ 24  celda                estado     actor Celda            Sumador          1 estado+3                    51    1 S16
+ 25  sumar                manejador  void                   Sumador          1 m3_sumar (marco 0)          52    3 S12
+ 26  faltan               parametro  int                    sumar            2 R6+2                        52    2 S20
+ 27  main                 funcion    int                    global           0 f_main (marco 5)            59    0 S21
+ 28  celda                variable   actor Celda            main             1 R6-1                        60    1 S16
+ 29  total                variable   actor Celda            main             1 R6-2                        60    2 S22
+ 30  cliente              variable   actor Cliente          main             1 R6-3                        61    1 S23
+ 31  a                    variable   actor Sumador          main             1 R6-4                        62    1 S24
+ 32  b                    variable   actor Sumador          main             1 R6-5                        62    1 S25
+
+ACTORES
+  1. actor Celda: 26 palabra(s) de estado, 29 con el encabezado
+      operacion 0   fijar
+      operacion 1   consultar
+      operacion 2   sumar
+  2. actor Cliente: 2 palabra(s) de estado, 5 con el encabezado
+      operacion 0   empezar
+      operacion 1   respuesta
+  3. actor Sumador: 1 palabra(s) de estado, 4 con el encabezado
+      operacion 0   sumar

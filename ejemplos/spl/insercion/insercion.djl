@@ -1,0 +1,60 @@
+// insercion.djl - Ordenamiento por insercion (insertion sort).
+//
+// Es como ordenar una mano de cartas: se recorre el arreglo de izquierda a
+// derecha y cada numero nuevo se "inserta" en su lugar entre los que ya quedaron
+// ordenados a su izquierda, corriendo hacia la derecha los que son mayores.
+//
+// Muestra, ademas del algoritmo:
+//   - como se PASA UN ARREGLO A UNA FUNCION en DJL (int v[], int n): la funcion
+//     trabaja sobre el MISMO arreglo (por referencia), no sobre una copia.
+//   - el arreglo paso a paso, para ver como se va ordenando tras cada insercion.
+//
+// Ejecutar (una sola maquina):
+//   cd spl
+//   ./spl.sh -e ../ejemplos/spl/insercion/insercion.djl
+
+#define N 8
+
+// Imprime el arreglo en una linea.
+void imprimir(int v[], int n) {
+    int i;
+    for (i = 0; i < n; i = i + 1) {
+        print(" ", v[i]);
+    }
+    print("\n");
+}
+
+// Ordena v de menor a mayor por insercion. Al trabajar sobre el arreglo
+// recibido (por referencia), el cambio se ve tambien en main.
+void ordenar(int v[], int n) {
+    int i, j, x;
+    for (i = 1; i < n; i = i + 1) {
+        x = v[i];                 // el numero que vamos a insertar
+        j = i - 1;
+        // corro a la derecha los mayores que x, para abrir su hueco
+        while (j >= 0 && v[j] > x) {
+            v[j + 1] = v[j];
+            j = j - 1;
+        }
+        v[j + 1] = x;             // x queda en su sitio
+        print("  tras insertar el ", i + 1, "o elemento:");
+        for (j = 0; j < n; j = j + 1) { print(" ", v[j]); }
+        print("\n");
+    }
+}
+
+int main() {
+    int datos[N];
+
+    // un arreglo desordenado a proposito
+    datos[0] = 5;  datos[1] = 2;  datos[2] = 9;  datos[3] = 1;
+    datos[4] = 7;  datos[5] = 3;  datos[6] = 8;  datos[7] = 4;
+
+    print("desordenado:");
+    imprimir(datos, N);
+    print("ordenando por insercion...\n");
+    ordenar(datos, N);
+    print("ordenado:   ");
+    imprimir(datos, N);
+    return 0;
+}

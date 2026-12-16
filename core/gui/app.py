@@ -746,11 +746,12 @@ class InterfazEmuladorDJ64:
             "preprocesador DJL", [PREPROCESADOR_SPL, "-I", LIB_SPL, ruta, pp_djl])
         self._agregar_log("  0b. Compilador DJL -> ensamblador DJ-64")
         self._ejecutar_etapa_spl("compilador DJL", [COMPILADOR_SPL, pp_djl, "-o", asm])
-        # el .asm generado incluye "djl.asm"; el preprocesador lo resuelve
-        self._agregar_log("  1. Preprocesador del ensamblador (resuelve #include \"djl.asm\")")
+        # el .asm generado incluye "djl.asm" (en _lib) y, si es de actores,
+        # "actores.asm" (en spl/programas); el preprocesador los resuelve con -I
+        self._agregar_log("  1. Preprocesador del ensamblador (resuelve #include \"djl.asm\"/\"actores.asm\")")
         self._ejecutar_etapa_spl(
             "preprocesador del ensamblador",
-            [PREPROCESADOR_SPL, "-I", PROGRAMAS_SPL, asm, pp_asm])
+            [PREPROCESADOR_SPL, "-I", LIB_SPL, "-I", DIRECTORIO_PROGRAMAS_SPL, asm, pp_asm])
         # el ensamblador en Python no conoce .global / .externo (enlace de modulos
         # separados); aqui todo quedo en un solo texto, asi que se quitan
         self._agregar_log("  2. Union: se quitan .global y .externo")
@@ -1083,8 +1084,11 @@ class InterfazEmuladorDJ64:
         """Ejecuta el programa de un tiron hasta Parar, sin animacion ni pausas,
         y refresca la pantalla una sola vez al terminar. Mucho mas rapido que el
         modo animado para programas con muchas instrucciones."""
-        if self._archivo_cargado is None or self.cpu.detenida or self._ejecutando:
+        if self._archivo_cargado is None or self.cpu.detenida:
             return
+        # Si habia un run animado (o cualquier ejecucion) en curso, se cancela
+        # primero: _pausar detiene el bucle y cancela su after. Asi pasar de
+        # animado/step a rapido no deja el flujo a medias ni la UI pillada.
         self._pausar(silencioso=True)
         self._ejecutando = True
         self.estado_var.set("EJECUTANDO")
@@ -1125,8 +1129,11 @@ class InterfazEmuladorDJ64:
         self.actualizar_gui()
 
     def _iniciar_ejecucion(self):
-        if self._archivo_cargado is None or self.cpu.detenida or self._ejecutando:
+        if self._archivo_cargado is None or self.cpu.detenida:
             return
+        # Cancela cualquier ejecucion previa (otro animado en curso) antes de
+        # arrancar, para no dejar dos bucles 'after' agendados a la vez.
+        self._pausar(silencioso=True)
         self._ejecutando = True
         self._agregar_log("Ejecucion continua iniciada.")
         self.actualizar_gui()

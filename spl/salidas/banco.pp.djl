@@ -1,0 +1,93 @@
+// banco.djl - Dos actores "Cuenta" en la MISMA maquina.
+//
+// Que demuestra:
+//   1. Cada cuenta es DUENA UNICA de su saldo: nadie mas lo lee ni lo escribe.
+//      La otra cuenta solo puede MANDARLE UN MENSAJE (depositar). Por eso, aunque
+//      las dos se transfieren "a la vez", el dinero nunca se corrompe: no hacen
+//      falta candados, porque cada actor atiende un mensaje entero antes del
+//      siguiente.
+//   2. Los mensajes son asincronos: enviar no espera respuesta.
+//
+// El ejemplo va en TRES fases, para que se lea claro:
+//   Fase 1: cada cuenta se aplica el interes inicial (una vez).
+//   Fase 2: las dos se transfieren dinero mutuamente.
+//   Fase 3: cuando una cuenta ya hizo su interes inicial Y envio Y recibio, se
+//           aplica el interes final e imprime su saldo (una sola vez).
+//
+// Dinero total: empieza en 1000 + 1000 = 2000 y se conserva en cada paso.
+//
+// Ejecutar (una sola maquina):
+//   cd spl
+//   ./spl.sh -e ../pruebas/actores/banco.djl
+
+
+
+actor Cuenta(int id, int saldo_inicial) {
+    int id_cuenta = id;
+    int saldo = saldo_inicial;
+    actor Cuenta otra;              // a quien le transfiere esta cuenta
+
+    // Pendientes antes de poder cerrar (fase 3):
+    bool envie;                     // ya mande mi transferencia
+    bool recibi;                    // ya me llego el deposito de la otra
+    bool terminada;                 // ya imprimi el saldo final (evita repetir)
+
+    // --- Fase 1: interes inicial (una sola vez al arrancar) ---
+    recibir interes_inicial() {
+        saldo = saldo + (saldo * 10) / 100;
+        print("cuenta ", id_cuenta, ": interes inicial, saldo = ", saldo, "\n");
+    }
+
+    // Guardar a quien le transfiere esta cuenta.
+    recibir enlazar(actor Cuenta quien) {
+        otra = quien;
+    }
+
+    // --- Fase 2: me ordenan enviar dinero a la otra cuenta ---
+    recibir transferir(int monto) {
+        saldo = saldo - monto;
+        print("cuenta ", id_cuenta, ": envia ", monto, " (saldo = ", saldo, ")\n");
+        enviar(otra, depositar, monto);       // mensaje asincrono a la otra
+        envie = true;
+        enviar(yo, revisar_fin);
+    }
+
+    // --- Fase 2: me llega dinero de la otra cuenta ---
+    recibir depositar(int monto) {
+        saldo = saldo + monto;
+        print("cuenta ", id_cuenta, ": recibe ", monto, " (saldo = ", saldo, ")\n");
+        recibi = true;
+        enviar(yo, revisar_fin);
+    }
+
+    // --- Fase 3: cerrar cuando ya envie y recibi (interes final + saldo) ---
+    recibir revisar_fin() {
+        if (envie && recibi && !terminada) {
+            terminada = true;
+            saldo = saldo + (saldo * 10) / 100;
+            print("cuenta ", id_cuenta, ": interes final,  saldo = ", saldo, "\n");
+            print("cuenta ", id_cuenta, ": SALDO FINAL = ", saldo, "\n");
+        }
+    }
+}
+
+int main() {
+    actor Cuenta c1 = crear Cuenta(1, 1000);
+    actor Cuenta c2 = crear Cuenta(2, 1000);
+
+    // Cada cuenta sabe a quien transferirle.
+    enviar(c1, enlazar, c2);
+    enviar(c2, enlazar, c1);
+
+    // Fase 1: interes inicial de ambas.
+    enviar(c1, interes_inicial);
+    enviar(c2, interes_inicial);
+
+    // Fase 2: se transfieren dinero mutuamente, al mismo tiempo.
+    enviar(c1, transferir, 300);      // c1 -> c2
+    enviar(c2, transferir, 200);      // c2 -> c1
+
+    // Fase 3 (interes final + saldo) la dispara cada cuenta sola al terminar.
+    print("main termino\n");
+    return 0;
+}

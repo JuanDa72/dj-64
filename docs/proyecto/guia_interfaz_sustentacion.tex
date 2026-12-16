@@ -1,0 +1,709 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+\definecolor{tcabe}{RGB}{165,28,48}
+
+\hypersetup{colorlinks=true,linkcolor=unalrojo,urlcolor=azul,
+  pdftitle={Guia de sustentacion de la GUI del DJ-64}}
+
+% ---------- titulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Proyecto DJ-64 \textbullet{} Guia de sustentacion}
+\rhead{\small\color{suave}GUI, Transformador SPL y escenarios de actores}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- codigo ----------
+\lstdefinelanguage{DJL}{
+  morekeywords={int,float,bool,char,void,struct,const,if,else,while,do,for,
+    break,continue,return,read,print,true,false,actor,recibir,crear,en,
+    enviar,migrar,yo,aqui,main},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+  morestring=[b]'
+}
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  keywordstyle=\color{cyan!70!white}\bfseries,
+  commentstyle=\color{green!50!gray}\itshape,
+  stringstyle=\color{orange!80!white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+\lstdefinestyle{salida}{
+  backgroundcolor=\color{cajafondo},
+  basicstyle=\ttfamily\footnotesize\color{tinta},
+  keywordstyle=\color{tinta},
+  commentstyle=\color{suave}\itshape,
+  breaklines=true,
+}
+\lstdefinestyle{terminal}{
+  backgroundcolor=\color{tinta},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\begin{document}
+\shorthandoff{"}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\LARGE\bfseries Guia de sustentacion de la interfaz grafica del DJ-64}\\[6pt]
+  {\large Como mostrar la GUI, el Transformador SPL, los escenarios de
+   actores y los ejercicios recomendados}\\[10pt]
+  {\color{unalrojo}\rule{\textwidth}{0.6pt}}\\[14pt]
+  {\large Guia practica de uso para la sustentacion del proyecto}\\[18pt]
+  \begin{idea}
+  \centering
+  Documento de USO generado a partir del codigo real del repositorio
+  (\texttt{core/gui/}, \texttt{spl/}, \texttt{ejemplos/spl/},
+  \texttt{pruebas/actores/}). Los textos de los botones, las acciones de los
+  dialogos y las salidas de los ejemplos se verificaron ejecutando el proyecto;
+  no son suposiciones. La teoria de actores se trata a fondo en
+  \texttt{docs/proyecto/actores\_dj64.pdf}; esta guia se centra en el
+  \emph{como se usa} y en \emph{que demuestra cada cosa}.
+  \end{idea}
+  \vfill
+  {\color{suave} Universidad Nacional de Colombia \textbullet{} Lenguajes de
+  programacion\\ Proyecto DJ-64 --- Hunza DJ Systems}\\[6pt]
+  {\color{suave}\today}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}
+\end{center}
+
+\thispagestyle{empty}
+\newpage
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introduccion}
+% =====================================================================
+
+El DJ-64 es un procesador de 64 bits de arquitectura von Neumann con su propio
+ensamblador y un lenguaje de alto nivel, DJL, que se compila a ese ensamblador.
+El proyecto incluye el SPL (la cadena de herramientas: preprocesador, compilador
+DJL, ensamblador, enlazador y cargador) y una extension de \emph{actores} que
+permite ejecutar un mismo programa de forma concurrente y distribuida sobre dos
+maquinas DJ-64 unidas por una red.
+
+Sobre todo eso vive una \textbf{interfaz grafica} (\texttt{core/gui/}) que
+sirve para tres cosas durante una sustentacion:
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Ejecutar y observar} un programa en el emulador: registros,
+        banderas, RAM, cache, pantalla MMIO y el log, paso a paso o a toda
+        velocidad.
+  \item \textbf{Inspeccionar cada etapa del compilador} con el
+        \emph{Transformador SPL}: a partir de un \texttt{.djl} se pueden ver los
+        tokens del lexico, la prueba de escritorio del analisis sintactico, la
+        tabla de simbolos semantica, el ensamblador generado, el modulo objeto y
+        la imagen de memoria.
+  \item \textbf{Probar la comunicacion entre actores} con los \emph{Escenarios de
+        actores}: en una sola maquina o en dos maquinas que se abren en dos
+        ventanas y se hablan por la red.
+\end{itemize}
+
+\begin{nota}
+\textbf{Que mostrara esta guia.} La seccion 2 recorre los cuatro paneles de la
+GUI y para que sirve cada boton. Las secciones 3 y 4 explican, paso a paso, los
+dos dialogos (Transformador SPL y Escenarios de actores). La seccion 5 propone
+seis ejercicios en progresion de dificultad, cada uno con su codigo, como
+ejecutarlo (terminal y GUI) y su \emph{salida real}. El apendice reune los
+comandos rapidos.
+\end{nota}
+
+% =====================================================================
+\section{La interfaz grafica: los cuatro paneles}
+% =====================================================================
+
+La ventana principal (\texttt{core/gui/app.py}, clase
+\texttt{InterfazEmuladorDJ64}) se divide en cuatro paneles en una rejilla 2x2:
+dos arriba y dos abajo. Cada panel lleva su numero y su titulo.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../../capturas/layout_nuevo.png}
+  \caption{Layout nuevo de la GUI del DJ-64 (\texttt{capturas/layout\_nuevo.png}):
+  arriba \textsc{01 CPU y banderas ALU} y \textsc{02 control y decodificador};
+  abajo \textsc{03 RAM y cache} y \textsc{04 consola y E/S MMIO}.}
+\end{figure}
+
+\subsection{Panel 01 --- CPU Y BANDERAS ALU}
+Muestra el estado del procesador: las tres banderas \textbf{Z}, \textbf{N},
+\textbf{P}; los registros especiales \textbf{PC/CP}, \textbf{IR/RI},
+\textbf{SP/PE (R7)}, \textbf{MAR} y \textbf{MDR}; y el banco de registros
+\textbf{R0--R7} con su valor hexadecimal de 64 bits. Doble clic sobre PC/CP
+abre el mismo cuadro que el boton ``Fijar PC / CP''.
+
+\subsection{Panel 02 --- CONTROL Y DECODIFICADOR}
+Es el panel de mandos. Contiene los botones de carga, el selector de ejemplos,
+los botones de ejecucion, el control de velocidad y la vista de la instruccion
+que esta en el IR/RI. Los botones principales (texto exacto tomado del codigo):
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Cargar (.obj / .hex / .bin / .asm / .djl)}: abre un archivo y lo
+        carga en memoria. Acepta objeto, imagen hex, binario, ensamblador o DJL.
+  \item \textbf{Fijar PC / CP}: fija a mano el contador de programa (desde donde
+        empezara a ejecutar).
+  \item \textbf{Transformador SPL\ldots}: abre el dialogo de la seccion 3.
+  \item \textbf{Escenarios de actores\ldots}: abre el dialogo de la seccion 4.
+  \item \textbf{EJEMPLO} (desplegable) + \textbf{Cargar ejemplo}: carga uno de
+        los ejemplos en ensamblador que trae la GUI (factorial, fibonacci,
+        busqueda binaria, raiz IEEE 754 y constante de Brun).
+  \item \textbf{STEP $>$}: ejecuta una sola instruccion (ciclo de maquina).
+  \item \textbf{RUN $>>|$ Rapido}: ejecuta hasta el final sin animar.
+  \item \textbf{RUN $>>$ Animado}: ejecuta con animacion, a la velocidad del
+        deslizador.
+  \item \textbf{PAUSE $||$}: pausa la ejecucion animada.
+  \item \textbf{RESET}: reinicia la CPU y la memoria.
+  \item \textbf{VELOCIDAD} (deslizador, 10--1000\,ms) y la casilla
+        \textbf{Turbo}: Turbo ejecuta muchas instrucciones por cuadro sin
+        listarlas en el log; se usa para programas largos como los de actores.
+\end{itemize}
+
+\subsection{Panel 03 --- RAM Y CACHE}
+Lista las palabras activas de la RAM (direccion absoluta, palabra de 64 bits y
+a que seccion pertenece), resalta la fila donde apunta el PC, y muestra las
+estadisticas de cache (hits, misses, hit rate) con las lineas activas. Los
+botones \textbf{Modificar palabra} y \textbf{Modificar bit} permiten editar la
+memoria a mano.
+
+\subsection{Panel 04 --- CONSOLA Y E/S MMIO}
+Es la salida del programa. Arriba, la \textbf{pantalla MMIO}
+(direcciones \texttt{0xFFFF0010--0xFFFF0011}): ahi aparece lo que el programa
+imprime con \texttt{print}. Debajo, los botones \textbf{Simular tecla},
+\textbf{Enviar palabra por red} y \textbf{Conectar con otra maquina}; y al final
+el \textbf{LOG DE EJECUCION}, donde se van anotando las instrucciones y los
+eventos.
+
+\begin{clave}
+\textbf{Para la sustentacion.} Cargar con STEP y mirar el panel 01 (como cambian
+PC, IR y las banderas) es la forma mas clara de mostrar el ciclo de von Neumann;
+la pantalla MMIO del panel 04 es donde se ve el resultado del programa.
+\end{clave}
+
+% =====================================================================
+\section{Probar cada etapa del SPL con el ``Transformador SPL''}
+% =====================================================================
+
+El dialogo \emph{Transformador SPL} (\texttt{core/gui/transformador\_spl.py},
+clase \texttt{DialogoTransformadorSPL}) \textbf{no ejecuta nada en el emulador}:
+toma un archivo de entrada y lo pasa por una etapa del SPL, mostrando el
+artefacto o el informe que resulta. Es la herramienta para ``abrir el
+compilador por dentro'' durante la sustentacion.
+
+\subsection{Como abrirlo y usarlo}
+\begin{enumerate}[leftmargin=1.4em]
+  \item En el panel 02, pulsar \textbf{Transformador SPL\ldots}.
+  \item \textbf{Examinar\ldots} y elegir el archivo de entrada
+        (\texttt{.djl}, \texttt{.asm}, \texttt{.obj} o \texttt{.hex}).
+  \item En el desplegable \textbf{ACCION} aparecen solo las acciones validas
+        para esa extension. Elegir una.
+  \item Si la accion lo pide, rellenar los controles contextuales:
+        \textbf{LAD (hex)} para la imagen de memoria, o \textbf{Decimales
+        print (-p)} al compilar DJL.
+  \item \textbf{Transformar / Ejecutar}: el resultado se muestra en el visor.
+  \item \textbf{Guardar como\ldots} guarda el artefacto o el informe a disco.
+\end{enumerate}
+
+\begin{nota}
+El dialogo preprocesa por detras un \texttt{.djl} crudo a \texttt{.pp.djl}
+cuando hace falta (el lexico y el compilador fallan con las directivas
+\texttt{\#define}/\texttt{\#include} sin resolver). Por eso se puede partir
+directamente de un \texttt{.djl} para los informes de lexico y del compilador.
+\end{nota}
+
+\subsection{Acciones disponibles por tipo de archivo}
+La tabla recoge las acciones del catalogo \texttt{ACCIONES} del codigo. Las de
+\emph{transformacion} avanzan el pipeline (producen un artefacto); las de
+\emph{informe} inspeccionan una etapa sin avanzar.
+
+\renewcommand{\arraystretch}{1.25}
+\rowcolors{2}{filagris}{white}
+\begin{longtable}{L{4.4cm} L{3.0cm} L{7.2cm}}
+\rowcolor{tcabe}
+{\color{white}\bfseries Entrada} & {\color{white}\bfseries Tipo} &
+{\color{white}\bfseries Accion (texto del desplegable)}\\
+\endhead
+\texttt{.djl} / \texttt{.pp.djl} & transformacion & Transformar: preprocesar a .pp.djl\\
+\texttt{.djl} / \texttt{.pp.djl} & transformacion & Transformar: compilar a ensamblador (.asm)\\
+\texttt{.asm} / \texttt{.pp.asm} & transformacion & Transformar: preprocesar a .pp.asm\\
+\texttt{.asm} / \texttt{.pp.asm} & transformacion & Transformar: ensamblar a modulo objeto (.obj)\\
+\texttt{.obj} & transformacion & Transformar: enlazar a .enlazado.obj\\
+\texttt{.obj} & transformacion & Transformar: cargar a imagen en memoria (.hex) \textit{(pide LAD)}\\
+\texttt{.djl} / \texttt{.pp.djl} & informe & Informe: resumen de preprocesado (DJL)\\
+\texttt{.asm} / \texttt{.pp.asm} & informe & Informe: resumen de preprocesado (ASM)\\
+\texttt{.djl} / \texttt{.pp.djl} & informe & Informe: tokens + tablas + resumen (lexico)\\
+\texttt{.djl} / \texttt{.pp.djl} & informe & Informe: prueba de escritorio LALR(1) (-d)\\
+\texttt{.djl} / \texttt{.pp.djl} & informe & Informe: tabla de simbolos semantica (-t)\\
+\texttt{.djl} / \texttt{.pp.djl} & informe & Informe: listado completo (-l)\\
+\texttt{.asm} / \texttt{.pp.asm} & informe & Informe: tabla de simbolos del ensamblador (-s)\\
+\texttt{.obj} & informe & Informe: mapa de enlace/carga\\
+\end{longtable}
+\rowcolors{1}{}{}
+
+\begin{clave}
+\textbf{Las cuatro fases del compilador, visibles.} Con los informes anteriores
+se cubre el compilador completo: \emph{lexico} (tokens), \emph{sintactico}
+(prueba de escritorio LALR(1), \texttt{-d}), \emph{semantico} (tabla de
+simbolos, \texttt{-t}) y \emph{generacion} (compilar a \texttt{.asm} y el
+listado \texttt{-l}).
+\end{clave}
+
+\subsection{Ejemplo de uso: del .djl al .asm y la tabla de simbolos}
+Tomando \texttt{ejemplos/spl/mcd/mcd.djl} (el MCD por Euclides):
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Examinar\ldots} $\rightarrow$ \texttt{mcd.djl}.
+  \item Accion \textbf{Transformar: compilar a ensamblador (.asm)} $\rightarrow$
+        \textbf{Transformar / Ejecutar}. El visor muestra el ensamblador DJ-64
+        que genera el compilador; \textbf{Guardar como\ldots} lo deja en disco.
+  \item Cambiar la accion a \textbf{Informe: tabla de simbolos semantica (-t)} y
+        ejecutar otra vez. El visor muestra la tabla que construyo el analisis
+        semantico:
+\end{enumerate}
+
+\begin{lstlisting}[style=salida]
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE      CLASE      TIPO   AMBITO  NIV DIRECCION          LINEA USOS LEXICO
+  1  mcd         funcion    int    global   0  f_mcd (marco 1)       3    1   S1
+  2  y           parametro  int    mcd      1  R6+2                  3    4   S3
+  3  x           parametro  int    mcd      1  R6+3                  3    3   S2
+  4  r           variable   int    mcd      1  R6-1                  4    2   S4
+  5  main        funcion    int    global   0  f_main (marco 0)     13    0   S5
+\end{lstlisting}
+
+Con la accion \textbf{Informe: prueba de escritorio LALR(1) (-d)} se ve el
+analisis sintactico paso a paso (pila, preanalisis y accion desplazar/reducir),
+y con \textbf{Informe: tokens + tablas + resumen (lexico)} la lista de tokens
+con linea, columna, categoria y codigo. Son tres vistas del mismo programa, una
+por fase del compilador.
+
+% =====================================================================
+\section{Probar la comunicacion entre actores con ``Escenarios de actores''}
+% =====================================================================
+
+El dialogo \emph{Escenarios de actores}
+(\texttt{core/gui/escenarios\_actores.py}, clase
+\texttt{DialogoEscenariosActores}) compila un \texttt{.djl} de actores con la
+misma cadena del SPL y lo ejecuta, en una o en dos maquinas. Se abre con el
+boton \textbf{Escenarios de actores\ldots} del panel 02.
+
+\subsection{Los dos modos}
+Un selector (radios \textbf{MODO}) elige entre:
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Una maquina (sin red)}: compila el \texttt{.djl} a \texttt{.hex}
+        y lo carga y ejecuta en \emph{esta} ventana, sin red ni segunda ventana.
+        Equivale a \texttt{spl.sh -e}. Es el modo por omision. El boton reza
+        ``Lanzar (en esta ventana, sin red)''.
+  \item \textbf{Dos maquinas (red)}: la ventana actual se vuelve la
+        \textbf{Maquina 1} (nodo 1), y el dialogo \emph{abre automaticamente} una
+        segunda ventana para la \textbf{Maquina 2} (nodo 2) con
+        \texttt{python3 run\_gui.py <hex> -{}-nodo 2 -{}-puerto <puerto>}. Las dos
+        cargan la \emph{misma} imagen \texttt{.hex} y se conectan por
+        \texttt{127.0.0.1}. El boton reza ``Lanzar (esta ventana = M1, abre M2)''.
+        Equivale a \texttt{spl.sh -r}.
+\end{itemize}
+
+\subsection{Los controles}
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{ESCENARIO} (desplegable): los escenarios incluidos
+        ---\texttt{saludo.djl}, \texttt{anillo.djl}, \texttt{celda.djl},
+        \texttt{semaforo.djl}, \texttt{celda\_movil.djl}--- mas la opcion
+        \textbf{Elegir otro .djl\ldots}, que habilita un \textbf{Examinar\ldots}
+        para abrir cualquier otro \texttt{.djl} de actores (por ejemplo
+        \texttt{banco.djl} o \texttt{calculadora.djl}).
+  \item \textbf{Traza de paquetes} (casilla): solo en modo dos maquinas; muestra
+        cada paquete de red en el log de ambas ventanas (equivale a
+        \texttt{-{}-traza} del CLI).
+  \item \textbf{Entrada semaforo} (campo): solo se activa para
+        \texttt{semaforo.djl} en modo dos maquinas. Se inyecta en el teclado del
+        nodo 1 antes de arrancar (``1'' = con semaforo, maximo uno adentro;
+        ``0'' = sin semaforo). Los demas escenarios lo ignoran.
+  \item \textbf{Lanzar}: compila y arranca. En modo dos maquinas aparece ademas
+        \textbf{Cerrar Maquina 2} para terminar la segunda ventana.
+  \item \textbf{Bitacora}: el visor inferior registra cada etapa de la
+        compilacion y el lanzamiento.
+\end{itemize}
+
+\subsection{El flujo de las dos ventanas}
+En modo dos maquinas, al pulsar \textbf{Lanzar} la bitacora muestra la
+compilacion \texttt{.djl} $\rightarrow$ \texttt{.hex}, el puerto libre elegido,
+la carga en la Maquina 1 (esta ventana, nodo 1 en \texttt{127.0.0.1:<puerto>})
+y el lanzamiento de la Maquina 2 (ventana nueva, nodo 2). Ambas arrancan en
+Turbo y se autoconectan. Cada actor corre donde dice \texttt{crear \ldots en N}.
+
+\begin{nota}
+\textbf{Como correr cada escenario oficial.} \texttt{saludo.djl} y
+\texttt{anillo.djl}: modo una maquina. \texttt{celda.djl}, \texttt{semaforo.djl}
+y \texttt{celda\_movil.djl}: modo dos maquinas (para \texttt{semaforo.djl},
+rellenar antes la \emph{Entrada semaforo}). \texttt{banco.djl} se abre con
+\emph{Elegir otro .djl\ldots} en modo una maquina;
+\texttt{calculadora.djl} con \emph{Elegir otro .djl\ldots} en modo dos maquinas.
+La teoria de cada escenario esta en \texttt{docs/proyecto/actores\_dj64.pdf}.
+\end{nota}
+
+% =====================================================================
+\section{Ejercicios recomendados}
+% =====================================================================
+
+Seis ejercicios en dos grupos y dificultad creciente. Las salidas que se
+muestran son \textbf{reales}: se obtuvieron ejecutando cada programa con el flujo
+indicado (\texttt{spl.sh -e} para una maquina, \texttt{spl.sh -r} para la
+calculadora). Para la GUI, todos se corren desde el boton
+\textbf{Escenarios de actores\ldots} o, cuando no son actores, cargandolos con
+\textbf{Cargar\ldots} (que acepta \texttt{.djl}) y pulsando RUN.
+
+\begin{idea}
+\textbf{Progresion didactica.} 1--3 ensenan DJL ``clasico'' (salida, funciones y
+recursion/iteracion, arreglos por referencia). 4--6 suben al modelo de actores:
+un actor y un mensaje; varios actores aislados en una maquina; y por fin
+cliente/servidor repartido en dos maquinas por red.
+\end{idea}
+
+% --------------------------------------------------------------
+\subsection{Ejercicio 1 --- Hola mundo (\texttt{ejemplos/spl/hola\_mundo/hola\_mundo.djl})}
+\textbf{Que hace:} imprime \texttt{hola mundo}. Es el ``print'' minimo.\\
+\textbf{Que ensena:} la estructura de un programa DJL (\texttt{int main()},
+\texttt{return 0}), \texttt{print} y el uso de \texttt{\#define} para una
+constante de cadena.
+
+\begin{lstlisting}[language=DJL]
+#define H "hola mundo"
+
+int main() {
+    print(H);
+    return 0;
+}
+\end{lstlisting}
+
+\textbf{Terminal:}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -e ../ejemplos/spl/hola_mundo/hola_mundo.djl
+\end{lstlisting}
+\textbf{GUI:} \textbf{Cargar\ldots} $\rightarrow$ \texttt{hola\_mundo.djl};
+luego \textbf{RUN $>>|$ Rapido}. La salida sale en la pantalla MMIO (panel 04).\\
+\textbf{Salida esperada:}
+\begin{lstlisting}[style=salida]
+hola mundo
+\end{lstlisting}
+
+% --------------------------------------------------------------
+\subsection{Ejercicio 2 --- MCD por Euclides (\texttt{ejemplos/spl/mcd/mcd.djl})}
+\textbf{Que hace:} calcula el maximo comun divisor de 1071 y 462 con el
+algoritmo de Euclides.\\
+\textbf{Que ensena:} definicion de \emph{funcion} con parametros y
+\texttt{return}, bucle \texttt{while}, operador modulo \texttt{\%} y llamada de
+funcion dentro de \texttt{print}.
+
+\begin{lstlisting}[language=DJL]
+int mcd(int x, int y) {
+    int r;
+    while (y != 0) {
+        r = x % y;
+        x = y;
+        y = r;
+    }
+    return x;
+}
+
+int main() {
+    print(mcd(1071, 462), '\n');
+    return 0;
+}
+\end{lstlisting}
+
+\textbf{Terminal:}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -e ../ejemplos/spl/mcd/mcd.djl
+\end{lstlisting}
+\textbf{GUI:} \textbf{Cargar\ldots} $\rightarrow$ \texttt{mcd.djl};
+\textbf{RUN $>>|$ Rapido}. (Es tambien el ejemplo de la seccion 3 para ver la
+tabla de simbolos.)\\
+\textbf{Salida esperada:} ($\gcd(1071,462)=21$)
+\begin{lstlisting}[style=salida]
+21
+\end{lstlisting}
+
+% --------------------------------------------------------------
+\subsection{Ejercicio 3 --- Ordenamiento por insercion (\texttt{ejemplos/spl/insercion/insercion.djl})}
+\textbf{Que hace:} ordena un arreglo de 8 numeros por insercion e imprime el
+arreglo tras cada paso.\\
+\textbf{Que ensena:} \emph{paso de arreglos a funciones por referencia}
+(\texttt{int v[], int n}: la funcion trabaja sobre el mismo arreglo, no sobre una
+copia), bucles anidados (\texttt{for} con \texttt{while} interior), e indices de
+arreglo.
+
+\begin{lstlisting}[language=DJL]
+void ordenar(int v[], int n) {
+    int i, j, x;
+    for (i = 1; i < n; i = i + 1) {
+        x = v[i];
+        j = i - 1;
+        while (j >= 0 && v[j] > x) {
+            v[j + 1] = v[j];
+            j = j - 1;
+        }
+        v[j + 1] = x;
+        // ... imprime el arreglo tras insertar el elemento i+1
+    }
+}
+\end{lstlisting}
+
+\textbf{Terminal:}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -e ../ejemplos/spl/insercion/insercion.djl
+\end{lstlisting}
+\textbf{GUI:} \textbf{Cargar\ldots} $\rightarrow$ \texttt{insercion.djl};
+\textbf{RUN $>>|$ Rapido}.\\
+\textbf{Salida esperada:}
+\begin{lstlisting}[style=salida]
+desordenado: 5 2 9 1 7 3 8 4
+ordenando por insercion...
+  tras insertar el 2o elemento: 2 5 9 1 7 3 8 4
+  tras insertar el 3o elemento: 2 5 9 1 7 3 8 4
+  tras insertar el 4o elemento: 1 2 5 9 7 3 8 4
+  tras insertar el 5o elemento: 1 2 5 7 9 3 8 4
+  tras insertar el 6o elemento: 1 2 3 5 7 9 8 4
+  tras insertar el 7o elemento: 1 2 3 5 7 8 9 4
+  tras insertar el 8o elemento: 1 2 3 4 5 7 8 9
+ordenado:    1 2 3 4 5 7 8 9
+\end{lstlisting}
+
+% --------------------------------------------------------------
+\subsection{Ejercicio 4 --- Saludo entre actores (\texttt{pruebas/actores/saludo.djl})}
+\textbf{Que hace:} un actor \texttt{Saludador} guarda un numero y sabe recibir
+el mensaje \texttt{saludar}; \texttt{main} lo crea y le manda el mensaje.\\
+\textbf{Que ensena:} lo minimo de actores: declarar un \texttt{actor} con estado
+privado, un manejador \texttt{recibir}, \texttt{crear} un actor y
+\texttt{enviar} un mensaje. Es \emph{asincrono}: observe que ``main termino''
+se imprime antes de que el actor atienda el mensaje.
+
+\begin{lstlisting}[language=DJL]
+actor Saludador(int id) {
+    int numero = id;
+    recibir saludar(int valor) {
+        print("hola, soy el actor ", numero, " y me mandaste ", valor, "\n");
+    }
+}
+
+int main() {
+    actor Saludador s = crear Saludador(7);
+    enviar(s, saludar, 42);
+    print("main termino\n");
+    return 0;
+}
+\end{lstlisting}
+
+\textbf{Terminal:}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -e ../pruebas/actores/saludo.djl
+\end{lstlisting}
+\textbf{GUI:} \textbf{Escenarios de actores\ldots} $\rightarrow$ modo
+\textbf{Una maquina (sin red)} $\rightarrow$ escenario \texttt{saludo.djl}
+$\rightarrow$ \textbf{Lanzar}.\\
+\textbf{Salida esperada:}
+\begin{lstlisting}[style=salida]
+main termino
+hola, soy el actor 7 y me mandaste 42
+\end{lstlisting}
+
+% --------------------------------------------------------------
+\subsection{Ejercicio 5 --- Banco: dos cuentas aisladas (\texttt{pruebas/actores/banco.djl})}
+\textbf{Que hace:} dos actores \texttt{Cuenta} en la misma maquina se aplican un
+interes inicial, se transfieren dinero mutuamente y, al terminar, se aplican el
+interes final. El dinero total (2000) se conserva.\\
+\textbf{Que ensena:} \emph{aislamiento de estado} ---cada cuenta es duena unica
+de su saldo; la otra solo puede mandarle un mensaje, asi que no hacen falta
+candados---, mensajes asincronos mutuos y un cierre en tres fases
+coordinado por mensajes a \texttt{yo} mismo.
+
+\begin{lstlisting}[language=DJL]
+actor Cuenta(int id, int saldo_inicial) {
+    int saldo = saldo_inicial;
+    actor Cuenta otra;
+    // ...
+    recibir transferir(int monto) {
+        saldo = saldo - monto;
+        enviar(otra, depositar, monto);   // asincrono a la otra cuenta
+        enviar(yo, revisar_fin);
+    }
+    recibir depositar(int monto) {
+        saldo = saldo + monto;
+        enviar(yo, revisar_fin);
+    }
+    // revisar_fin: cuando ya envie y recibi, interes final + saldo final
+}
+\end{lstlisting}
+
+\textbf{Terminal:}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -e ../pruebas/actores/banco.djl
+\end{lstlisting}
+\textbf{GUI:} \textbf{Escenarios de actores\ldots} $\rightarrow$ modo
+\textbf{Una maquina (sin red)} $\rightarrow$ \textbf{Elegir otro .djl\ldots}
+$\rightarrow$ \texttt{pruebas/actores/banco.djl} $\rightarrow$ \textbf{Lanzar}.\\
+\textbf{Salida esperada:}
+\begin{lstlisting}[style=salida]
+main termino
+cuenta 1: interes inicial, saldo = 1100
+cuenta 2: interes inicial, saldo = 1100
+cuenta 1: envia 300 (saldo = 800)
+cuenta 2: envia 200 (saldo = 900)
+cuenta 2: recibe 300 (saldo = 1200)
+cuenta 1: recibe 200 (saldo = 1000)
+cuenta 2: interes final,  saldo = 1320
+cuenta 2: SALDO FINAL = 1320
+cuenta 1: interes final,  saldo = 1100
+cuenta 1: SALDO FINAL = 1100
+\end{lstlisting}
+
+% --------------------------------------------------------------
+\subsection{Ejercicio 6 --- Calculadora remota en dos maquinas (\texttt{pruebas/actores/calculadora.djl})}
+\textbf{Que hace:} patron cliente/servidor en dos DJ-64 unidos por red. El
+servidor (maquina 1) calcula factoriales; el cliente (maquina 2) le pide
+$5!$ y $7!$ y, cuando la respuesta llega por la red, la imprime.\\
+\textbf{Que ensena:} el \emph{mismo} \texttt{.hex} corre en las dos maquinas;
+cada actor vive donde dice \texttt{crear \ldots en N}; una maquina \emph{delega}
+trabajo a otra y recibe el resultado por la red sin saber donde se calcula.
+
+\begin{lstlisting}[language=DJL]
+int main() {
+    actor Servidor s = crear Servidor() en 1;   // servidor en la maquina 1
+    actor Cliente c = crear Cliente(s) en 2;    // cliente  en la maquina 2
+    enviar(c, pedir, 5);
+    enviar(c, pedir, 7);
+    return 0;
+}
+\end{lstlisting}
+
+\textbf{Terminal:}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -r ../pruebas/actores/calculadora.djl
+\end{lstlisting}
+\textbf{GUI:} \textbf{Escenarios de actores\ldots} $\rightarrow$ modo
+\textbf{Dos maquinas (red)} $\rightarrow$ \textbf{Elegir otro .djl\ldots}
+$\rightarrow$ \texttt{pruebas/actores/calculadora.djl} $\rightarrow$
+\textbf{Lanzar}. Se abren dos ventanas (M1 y M2); la salida de cada una aparece
+en su propia pantalla MMIO.\\
+\textbf{Salida esperada} (con \texttt{spl.sh -r}, cada linea rotulada con
+\texttt{M1} o \texttt{M2}):
+\begin{lstlisting}[style=salida]
+M2 | cliente (maquina 2): pido el factorial de 5
+M2 | cliente (maquina 2): pido el factorial de 7
+M1 | servidor (maquina 1): calcule 5! = 120
+M2 | cliente (maquina 2): el factorial de 5 es 120
+M1 | servidor (maquina 1): calcule 7! = 5040
+M2 | cliente (maquina 2): el factorial de 7 es 5040
+M2 | cliente: no me quedan peticiones pendientes
+\end{lstlisting}
+
+\begin{nota}
+El orden exacto de las lineas entre M1 y M2 puede variar levemente entre
+corridas porque las dos maquinas avanzan en paralelo; los valores
+($5!=120$, $7!=5040$) y el total de lineas no cambian.
+\end{nota}
+
+% =====================================================================
+\section{Apendice: comandos rapidos}
+% =====================================================================
+
+\subsection{Abrir la GUI}
+\begin{lstlisting}[style=terminal]
+cd core
+python3 run_gui.py
+\end{lstlisting}
+
+\subsection{Ejecutar por terminal con spl.sh}
+\begin{lstlisting}[style=terminal]
+cd spl
+./spl.sh -e ../ejemplos/spl/hola_mundo/hola_mundo.djl   # una maquina
+./spl.sh -r ../pruebas/actores/calculadora.djl          # dos maquinas (red)
+./spl.sh -r -t ../pruebas/actores/celda.djl             # dos maquinas con traza
+\end{lstlisting}
+Opciones utiles de \texttt{spl.sh}: \texttt{-l LAD} (direccion de carga hex, por
+omision 1000), \texttt{-o carpeta} (salidas, por omision \texttt{spl/salidas}),
+\texttt{-p N} (decimales de \texttt{print} para float), \texttt{-e} (ejecutar en
+una maquina), \texttt{-r} (ejecutar en dos maquinas), \texttt{-t} (con
+\texttt{-r}, trazar los paquetes de red).
+
+\subsection{Donde estan los ejemplos}
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Programas DJL ``clasicos'':} \texttt{ejemplos/spl/} (uno por
+        carpeta: \texttt{hola\_mundo}, \texttt{mcd}, \texttt{insercion},
+        \texttt{euclides}, \texttt{primos}, \texttt{recursion}, \ldots).
+  \item \textbf{Librerias DJL/ASM:} \texttt{ejemplos/spl/\_lib/}.
+  \item \textbf{Escenarios de actores:} \texttt{pruebas/actores/}
+        (\texttt{saludo.djl}, \texttt{banco.djl}, \texttt{calculadora.djl},
+        \texttt{celda.djl}, \texttt{semaforo.djl}, \texttt{anillo.djl}, \ldots).
+  \item \textbf{Ejemplos en ensamblador de la GUI:} \texttt{ejemplos/core/}
+        (los del desplegable EJEMPLO).
+  \item \textbf{Salidas del SPL:} \texttt{spl/salidas/}.
+\end{itemize}
+
+\begin{clave}
+\textbf{Teoria de actores.} Para la explicacion a fondo del modelo de actores,
+la capa de red MMIO y la movilidad entre maquinas, ver
+\texttt{docs/proyecto/actores\_dj64.pdf}. Esta guia es solo de uso.
+\end{clave}
+
+\end{document}

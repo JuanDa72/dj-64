@@ -1,0 +1,25 @@
+// saludo.djl - El ejemplo MAS simple de actores: un actor, un mensaje, una
+// sola maquina. Sin red, sin concurrencia.
+//
+// Un actor "Saludador" guarda un numero y sabe recibir un mensaje "saludar".
+// El main crea el actor y le manda ese mensaje con un numero. El actor lo
+// imprime. Eso es todo.
+//
+// Ejecutar (una sola maquina):
+//   cd spl
+//   ./spl.sh -e ../pruebas/actores/saludo.djl
+
+actor Saludador(int id) {
+    int numero = id;                 // dato privado del actor
+
+    recibir saludar(int valor) {     // manejador del mensaje "saludar"
+        print("hola, soy el actor ", numero, " y me mandaste ", valor, "\n");
+    }
+}
+
+int main() {
+    actor Saludador s = crear Saludador(7);   // creo el actor con id 7
+    enviar(s, saludar, 42);                    // le mando el mensaje "saludar" con 42
+    print("main termino\n");
+    return 0;
+}

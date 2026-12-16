@@ -427,6 +427,13 @@ class DialogoEscenariosActores:
         self._actualizar_controles()
 
     def _log(self, texto):
+        # tras cerrar el dialogo (destroy) el visor ya no existe, pero este
+        # metodo puede llamarse desde _terminar_m2 al cerrar la ventana principal
+        try:
+            if not self.ventana.winfo_exists():
+                return
+        except Exception:  # noqa: BLE001 - ventana ya destruida
+            return
         self.visor.configure(state="normal")
         for linea in str(texto).splitlines() or [""]:
             self.visor.insert("end", linea + "\n")
@@ -597,12 +604,18 @@ class DialogoEscenariosActores:
                 pass
             self._log("Maquina 2 terminada.")
         self._proceso_m2 = None
-        if hasattr(self, "boton_cerrar_m2"):
-            self.boton_cerrar_m2.configure(state="disabled")
+        # el boton solo existe mientras el dialogo siga vivo; tras cerrarlo
+        # (destroy) este metodo aun puede llamarse desde la ventana principal
+        try:
+            if hasattr(self, "boton_cerrar_m2") and self.ventana.winfo_exists():
+                self.boton_cerrar_m2.configure(state="disabled")
+        except Exception:  # noqa: BLE001 - widget ya destruido: no pasa nada
+            pass
 
     def _cerrar(self):
-        """Cierre del dialogo: termina la Maquina 2 para no dejar procesos huerfanos.
-        La Maquina 1 (ventana principal) sigue viva; su propia red se cierra con
-        _cerrar_red cuando la CPU se detiene o al cerrar la ventana principal."""
-        self._terminar_m2()
+        """Cierre del dialogo: solo cierra esta ventana de logs. NO termina la
+        Maquina 2, porque cerrar un panel informativo no deberia tumbar una
+        ventana de emulador que esta corriendo. La Maquina 2 se termina con el
+        boton explicito "Cerrar Maquina 2", cuando acaba su ejecucion, o al
+        cerrar la ventana principal (su _cerrar llama a _terminar_m2)."""
         self.ventana.destroy()

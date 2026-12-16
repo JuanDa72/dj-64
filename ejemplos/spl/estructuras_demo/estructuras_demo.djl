@@ -1,0 +1,100 @@
+// estructuras_demo.djl - prueba de la biblioteca estructuras.djl: ejercita
+// CADA operacion de la pila (LIFO), la cola circular (FIFO) y el deque
+// (cola doble), incluidos los casos de error (sacar de vacio) y el anillo
+// de la cola (desencolar y volver a encolar para reusar el espacio).
+// Taller 02 / Fase 3 - Grupo 2 - Universidad Nacional de Colombia
+#include "estructuras.djl"
+
+int main() {
+    int i, x;
+
+    // ---------------------------------------------------------------
+    // PILA (LIFO): apilar 10 20 30 y comprobar que sale 30 20 10
+    // ---------------------------------------------------------------
+    print("===== PILA (LIFO) =====\n");
+    print("vacia al inicio = ", pila_vacia(), "\n");
+    apilar(10);
+    apilar(20);
+    apilar(30);
+    print("apile 10, 20, 30 -> tamano = ", pila_tamano(), ", tope = ", tope(), "\n");
+    print("desapilando todo:");
+    while (!pila_vacia()) {
+        print(" ", desapilar());
+    }
+    print("\ntamano final = ", pila_tamano(), ", vacia = ", pila_vacia(), "\n");
+    print("error al desapilar de vacia: x = ", desapilar(), "\n");
+
+    // ---------------------------------------------------------------
+    // COLA CIRCULAR (FIFO): encolar 1 2 3 y comprobar que sale 1 2 3.
+    // Despues se fuerza el giro del anillo.
+    // ---------------------------------------------------------------
+    print("\n===== COLA CIRCULAR (FIFO) =====\n");
+    print("vacia al inicio = ", cola_vacia(), "\n");
+    encolar(1);
+    encolar(2);
+    encolar(3);
+    print("encole 1, 2, 3 -> tamano = ", cola_tamano(), ", frente = ", frente(), "\n");
+    print("desencolando todo:");
+    while (!cola_vacia()) {
+        print(" ", desencolar());
+    }
+    print("\ntamano final = ", cola_tamano(), ", vacia = ", cola_vacia(), "\n");
+    print("error al desencolar de vacia: x = ", desencolar(), "\n");
+
+    print("prueba del anillo (reuso de espacio):\n");
+    for (i = 1; i <= 5; i = i + 1) {    // llena, saca dos y vuelve a llenar
+        encolar(i * 10);
+    }
+    print("  encole 10 20 30 40 50, saco 2:");
+    print(" ", desencolar());
+    print(" ", desencolar());
+    encolar(60);                        // estos dos reusan las celdas liberadas
+    encolar(70);
+    print("\n  ahora quedan (debe salir 30 40 50 60 70):");
+    while (!cola_vacia()) {
+        print(" ", desencolar());
+    }
+    print("\n");
+
+    // ---------------------------------------------------------------
+    // DEQUE (cola doble): inserta y saca por los dos extremos.
+    // ---------------------------------------------------------------
+    print("\n===== DEQUE (cola doble) =====\n");
+    print("vacio al inicio = ", deque_vacia(), "\n");
+    deque_push_fondo(2);                // fondo:        [2]
+    deque_push_fondo(3);                // fondo:        [2 3]
+    deque_push_frente(1);               // frente:       [1 2 3]
+    deque_push_frente(0);               // frente:       [0 1 2 3]
+    print("push_fondo 2,3 y push_frente 1,0 -> tamano = ", deque_tamano(), "\n");
+    print("  frente = ", deque_frente(), ", fondo = ", deque_fondo(), "\n");
+    print("pop_frente (debe dar 0 1): ");
+    print(deque_pop_frente(), " ", deque_pop_frente(), "\n");
+    print("pop_fondo  (debe dar 3 2): ");
+    print(deque_pop_fondo(), " ", deque_pop_fondo(), "\n");
+    print("tamano final = ", deque_tamano(), ", vacio = ", deque_vacia(), "\n");
+    print("error al pop de vacio: frente = ", deque_pop_frente(),
+          ", fondo = ", deque_pop_fondo(), "\n");
+
+    // el deque como pila (solo por el frente) y como cola
+    print("deque usado como PILA (push/pop por el frente): ");
+    deque_push_frente(7);
+    deque_push_frente(8);
+    deque_push_frente(9);
+    while (!deque_vacia()) {
+        print(" ", deque_pop_frente());   // 9 8 7 -> LIFO
+    }
+    print("\ndeque usado como COLA (push fondo, pop frente): ");
+    deque_push_fondo(7);
+    deque_push_fondo(8);
+    deque_push_fondo(9);
+    while (!deque_vacia()) {
+        print(" ", deque_pop_frente());   // 7 8 9 -> FIFO
+    }
+    print("\n");
+
+    x = CENTINELA;                        // usa el #define para evitar warning
+    if (x == CENTINELA) {
+        print("fin de la demostracion\n");
+    }
+    return 0;
+}

@@ -1,0 +1,327 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 2}
+\rhead{\small\color{suave}Análisis léxico del compilador}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 2 — Análisis léxico}\\[4pt]
+  {\large La primera fase del compilador y el lenguaje DJL}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} explicas la \textbf{primera fase} del compilador, el \emph{análisis léxico}. Es la puerta de entrada: lee el programa carácter por carácter y lo convierte en una lista de \emph{tokens} que la persona siguiente (análisis sintáctico) va a usar. Vienes justo después del panorama general. Prepárate para una \textbf{demostración en vivo}: lo más probable es que te pidan mostrar los tokens de un programa real y las dos tablas que produce (símbolos y constantes). Al final de este documento están los comandos exactos, ya verificados.
+\end{idea}
+
+% ====================== 1. QUÉ ES EL ANÁLISIS LÉXICO ======================
+\section{Qué es el análisis léxico}
+
+El análisis léxico es la primera fase del compilador. Su trabajo es leer el texto del programa —una secuencia de caracteres sin estructura— y \textbf{agrupar esos caracteres en unidades con significado} llamadas \emph{tokens}. Es como pasar de letras sueltas a palabras: el léxico no entiende la gramática todavía, solo reconoce las piezas.
+
+Tres términos que debes manejar con soltura:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Token:} la categoría de una pieza del programa (una palabra reservada, un identificador, un número, un operador\ldots). Es lo que el léxico entrega a la fase siguiente.
+  \item \textbf{Lexema:} la cadena concreta de caracteres que formó ese token. En \texttt{while} el token es ``palabra reservada'' y el lexema es el texto \texttt{while}; en \texttt{462} el token es ``constante entera'' y el lexema es \texttt{462}.
+  \item \textbf{Patrón:} la \textbf{expresión regular} que describe qué lexemas pertenecen a cada token. Por ejemplo, un identificador es ``una letra o guion bajo, seguida de letras, dígitos o guiones''. El léxico reconoce cada token aplicando su patrón.
+\end{itemize}
+
+\begin{clave}
+\textbf{La frase para abrir:} ``El análisis léxico es la primera fase del compilador. Lee el programa carácter por carácter y lo parte en \emph{tokens}: palabras reservadas, identificadores, constantes, operadores y delimitadores. Cada token tiene una categoría y un código numérico. Además de reconocer los tokens, va construyendo dos tablas —la de símbolos y la de constantes— que usan las fases siguientes.''
+\end{clave}
+
+El léxico se escribe en \textbf{FLEX}: se declaran los patrones como expresiones regulares y, para cada uno, la acción que se ejecuta al reconocerlo. FLEX genera el autómata que recorre el texto y aplica la regla más larga que coincide.
+
+% ====================== 2. EL LENGUAJE DJL ======================
+\section{El lenguaje DJL y sus categorías léxicas}
+
+DJL es un lenguaje imperativo con palabras reservadas en inglés. El léxico reconoce estas clases de piezas:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Tipos:} \texttt{int}, \texttt{float}, \texttt{bool}, \texttt{char} (y \texttt{void}).
+  \item \textbf{Palabras reservadas:} los tipos, más \texttt{struct}, \texttt{const}, \texttt{if}, \texttt{else}, \texttt{while}, \texttt{do}, \texttt{for}, \texttt{break}, \texttt{continue}, \texttt{return}, \texttt{read}, \texttt{print}, \texttt{true}, \texttt{false} (19 en total).
+  \item \textbf{Identificadores:} nombres de variables, funciones y campos; empiezan por letra o guion bajo y pueden seguir con letras, dígitos o guiones (máximo 31 caracteres).
+  \item \textbf{Constantes:} entera (\texttt{462}), real (\texttt{3.14}, \texttt{1.5e-3}), carácter (\texttt{'a'}, \texttt{'\textbackslash n'}) y cadena (\texttt{"hola"}).
+  \item \textbf{Operadores:} aritméticos (\texttt{+ - * / \%}), relacionales (\texttt{== != < <= > >=}), lógicos (\texttt{\&\& || !}) y asignación (\texttt{=}).
+  \item \textbf{Delimitadores:} \texttt{( ) [ ] \{ \} ; , .}
+\end{itemize}
+
+\textbf{La codificación por centenas.} Cada categoría léxica tiene un número base en centenas, y dentro de ella cada token concreto tiene su propio código. Este esquema está escrito tal cual en la cabecera de \texttt{lexico.l}:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|l|l|l|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Base} & \textbf{Categoría} & \textbf{Base} & \textbf{Categoría} \\ \hline
+100 & palabra reservada & 700 & operador aritmético \\ \hline
+\rowcolor{filagris}200 & identificador & 800 & operador relacional \\ \hline
+300 & constante entera & 900 & operador lógico \\ \hline
+\rowcolor{filagris}400 & constante real & 1000 & asignación \\ \hline
+500 & constante carácter & 1100 & delimitador \\ \hline
+\rowcolor{filagris}600 & constante cadena & 0 & error léxico \\ \hline
+\end{tabular}
+\end{center}
+
+Por ejemplo: \texttt{int} es \textbf{101} (primera palabra reservada), \texttt{while} es \textbf{110}, \texttt{return} es \textbf{115}, \texttt{print} es \textbf{117}; \texttt{!=} es \textbf{802} (segundo relacional), \texttt{\%} es \textbf{705}, \texttt{=} es \textbf{1001}, \texttt{;} es \textbf{1107}. Todo identificador es \textbf{200} y toda constante entera es \textbf{300}: la entrada en la tabla los distingue. Un \textbf{error léxico} se codifica con \textbf{0}.
+
+\begin{nota}
+\textbf{Por qué centenas:} el código del token es un número que la fase siguiente (Bison) necesita para decidir. Agrupar por centenas hace que la categoría se lea ``a ojo'' (todo lo \texttt{1xxx} es asignación o delimitador) y deja hueco para añadir tokens dentro de una categoría sin chocar con otra.
+\end{nota}
+
+% ====================== 3. LAS DOS TABLAS ======================
+\section{Las dos tablas que produce el léxico}
+
+Mientras reconoce tokens, el léxico va llenando \textbf{dos tablas}, cada una \emph{sin repetir entradas}. Fueron la corrección principal del léxico en el Taller 1 y son lo que más te pueden preguntar.
+
+\textbf{Tabla de símbolos} (una fila por identificador distinto): índice, nombre (lexema), categoría, longitud del lexema, número de usos y las líneas donde aparece. El tipo de dato, el ámbito y la dirección quedan \emph{reservados}: el léxico no los puede saber todavía; los llenan el análisis semántico y la generación de código.
+
+\textbf{Tabla de constantes} (una fila por literal de valor distinto): índice, tipo (entera, real, carácter, cadena), lexema, el valor traducido a una \textbf{palabra de 64 bits del DJ-64} (complemento a 2 para enteros, IEEE 754 para reales, código del carácter), número de usos y líneas. Hay una entrada por \emph{valor} distinto: \texttt{1e-12} y \texttt{0.000000000001} son la misma constante.
+
+\begin{clave}
+\textbf{Frase sobre las tablas:} ``El léxico no solo lista tokens: construye la tabla de símbolos y la tabla de constantes. Cada token de un identificador o una constante lleva el índice de su fila en la tabla (\texttt{S3}, \texttt{C2}), así las fases siguientes llegan a esa información desde el token. Columnas como el tipo o la dirección quedan vacías aquí porque el léxico aún no las conoce; las completan el análisis semántico y la generación de código.''
+\end{clave}
+
+% ====================== 4. DÓNDE ESTÁ Y CÓMO SE REUTILIZA ======================
+\section{Dónde está el léxico y cómo se reutiliza}
+
+El analizador léxico es el archivo \texttt{spl/lexico.l} (431 líneas, FLEX). \textbf{Es el mismo del Taller 1}, reutilizado sin reescribirlo. La clave es que se compila de dos maneras distintas según una bandera:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Modo listado} (Taller 1, \texttt{./lexico}): cada regla solo \emph{anota} el token en un listado y llena las tablas. Sirve para ver los tokens de un programa.
+  \item \textbf{Modo compilador} (Taller 2, bandera \texttt{-DCOMPILADOR}): cada regla además \textbf{devuelve} su token al analizador sintáctico (Bison). El código del token es el mismo de la tabla de centenas, y la variable \texttt{yylval} lleva el lexema, la línea y el índice de la entrada en la tabla. Así Bison recibe un token a la vez con todo lo que necesita.
+\end{itemize}
+
+En la compilación, el léxico se une con el analizador sintáctico con un solo \texttt{gcc}:
+
+\begin{lstlisting}[language=bash]
+bison -d -Wall -o compilador.tab.c compilador.y
+flex -o lexico.yy.c lexico.l
+gcc -Wall -Wextra -O2 -DCOMPILADOR -o compilador \
+    compilador.tab.c lexico.yy.c semantico.c generador.c
+\end{lstlisting}
+
+\begin{nota}
+\textbf{Dato para responder ``¿por qué \texttt{yylval}?'':} Bison pide un token llamando a \texttt{yylex()}. El número que se devuelve dice \emph{qué} token es; pero Bison también necesita el \emph{valor} (el texto \texttt{mcd}, el número \texttt{462}, la línea). Ese valor viaja en la variable global \texttt{yylval}. Por eso el léxico, en modo compilador, llena \texttt{yylval} antes de retornar.
+\end{nota}
+
+% ====================== 5. PRUEBAS ======================
+\section{Pruebas del léxico (la demostración en vivo)}
+
+Las pruebas del léxico dentro de la suite son la \textbf{prueba 4} (listado de tokens y las dos tablas de tres programas) y la \textbf{prueba 6g} (detección de errores léxicos). Para correr todo de una vez:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilar_y_probar.sh
+\end{lstlisting}
+
+\subsection{Demostración 1 — Tokens y tablas de un programa}
+
+Para mostrar los tokens de un \texttt{.djl} en vivo, se compila el compilador y se usa la opción \texttt{-l}, que escribe el listado léxico y las dos tablas en un archivo:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilador -l listado.txt pruebas/compilador/mcd.djl -o /dev/null
+cat listado.txt
+\end{lstlisting}
+
+\textbf{Qué sale} \emph{(verificado)}. El programa \texttt{mcd.djl} es el algoritmo de Euclides en su forma mínima. El listado empieza con una fila por token:
+
+\begin{lstlisting}
+LINEA  COL  LEXEMA           CATEGORIA          CODIGO  TABLA
+    3    1  int              PALABRA_RESERVADA     101
+    3    5  mcd              IDENTIFICADOR         200  S1
+    5    5  while            PALABRA_RESERVADA     110
+    5   14  !=               OP_RELACIONAL         802
+    5   17  0                CONSTANTE_ENTERA      300  C1
+   14   27  '\n'             CONSTANTE_CARACTER    500  C4
+\end{lstlisting}
+
+Y termina con las dos tablas y un resumen. En este programa el léxico reconoce \textbf{60 tokens} y \textbf{0 errores}, con \textbf{5 identificadores} y \textbf{4 constantes}:
+
+\begin{lstlisting}
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE  CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  mcd     IDENTIFICADOR     3     2   -     -       -   3, 14
+  2  x       IDENTIFICADOR     1     4   -     -       -   3, 6, 7, 10
+  3  y       IDENTIFICADOR     1     5   -     -       -   3, 5, 6, 7, 8
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA  VALOR  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    0       0      0000000000000000     2  5, 15
+  2  ENTERA    1071    1071   000000000000042F     1  14
+  4  CARACTER  '\n'    10     000000000000000A     1  14
+\end{lstlisting}
+
+Señala tres cosas al mostrarlo: los \textbf{índices} \texttt{S1}/\texttt{C1} que cada token lleva, las columnas \textbf{TIPO/AMBITO/DIR vacías} (las llenan fases posteriores) y la \textbf{palabra de 64 bits} de cada constante (\texttt{462} $\rightarrow$ \texttt{00000000000001CE} en complemento a 2; \texttt{'\textbackslash n'} $\rightarrow$ \texttt{...0A}).
+
+\subsection{Demostración 2 — Detección de errores léxicos (prueba 6g)}
+
+El programa \texttt{pruebas/djl/errores.djl} tiene un error en cada línea a propósito. El léxico los detecta todos y sigue para reportar varios, en vez de parar en el primero:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilador pruebas/djl/errores.djl -o /dev/null
+\end{lstlisting}
+
+\textbf{Qué sale} \emph{(verificado)}. Entre los \textbf{13 errores léxicos} detectados están los dos que conviene nombrar:
+
+\begin{lstlisting}
+linea 13, columna 5: error lexico: directiva sin preprocesar
+    (use el preprocesador): #define TARDE 1
+linea 16, columna 1: error lexico: comentario /* sin cerrar: /*
+\end{lstlisting}
+
+La \textbf{directiva sin preprocesar} (\texttt{\#define} en el código fuente) la detecta porque el léxico espera un programa \emph{ya preprocesado}: si llega un \texttt{\#} es que alguien se saltó el preprocesador. El \textbf{comentario sin cerrar} lo detecta un estado especial de FLEX (\texttt{COMENTARIO}) que, al llegar al fin de archivo dentro de un \texttt{/*}, reporta el error en la línea donde el comentario empezó. El compilador termina con un resumen (``13 error(es) lexico(s)\ldots'') y código de salida distinto de cero, que es lo que la suite verifica.
+
+\subsection{Comandos rápidos para probar el léxico}
+
+Si en la demo te piden un ejemplo \textbf{aún más corto} que \texttt{mcd.djl}, crea un programa mínimo en \texttt{/tmp} en el momento. Al tener una sola línea, la tabla de símbolos y la de constantes quedan de dos filas cada una y todo cabe en pantalla. Primero asegúrate de tener el compilador (si no existe, se compila con un \texttt{gcc}):
+
+\begin{lstlisting}[language=bash]
+cd spl
+bison -d -o compilador.tab.c compilador.y
+flex -o lexico.yy.c lexico.l
+gcc -O2 -DCOMPILADOR -o compilador \
+    compilador.tab.c lexico.yy.c semantico.c generador.c
+\end{lstlisting}
+
+\textbf{Comando 1 — un programa de una línea y su listado completo.} Se crea al vuelo con \texttt{printf}, se lista con \texttt{-l} y se lee con \texttt{cat}:
+
+\begin{lstlisting}[language=bash]
+printf 'int main(){ int x = 5 + 2; }\n' > /tmp/mini.djl
+./compilador -l /tmp/lex.txt /tmp/mini.djl -o /dev/null
+cat /tmp/lex.txt
+\end{lstlisting}
+
+\textbf{Qué sale} \emph{(verificado)}. Trece tokens en una sola línea, y las dos tablas con dos filas cada una. Fíjate en los índices \texttt{S1}/\texttt{S2} y \texttt{C1}/\texttt{C2} que acompañan a identificadores y constantes:
+
+\begin{lstlisting}
+LINEA  COL  LEXEMA   CATEGORIA          CODIGO  TABLA
+    1    1  int      PALABRA_RESERVADA     101
+    1    5  main     IDENTIFICADOR         200  S1
+    1    9  (        DELIMITADOR          1101
+    1   13  int      PALABRA_RESERVADA     101
+    1   17  x        IDENTIFICADOR         200  S2
+    1   19  =        ASIGNACION           1001
+    1   21  5        CONSTANTE_ENTERA      300  C1
+    1   23  +        OP_ARITMETICO         701
+    1   25  2        CONSTANTE_ENTERA      300  C2
+    1   26  ;        DELIMITADOR          1107
+    1   28  }        DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE  CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  main    IDENTIFICADOR     4     1  -     -       -    1
+  2  x       IDENTIFICADOR     1     1  -     -       -    1
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO    LEXEMA  VALOR  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA  5       5      0000000000000005     1  1
+  2  ENTERA  2       2      0000000000000002     1  1
+\end{lstlisting}
+
+El resumen final cierra con \texttt{TOTAL DE TOKENS 13} y \texttt{ERRORES LEXICOS 0}. Es el mismo formato de \texttt{mcd.djl}, pero tan corto que se explica entero en diez segundos.
+
+\textbf{Comando 2 — una constante real y una de carácter.} Útil si te piden mostrar la \textbf{palabra DJ-64} de literales que no son enteros:
+
+\begin{lstlisting}[language=bash]
+printf "int main(){ float r = 3.5; char c = 'a'; }\n" > /tmp/mini2.djl
+./compilador -l /tmp/lex2.txt /tmp/mini2.djl -o /dev/null
+cat /tmp/lex2.txt
+\end{lstlisting}
+
+\textbf{Qué sale} \emph{(verificado)}, la tabla de constantes. La real usa IEEE 754 y el carácter su código:
+
+\begin{lstlisting}
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA  VALOR  PALABRA DJ-64     USOS  LINEAS
+  1  REAL      3.5     3.5    400C000000000000     1  1
+  2  CARACTER  'a'     97     0000000000000061     1  1
+\end{lstlisting}
+
+\textbf{Comando 3 — un error léxico mínimo.} Un solo carácter inválido (\texttt{@}) en una línea, para ver el mensaje de error con línea y columna sin el ruido de los 13 errores de \texttt{errores.djl}:
+
+\begin{lstlisting}[language=bash]
+printf 'int main(){ int x = 3.14 @ 2; }\n' > /tmp/err.djl
+./compilador /tmp/err.djl -o /dev/null
+\end{lstlisting}
+
+\textbf{Qué sale} \emph{(verificado)}. La primera línea es el error léxico; el compilador sale con código $\neq 0$:
+
+\begin{lstlisting}
+linea 1, columna 26: error lexico: caracter no valido: @
+compilador: /tmp/err.djl: 1 error(es) lexico(s), ... ; no se genera codigo
+\end{lstlisting}
+
+\begin{nota}
+\textbf{Por qué un ejemplo mínimo propio:} con \texttt{mcd.djl} la tabla ya es manejable, pero un programa de una línea creado en el momento demuestra que entiendes el flujo (fuente $\rightarrow$ \texttt{-l} $\rightarrow$ listado) y deja tablas tan cortas que puedes señalar fila por fila: este identificador es \texttt{S2}, esta constante es \texttt{C1}, su palabra de 64 bits es esta.
+\end{nota}
+
+\begin{clave}
+\textbf{Frase de cierre para las pruebas:} ``El léxico se prueba de dos formas: con la opción \texttt{-l} mostramos los tokens y las dos tablas de un programa correcto —como \texttt{mcd.djl}, con sus 60 tokens—; y con \texttt{errores.djl} comprobamos que detecta los errores léxicos, como una directiva sin preprocesar o un comentario sin cerrar, y los reporta todos sin detenerse en el primero. Todo esto corre dentro de \texttt{compilar\_y\_probar.sh}, en las pruebas 4 y 6g.''
+\end{clave}
+
+\end{document}

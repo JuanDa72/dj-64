@@ -1,0 +1,77 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/f2.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+    1    1  int                    PALABRA_RESERVADA     101
+    1    5  main                   IDENTIFICADOR         200  S1
+    1    9  (                      DELIMITADOR          1101
+    1   10  )                      DELIMITADOR          1102
+    1   11  {                      DELIMITADOR          1105
+    1   13  float                  PALABRA_RESERVADA     102
+    1   19  a                      IDENTIFICADOR         200  S2
+    1   21  =                      ASIGNACION           1001
+    1   23  7.0                    CONSTANTE_REAL        400  C1
+    1   26  ;                      DELIMITADOR          1107
+    1   28  float                  PALABRA_RESERVADA     102
+    1   34  b                      IDENTIFICADOR         200  S3
+    1   36  =                      ASIGNACION           1001
+    1   38  2.0                    CONSTANTE_REAL        400  C2
+    1   41  ;                      DELIMITADOR          1107
+    1   43  float                  PALABRA_RESERVADA     102
+    1   49  c                      IDENTIFICADOR         200  S4
+    1   51  =                      ASIGNACION           1001
+    1   53  a                      IDENTIFICADOR         200  S2
+    1   55  /                      OP_ARITMETICO         704
+    1   57  b                      IDENTIFICADOR         200  S3
+    1   58  ;                      DELIMITADOR          1107
+    1   60  print                  PALABRA_RESERVADA     117
+    1   65  (                      DELIMITADOR          1101
+    1   66  "div = "               CONSTANTE_CADENA      600  C3
+    1   74  ,                      DELIMITADOR          1108
+    1   76  c                      IDENTIFICADOR         200  S4
+    1   77  ,                      DELIMITADOR          1108
+    1   79  '\n'                   CONSTANTE_CARACTER    500  C4
+    1   83  )                      DELIMITADOR          1102
+    1   84  ;                      DELIMITADOR          1107
+    1   86  return                 PALABRA_RESERVADA     115
+    1   93  0                      CONSTANTE_ENTERA      300  C5
+    1   94  ;                      DELIMITADOR          1107
+    1   96  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  main                            IDENTIFICADOR     4     1  -     -       -    1
+  2  a                               IDENTIFICADOR     1     2  -     -       -    1
+  3  b                               IDENTIFICADOR     1     2  -     -       -    1
+  4  c                               IDENTIFICADOR     1     2  -     -       -    1
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  REAL      7.0                    7                      401C000000000000     1  1
+  2  REAL      2.0                    2                      4000000000000000     1  1
+  3  CADENA    "div = "               6 caracteres           7 palabras           1  1
+  4  CARACTER  '\n'                   10                     000000000000000A     1  1
+  5  ENTERA    0                      0                      0000000000000000     1  1
+
+RESUMEN
+  PALABRA_RESERVADA        6
+  IDENTIFICADOR            7
+  CONSTANTE_ENTERA         1
+  CONSTANTE_REAL           2
+  CONSTANTE_CARACTER       1
+  CONSTANTE_CADENA         1
+  OP_ARITMETICO            1
+  OP_RELACIONAL            0
+  OP_LOGICO                0
+  ASIGNACION               3
+  DELIMITADOR             13
+  TOTAL DE TOKENS         35
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  main                 funcion    int                    global           0 f_main (marco 3)             1    0 S1
+  2  a                    variable   float                  main             1 R6-1                         1    1 S2
+  3  b                    variable   float                  main             1 R6-2                         1    1 S3
+  4  c                    variable   float                  main             1 R6-3                         1    1 S4

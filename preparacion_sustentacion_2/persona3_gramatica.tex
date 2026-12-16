@@ -1,0 +1,314 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 3}
+\rhead{\small\color{suave}La gramática libre de contexto en E-BNF}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+\shorthandoff{"}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 3 — La gramática libre de contexto en E-BNF}\\[4pt]
+  {\large Cómo se define formalmente el lenguaje DJL (Taller 2)}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} expones la \textbf{gramática formal} del lenguaje DJL. Vas después de quien presentó el léxico y antes de quien explica el análisis sintáctico en Bison: tú das la \emph{definición formal} del lenguaje que esos pasos implementan. Explicas qué es una gramática libre de contexto, qué notación E-BNF usamos y cómo está estructurada la gramática de DJL. \textbf{Demo en vivo posible:} abrir \texttt{bottlecaps.de/rr/ui}, pegar el archivo \texttt{djl.ebnf} y generar los \textbf{diagramas de sintaxis} (ferroviarios) en el momento, para mostrar que la gramática es la fuente de esos diagramas.
+\end{idea}
+
+% ====================== 1. QUÉ ES UNA GLC ======================
+\section{Qué es una gramática libre de contexto (GLC)}
+
+Una \textbf{gramática libre de contexto} es un conjunto de \textbf{reglas de producción} que describen, de forma exacta y finita, todas las cadenas válidas de un lenguaje. Cada regla tiene la forma \texttt{A ::= (secuencia de símbolos)}, donde \texttt{A} es un \textbf{no terminal} (un nombre para una construcción del lenguaje, como \texttt{Expresion} o \texttt{Sentencia}) y el lado derecho combina:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{No terminales:} otros nombres de reglas; se siguen expandiendo.
+  \item \textbf{Terminales:} los símbolos concretos que aparecen en el texto del programa (palabras como \texttt{if}, signos como \texttt{';'}, o clases de caracteres como las letras). No se expanden más.
+\end{itemize}
+
+El nombre \textbf{``libre de contexto''} significa que una regla se aplica \emph{sin importar qué haya alrededor}: \texttt{A ::= \dots} se puede usar en cualquier punto donde aparezca \texttt{A}, sin mirar el entorno. Esa independencia del contexto es justo lo que hace que la gramática sea tratable por un analizador y la diferencia de reglas sensibles al contexto (como ``esta variable debe estar declarada'', que son del análisis \emph{semántico}, no del sintáctico).
+
+\begin{clave}
+\textbf{La frase para abrir:} ``La gramática libre de contexto es la \textbf{definición formal} de qué programas son válidos en DJL. No dice qué significan, solo qué forma tienen. Es el nivel del \textbf{análisis sintáctico}: a partir de los tokens que entregó el léxico, decide si la secuencia respeta la estructura del lenguaje y construye el árbol.''
+\end{clave}
+
+% ====================== 2. QUÉ ES E-BNF ======================
+\section{Qué es E-BNF y qué notación usamos}
+
+\textbf{BNF} (Backus–Naur Form) es la notación clásica para escribir GLC. \textbf{E-BNF} (BNF \emph{extendida}) le agrega operadores para expresar repetición y opcionalidad de forma compacta, sin tener que escribir reglas recursivas a mano. Nuestro archivo \texttt{djl.ebnf} usa la \textbf{variante del W3C}, que es la que lee la herramienta de diagramas \texttt{bottlecaps.de/rr/ui}. Sus operadores:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|c|L{10.5cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Notación} & \textbf{Significado} \\ \hline
+\texttt{A ::= x} & define el no terminal \texttt{A} como \texttt{x} \\ \hline
+\rowcolor{filagris}\texttt{x y} & secuencia: primero \texttt{x}, luego \texttt{y} (concatenación) \\ \hline
+\texttt{x | y} & alternativa: \texttt{x} \emph{o} \texttt{y} \\ \hline
+\rowcolor{filagris}\texttt{x?} & opcional: cero o una vez \\ \hline
+\texttt{x*} & cero o más veces \\ \hline
+\rowcolor{filagris}\texttt{x+} & una o más veces \\ \hline
+\texttt{( x )} & agrupa, para aplicar los operadores a un bloque \\ \hline
+\rowcolor{filagris}\texttt{'texto'} \texttt{"texto"} & terminal literal \\ \hline
+\texttt{[a-z]} & clase de caracteres; \texttt{\#xN} un carácter por su código hexadecimal \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nota}
+\textbf{Aclaración importante (te la pueden preguntar):} la nuestra es \textbf{una variante} de E-BNF. La E-BNF \textbf{clásica / ISO 14977} escribe lo opcional con corchetes \texttt{[\ ]}, la repetición con llaves \texttt{\{\ \}} y la concatenación con coma. Las dos notaciones son \textbf{equivalentes} (expresan las mismas gramáticas); solo cambian los símbolos. Usamos la del W3C porque es exactamente la que lee la herramienta con la que generamos los \textbf{diagramas de sintaxis}, y así un mismo archivo sirve de definición y de fuente de los diagramas.
+\end{nota}
+
+% ====================== 3. ESTRUCTURA DE LA GRAMÁTICA ======================
+\section{La estructura de la gramática de DJL}
+
+La gramática completa tiene \textbf{53 no terminales} (confirmado por el verificador) organizados en \textbf{tres niveles}, y cada nivel tiene su propio símbolo inicial:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|l|L{6.6cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Nivel} & \textbf{Símbolo inicial} & \textbf{Qué describe} \\ \hline
+Sintáctico & \texttt{Programa} & la estructura del lenguaje (lo que lee el analizador sintáctico, \texttt{compilador.y}) \\ \hline
+\rowcolor{filagris}Léxico & \texttt{TextoFuente} & cómo se forman los tokens (lo que reconoce \texttt{lexico.l}) \\ \hline
+Preprocesador & \texttt{Directiva} & las directivas \texttt{\#include} y \texttt{\#define}, que corren \emph{antes} de compilar \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection{Ejemplos reales de reglas (nivel sintáctico)}
+
+Estas reglas están tal cual en \texttt{spl/gramatica/djl.ebnf}:
+
+\begin{lstlisting}
+Programa     ::= Elemento*
+Declaracion  ::= 'const'? Tipo Declarador ( ',' Declarador )* ';'
+Dimension    ::= '[' Expresion ']'
+\end{lstlisting}
+
+Leídas en palabras: un \texttt{Programa} es \emph{cero o más} elementos. Una \texttt{Declaracion} es un \texttt{const} \emph{opcional}, un tipo, un primer declarador y \emph{cero o más} declaradores adicionales separados por comas, cerrada con \texttt{';'}. Una \texttt{Dimension} es una expresión entre corchetes (el tamaño de un arreglo). Cada operador E-BNF (\texttt{*}, \texttt{?}, \texttt{( )}) dice exactamente cuántas veces puede aparecer cada parte.
+
+\subsection{La escalera de expresiones: la precedencia está en la estructura}
+
+El punto más importante de la gramática: la \textbf{precedencia de operadores} no se declara aparte, está \textbf{codificada por la forma en niveles} de las reglas. Cada nivel de la ``escalera'' delega en el siguiente, de menor a mayor prioridad:
+
+\begin{lstlisting}
+Expresion  ::= Conjuncion ( '||' Conjuncion )*
+Conjuncion ::= Igualdad   ( '&&' Igualdad   )*
+Igualdad   ::= Relacion   ( ( '==' | '!=' ) Relacion )?
+Relacion   ::= Suma       ( ( '<' | '<=' | '>' | '>=' ) Suma )?
+Suma       ::= Termino    ( ( '+' | '-' ) Termino )*
+Termino    ::= Factor     ( ( '*' | '/' | '%' ) Factor )*
+Factor     ::= ( '-' | '!' )* Primario
+Primario   ::= ConstanteEntera | ConstanteReal | ... | Variable
+             | Llamada | '(' Expresion ')'
+\end{lstlisting}
+
+\begin{clave}
+\textbf{La frase clave de tu exposición:} ``La precedencia está en la estructura. Lo que está \textbf{más abajo} en la escalera se evalúa \textbf{primero}. Por eso, en \texttt{a + b * c}, la multiplicación (\texttt{Termino}) queda anidada \emph{dentro} de la suma (\texttt{Suma}), y se calcula antes. El \texttt{||} está arriba de todo porque es el de menor prioridad, y el \texttt{Primario} está al fondo porque lo atómico, incluido el paréntesis \texttt{'(' Expresion ')'}, es lo primero que se resuelve.''
+\end{clave}
+
+El paréntesis en \texttt{Primario} cierra el ciclo: permite ``volver a subir'' a una expresión completa dentro de lo atómico, que es como se reinicia la precedencia cuando el programador escribe \texttt{(a + b) * c}.
+
+% ====================== 4. DIAGRAMAS DE SINTAXIS ======================
+\section{Los diagramas de sintaxis (entregable exigido)}
+
+Los \textbf{diagramas de sintaxis} —o diagramas \textbf{ferroviarios}— son la representación gráfica de cada regla: un camino de ``vías de tren'' donde seguir una vía válida equivale a escribir una cadena válida. Son un \textbf{entregable exigido} por el enunciado (literal \textbf{c}). Se generan directamente del archivo \texttt{.ebnf}:
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item Abrir \texttt{https://www.bottlecaps.de/rr/ui}.
+  \item Ir a la pestaña \textbf{Edit Grammar} y pegar el contenido de \texttt{spl/gramatica/djl.ebnf}.
+  \item Pulsar \textbf{View Diagram}: la herramienta dibuja un diagrama ferroviario por cada no terminal.
+\end{enumerate}
+
+\begin{nota}
+\textbf{Por qué nuestra notación es la del W3C:} esta herramienta solo entiende la notación W3C (\texttt{? * + | ( )}). Por eso escribimos el \texttt{.ebnf} en esa variante: el \emph{mismo} archivo es a la vez la definición formal de la gramática y la fuente de los diagramas, sin tener que mantener dos versiones.
+\end{nota}
+
+% ====================== 5. RELACIÓN CON BISON ======================
+\section{La relación con Bison (la gramática implementada)}
+
+La \textbf{misma gramática} está implementada en \texttt{spl/compilador.y} para Bison (YACC), pero con una diferencia de notación: \textbf{Bison no entiende los operadores \texttt{* + ?}}. Las repeticiones se reescriben como \textbf{recursión por la izquierda}. El ejemplo más claro:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|L{6cm}|L{7cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{En E-BNF (\texttt{djl.ebnf})} & \textbf{En Bison (\texttt{compilador.y})} \\ \hline
+\texttt{Programa ::= Elemento*} & \texttt{elementos: \%empty | elementos elemento} \\ \hline
+\end{tabular}
+\end{center}
+
+En palabras: ``cero o más elementos'' (\texttt{Elemento*}) se expresa en Bison como ``\texttt{elementos} es o bien \emph{vacío}, o bien otra lista de \texttt{elementos} seguida de un \texttt{elemento} más''. Es la forma recursiva de decir lo mismo.
+
+\begin{clave}
+\textbf{La frase para esta parte:} ``El \texttt{.ebnf} y el \texttt{.y} son la \textbf{misma gramática} escrita de dos maneras: la E-BNF es compacta y legible para humanos y para la herramienta de diagramas; la de Bison usa recursión por la izquierda porque es lo que el generador de analizadores entiende. Las dos \textbf{generan el mismo lenguaje}.''
+\end{clave}
+
+% ====================== 6. DÓNDE ESTÁ Y PRUEBAS ======================
+\section{Dónde está y cómo lo verificamos}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{La gramática:} \texttt{spl/gramatica/djl.ebnf} — 190 líneas, los tres niveles completos.
+  \item \textbf{El verificador:} \texttt{spl/gramatica/verificar\_ebnf.py} — comprueba la salud de la gramática.
+\end{itemize}
+
+La \textbf{prueba 6h} de la suite comprueba que la gramática está \emph{completa}: que cada no terminal usado esté \textbf{definido} (una sola vez) y que cada no terminal definido sea \textbf{alcanzable} desde alguno de los tres símbolos iniciales. Es decir, que \textbf{no haya reglas muertas} ni nombres usados sin definir. El comando (el mismo que invoca \texttt{compilar\_y\_probar.sh} en su paso 6h) es:
+
+\begin{lstlisting}[language=bash]
+cd spl
+python3 gramatica/verificar_ebnf.py gramatica/djl.ebnf
+\end{lstlisting}
+
+\textbf{Salida real (verificada):}
+
+\begin{lstlisting}
+gramatica/djl.ebnf: 53 no terminales, 0 problema(s)
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Frase de cierre:} ``La gramática tiene 53 no terminales en tres niveles y el verificador confirma \textbf{cero problemas}: todos están definidos y todos son alcanzables, no hay reglas muertas. Esa misma gramática es la que genera los diagramas de sintaxis en bottlecaps y la que se implementa en Bison. Una sola definición formal, tres usos.''
+\end{clave}
+
+\subsection{Probar en vivo si la gramática acepta o rechaza un programa}
+
+El verificador confirma que la gramática está \emph{bien formada}, pero no comprueba si un programa concreto respeta la gramática. Para eso el \textbf{juez es el analizador sintáctico}: Bison genera ese analizador a partir de la gramática, así que \textbf{aceptar o rechazar un programa es la gramática misma actuando}. Compilar un archivo \texttt{.djl} y mirar el resultado es la prueba más directa de si la gramática lo acepta.
+
+\textbf{Comando rápido de salud de la gramática} (el mismo del paso 6h, útil tenerlo a mano aquí):
+
+\begin{lstlisting}[language=bash]
+cd spl
+python3 gramatica/verificar_ebnf.py gramatica/djl.ebnf
+\end{lstlisting}
+
+Salida real:
+
+\begin{lstlisting}
+gramatica/djl.ebnf: 53 no terminales, 0 problema(s)
+\end{lstlisting}
+
+\textbf{Caso 1 — un programa que SÍ cumple la gramática (ACEPTADO).} Creamos un programa bien formado y lo compilamos; el código de salida \texttt{0} y la ausencia de errores significan que el analizador reconoció la estructura:
+
+\begin{lstlisting}[language=bash]
+cd spl
+printf 'int main() {\n    int x = 2 + 3 * 4;\n    return 0;\n}\n' > /tmp/ok.djl
+./compilador /tmp/ok.djl -o /dev/null ; echo "exit: $?"
+\end{lstlisting}
+
+Salida real:
+
+\begin{lstlisting}
+compilador: /tmp/ok.djl -> /dev/null: 1 funcion(es), 0 variable(s) global(es), 0 errores
+exit: 0
+\end{lstlisting}
+
+\textbf{Caso 2 — un programa que NO cumple la gramática (RECHAZADO).} Quitamos la expresión que debía ir tras el \texttt{'+'}. La gramática dice que \texttt{Suma ::= Termino ( ( '+' | '-' ) Termino )*}: después de un \texttt{'+'} tiene que venir otro \texttt{Termino}. El analizador encuentra \texttt{';'} donde esperaba una expresión y rechaza el programa con código de salida \texttt{1}:
+
+\begin{lstlisting}[language=bash]
+cd spl
+printf 'int main() {\n    int x = 2 + ;\n    return 0;\n}\n' > /tmp/mal.djl
+./compilador /tmp/mal.djl -o /dev/null ; echo "exit: $?"
+\end{lstlisting}
+
+Salida real:
+
+\begin{lstlisting}
+linea 2: error sintactico: se encontro ";" y se esperaba una expresion
+compilador: /tmp/mal.djl: 0 error(es) lexico(s), 1 sintactico(s) y 0 semantico(s); no se genera codigo
+exit: 1
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Por qué esto prueba la gramática:} el mensaje \texttt{se esperaba una expresion} \textbf{es literalmente la gramática hablando}. El analizador que rechazó el programa fue generado por Bison a partir de nuestras reglas; cuando dice ``esperaba una expresión'', está citando la regla \texttt{Suma} que exige un \texttt{Termino} después del \texttt{'+'}. Aceptar el Caso 1 y rechazar el Caso 2 es la gramática aplicándose sobre entradas reales.
+\end{clave}
+
+\begin{nota}
+\textbf{El matiz que te pueden preguntar:} el archivo \texttt{djl.ebnf} es la gramática \textbf{escrita} (para documentar y generar los diagramas ferroviarios); el compilador es la gramática \textbf{implementada} (la que de verdad acepta o rechaza). Las dos \textbf{describen el mismo lenguaje}: una es la definición formal legible y la otra es esa misma definición ejecutándose. Por eso la prueba en vivo con el compilador vale como evidencia de qué acepta la gramática.
+\end{nota}
+
+\subsection{Ver la gramática trabajando paso a paso (prueba de escritorio)}
+
+La opción \texttt{-d} compila el mismo programa aceptado mostrando el \textbf{análisis sintáctico LALR(1)} acción por acción (desplazar / reducir). Cada ``reducir'' es \textbf{una regla de la gramática aplicándose}:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilador -d /tmp/ok.djl
+\end{lstlisting}
+
+Fragmento real de la traza (la parte de \texttt{2 + 3 * 4}):
+
+\begin{lstlisting}
+  paso  pila                                      preanalisis     accion
+    28  ...icador dimensiones = suma + termino *  4         desplazar constante entera
+    29  ...s = suma + termino * constante entera  -         reducir primario -> constante entera
+    30  ...mensiones = suma + termino * primario  -         reducir factor -> primario
+    31  ...dimensiones = suma + termino * factor  -         reducir termino -> termino * factor
+    32  ...ificador dimensiones = suma + termino  ;         reducir suma -> suma + termino
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Lo que demuestra la traza:} en el paso 31 se reduce \texttt{termino -> termino * factor} (la multiplicación) \textbf{antes} de que en el paso 32 se reduzca \texttt{suma -> suma + termino} (la suma). Es exactamente la precedencia de la escalera de expresiones: lo que está más abajo (\texttt{Termino}) se resuelve primero. La gramática no solo acepta el programa, decide \emph{en qué orden} se agrupan los operadores.
+\end{clave}
+
+\end{document}

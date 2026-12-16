@@ -1,0 +1,2 @@
+servidor (maquina 1): calcule 5! = 120
+servidor (maquina 1): calcule 7! = 5040

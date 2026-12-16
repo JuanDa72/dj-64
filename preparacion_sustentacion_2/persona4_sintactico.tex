@@ -1,0 +1,395 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 4}
+\rhead{\small\color{suave}Análisis sintáctico (Bison/YACC)}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+\shorthandoff{"}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 4 — Análisis sintáctico}\\[4pt]
+  {\large El parser con Bison/YACC: de los tokens al árbol}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} expones la \textbf{segunda fase} del compilador, el \emph{analizador sintáctico}. Recibes los tokens de la Persona del léxico y muestras cómo se comprueba que forman un programa válido y cómo se construye el \textbf{árbol sintáctico}. Tu demo en vivo es muy potente: la \textbf{prueba de escritorio} \texttt{./compilador -d}, que imprime el análisis paso a paso (cada \emph{desplazar} y cada \emph{reducir}). Después de ti entran el análisis semántico y la generación de código, que trabajan sobre el árbol que tú construyes.
+\end{idea}
+
+% ====================== 1. QUÉ ES EL ANÁLISIS SINTÁCTICO ======================
+\section{Qué es el análisis sintáctico}
+
+El análisis sintáctico es la fase que \textbf{comprueba que el programa está bien formado} y lo representa como un árbol. Recibe la cadena de \textbf{tokens} que produjo el análisis léxico y verifica que esa secuencia encaja en las reglas de la \textbf{gramática} del lenguaje. Si encaja, construye el \textbf{árbol sintáctico} (el programa representado como estructura de datos); si en algún punto los tokens no pueden formar ninguna regla, declara un \textbf{error de sintaxis}.
+
+\begin{center}
+\small\ttfamily
+tokens (del léxico) $\;\to\;$ [\textbf{análisis sintáctico}] $\;\to\;$ árbol sintáctico
+\end{center}
+
+El léxico responde ``esto es una palabra válida''; el sintáctico responde ``estas palabras, en este orden, forman una frase válida''. Por ejemplo, los tokens de \texttt{int x = 3 ;} forman una declaración correcta, pero \texttt{int = 3 ;} es una secuencia de tokens válidos que \emph{no} forma ninguna regla: falta el identificador, y eso es un error sintáctico.
+
+\begin{clave}
+\textbf{La frase para abrir:} ``El análisis sintáctico toma los tokens del léxico y comprueba que, juntos y en ese orden, forman un programa válido según la gramática de DJL. Mientras lo comprueba, va construyendo el árbol sintáctico, que es la estructura sobre la que trabajan la fase semántica y la de generación de código. Si los tokens no encajan en ninguna regla, reporta un error de sintaxis.''
+\end{clave}
+
+% ====================== 2. LA HERRAMIENTA ======================
+\section{La herramienta: Bison (el YACC de GNU)}
+
+No escribimos el parser a mano. Le pasamos la \textbf{gramática} a \textbf{Bison} (la versión GNU de YACC) y Bison \textbf{genera el parser en C}:
+
+\begin{center}
+\small\ttfamily
+spl/compilador.y $\;\to\;$ [\textbf{bison}] $\;\to\;$ compilador.tab.c (parser en C)
+\end{center}
+
+El parser que genera Bison es un \textbf{analizador ascendente LALR(1)}. Conviene desglosar el nombre:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Ascendente (bottom-up):} no parte del símbolo inicial para ir bajando; al revés, parte de los tokens y los va \emph{juntando} hasta llegar al símbolo inicial \texttt{programa}. Arma el árbol desde las hojas hacia la raíz.
+  \item \textbf{L:} lee los tokens de \textbf{izquierda a derecha}.
+  \item \textbf{A:} deriva por la derecha (\emph{rightmost}), pero en reversa, propio del análisis ascendente.
+  \item \textbf{(1):} usa \textbf{un} token de \textbf{anticipación} (\emph{lookahead}): mira el token siguiente sin consumirlo para decidir qué hacer.
+\end{itemize}
+
+En cada paso el parser elige entre dos acciones sobre una \textbf{pila} de símbolos:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Desplazar (shift):} meter el token de entrada en la pila, porque todavía no se puede formar ninguna regla.
+  \item \textbf{Reducir (reduce):} cuando la cima de la pila coincide con el \emph{lado derecho} de una regla, se reemplazan esos símbolos por el \textbf{no terminal} del lado izquierdo. Esa reducción es el momento en que se ejecuta la acción semántica y se arma un trozo del árbol.
+\end{itemize}
+
+\begin{nota}
+\textbf{Dato que da seguridad:} nuestra gramática no tiene \textbf{conflictos} en Bison (ni shift/reduce ni reduce/reduce). Es LALR(1) limpia, así que para cada estado y cada token de anticipación hay una única acción. Al compilar con \texttt{bison -d -Wall} no aparece ningún aviso de conflicto.
+\end{nota}
+
+% ====================== 3. LAS TRES SECCIONES ======================
+\section{Las tres secciones de un archivo YACC/Bison}
+
+Un archivo \texttt{.y} se divide en tres secciones separadas por \texttt{\%\%}. Así se ve la estructura de \texttt{compilador.y}:
+
+\begin{lstlisting}
+%{  /* codigo C que se copia tal cual arriba del parser */  %}
+   ... DECLARACIONES: %token, %union, %type, precedencias ...
+%%
+   ... REGLAS de la gramatica con sus acciones { ... } ...
+%%
+   ... CODIGO C auxiliar: yyerror, yyreport_syntax_error, main ...
+\end{lstlisting}
+
+\subsection{Sección 1 — Declaraciones}
+
+Aquí se declaran los \textbf{tokens} (con \texttt{\%token}), el tipo de los \textbf{atributos} de cada símbolo (con \texttt{\%union} y \texttt{\%type}) y las precedencias. Los códigos de los tokens son exactamente los del léxico del Taller 1 (\texttt{101} es \texttt{int}, \texttt{701} es \texttt{+}, etc.):
+
+\begin{lstlisting}
+%union {
+    Lexema lex;          /* el atributo de un token (texto, linea) */
+    Nodo *nodo;          /* el atributo de una expresion = nodo del arbol */
+    Tipo *tipo;  Simbolo *simbolo;  Firma *firma;  ...
+}
+%token <lex> TK_MAS 701 "+" TK_MENOS 702 "-" TK_POR 703 "*"
+%type <nodo> expresion suma termino factor primario
+\end{lstlisting}
+
+\texttt{\%union} enumera todos los tipos que puede tener el \emph{valor} de un símbolo; \texttt{<lex>} y \texttt{<nodo>} dicen cuál usa cada símbolo. Un token como \texttt{"+"} lleva un \texttt{Lexema}; un no terminal como \texttt{expresion} lleva un puntero a \texttt{Nodo} del árbol.
+
+\subsection{Sección 2 — Reglas de la gramática}
+
+Cada regla tiene la forma \texttt{izquierda : derecha \{ acción \}}. La acción, entre llaves, es código C que se ejecuta \textbf{cuando se reduce} esa regla. En DJL casi todas las acciones construyen un trozo del árbol:
+
+\begin{lstlisting}
+suma
+    : suma "+" termino   { $$ = binario(701, $1, $3, $2.linea); }
+    | suma "-" termino   { $$ = binario(702, $1, $3, $2.linea); }
+    | termino
+    ;
+\end{lstlisting}
+
+\subsection{Sección 3 — Código C auxiliar}
+
+La tercera sección es C normal. Contiene \texttt{yyerror} (mensaje básico de error), la función de error personalizada y el \texttt{main}, que abre el archivo y llama a \texttt{yyparse()} —el parser que generó Bison— para arrancar todo el análisis:
+
+\begin{lstlisting}
+int main(int argc, char **argv) {
+    ...
+    yyin = fopen(entrada, "r");   /* el archivo .djl de entrada */
+    int r = yyparse();            /* arranca el analisis sintactico */
+    ...
+}
+\end{lstlisting}
+
+% ====================== 4. EL MECANISMO $$ / $1 / $2 ======================
+\section{El mecanismo \texttt{\$\$} / \texttt{\$1} / \texttt{\$2}}
+
+Dentro de una acción, Bison numera los símbolos del lado derecho: \texttt{\$1}, \texttt{\$2}, \texttt{\$3}\dots\ son, en orden, el valor de cada símbolo de la derecha, y \texttt{\$\$} es el valor del no terminal del lado izquierdo (el resultado de la reducción). La regla real de la suma:
+
+\begin{lstlisting}
+suma : suma "+" termino   { $$ = binario(701, $1, $3, $2.linea); }
+\end{lstlisting}
+
+Aquí \texttt{\$1} es el nodo de la sub-suma de la izquierda, \texttt{\$3} es el nodo del término de la derecha, \texttt{\$2} es el token \texttt{"+"} (del que tomamos \texttt{.linea} para los mensajes de error), y \texttt{\$\$} es el nodo que la regla produce. \texttt{binario(701, \$1, \$3, ...)} crea un \textbf{nodo del árbol} cuya operación es el \texttt{+} (código 701) y cuyos dos hijos son \texttt{\$1} y \texttt{\$3}.
+
+\begin{clave}
+\textbf{La comparación que deja claro el punto:} ``En una calculadora clásica la acción sería \texttt{\$\$ = \$1 + \$3}: el resultado es un \emph{número}, se suma al momento. En nuestro compilador \texttt{\$\$} no es un número, es un \emph{nodo de árbol} que \emph{representa} la suma, con \texttt{\$1} y \texttt{\$3} como hijos. No calculamos el valor, construimos la estructura; el valor real se calculará cuando el programa se ejecute en el DJ-64.''
+\end{clave}
+
+% ====================== 5. EL ÁRBOL Y LA RECURSIÓN IZQUIERDA ======================
+\section{El árbol resultante y la recursión por la izquierda}
+
+Las reglas de las operaciones usan \textbf{recursión por la izquierda}: el no terminal se repite en el extremo izquierdo de su propio lado derecho (\texttt{suma : suma "+" termino}). Esto hace dos cosas:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item Da \textbf{asociatividad a la izquierda}: \texttt{a - b - c} se agrupa como \texttt{(a - b) - c}, que es lo correcto para la resta. El árbol tiene la resta más externa en la raíz, con \texttt{(a-b)} como hijo izquierdo.
+  \item Es la forma \textbf{natural y eficiente} para un parser ascendente LALR: la recursión izquierda se consume con la pila sin crecer sin control, al contrario que la recursión derecha.
+\end{itemize}
+
+\begin{nota}
+\textbf{Un matiz fino que puede caer en preguntas:} el árbol se \textbf{construye de abajo hacia arriba} (bottom-up), porque LALR es ascendente: primero se arman las hojas (constantes, variables) y al reducir se van juntando en nodos cada vez más grandes hasta la raíz. Ya construido, el \emph{generador de código} lo recorre de arriba hacia abajo (top-down) para emitir ensamblador. Construcción ascendente, recorrido descendente: no es contradicción, son dos momentos distintos.
+\end{nota}
+
+% ====================== 6. ERRORES EN ESPAÑOL Y RECUPERACIÓN ======================
+\section{Detalle que da puntos: errores en español y recuperación}
+
+Dos cosas elevan la calidad del parser por encima de lo mínimo:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=3pt]
+  \item \textbf{Mensajes de error en español personalizados.} Con \texttt{\%define parse.error custom} le decimos a Bison que, en vez de su mensaje genérico en inglés, llame a nuestra función \texttt{yyreport\_syntax\_error}. Esa función dice \emph{qué} token se encontró y \emph{qué} se esperaba, en español: ``se esperaba una expresión'', ``se esperaba una sentencia o una declaración'', etc.
+  \item \textbf{Recuperación de errores.} La gramática incluye reglas con el símbolo especial \texttt{error}, por ejemplo \texttt{item : error ";"}. Cuando aparece un error, el parser descarta tokens hasta encontrar un \texttt{;} y sigue analizando desde ahí (modo de pánico). Así puede reportar \textbf{varios errores en una sola corrida} en lugar de parar en el primero.
+\end{itemize}
+
+\begin{lstlisting}
+%define parse.error custom       /* usa nuestro mensaje en espanol */
+
+item
+    : declaracion
+    | sentencia
+    | error ";"   { yyerrok; $$ = NULL; }   /* recupera en el ';' */
+    ;
+\end{lstlisting}
+
+\textbf{Qué muestra en la práctica} (salida real con el archivo de errores de la suite): cada línea produce su propio mensaje, sin cascada:
+
+\begin{lstlisting}
+linea 6: error sintactico: se encontro identificador b y se esperaba ";" o un operador
+linea 7: error sintactico: se encontro identificador a y se esperaba "("
+linea 10: error sintactico: se encontro "else" y se esperaba una sentencia o una declaracion
+linea 13: error sintactico: se encontro "/" y se esperaba una expresion
+\end{lstlisting}
+
+% ====================== 7. DÓNDE ESTÁ ======================
+\section{Dónde está y cómo se compila}
+
+Todo el analizador sintáctico está en \textbf{\texttt{spl/compilador.y}} (593 líneas: las tres secciones, con la gramática completa de DJL y las acciones semánticas). Se traduce a C con \textbf{Bison} y se enlaza con el léxico, el semántico y el generador:
+
+\begin{lstlisting}[language=bash]
+cd spl
+bison -d -o compilador.tab.c compilador.y   # genera el parser en C
+flex  -o lexico.yy.c lexico.l               # el lexico (tokens)
+gcc -O2 -DCOMPILADOR -o compilador \
+    compilador.tab.c lexico.yy.c semantico.c generador.c
+\end{lstlisting}
+
+El orquestador \texttt{spl.sh} y la suite \texttt{compilar\_y\_probar.sh} hacen esto automáticamente cuando el \texttt{.y} cambia.
+
+% ====================== 8. DEMO EN VIVO ======================
+\section{Demo en vivo: la prueba de escritorio \texttt{-d}}
+
+\begin{idea}
+\textbf{Demo en vivo (la prueba 6c de la suite).} La opción \texttt{-d} activa la \textbf{prueba de escritorio}: imprime el análisis \textbf{paso a paso}, con tres columnas —la \textbf{pila} (cima a la derecha, \texttt{\$} es el fondo), el \textbf{preanálisis} (el token de anticipación) y la \textbf{acción} (\emph{desplazar} un token o \emph{reducir} una regla). Es la forma más visual de ``ver'' el algoritmo LALR(1) funcionando.
+
+\medskip
+\textbf{Comando (ya verificado que funciona):}
+\begin{lstlisting}[language=bash]
+cd spl
+# 1) compila el compilador (si no esta compilado)
+bison -d -o compilador.tab.c compilador.y && flex -o lexico.yy.c lexico.l \
+  && gcc -O2 -DCOMPILADOR -o compilador \
+     compilador.tab.c lexico.yy.c semantico.c generador.c
+# 2) corre la prueba de escritorio sobre el mcd de Euclides
+./compilador -d pruebas/compilador/mcd.djl
+\end{lstlisting}
+\end{idea}
+
+El programa de entrada es el algoritmo de Euclides en su forma mínima:
+
+\begin{lstlisting}
+int mcd(int x, int y) {
+    int r;
+    while (y != 0) { r = x % y;  x = y;  y = r; }
+    return x;
+}
+\end{lstlisting}
+
+\textbf{Fragmento real de la salida} (copiado de la ejecución; la cabecera y los primeros pasos):
+
+\begin{lstlisting}
+PRUEBA DE ESCRITORIO: analisis sintactico LALR(1) de pruebas/compilador/mcd.djl
+
+  paso  pila                              preanalisis   accion
+     1  $                                 -             reducir   elementos -> (vacio)
+     2  $ elementos                       int           desplazar int
+     3  $ elementos int                   -             reducir   tipo -> int
+     4  $ elementos tipo                  mcd           desplazar identificador
+     5  $ elementos tipo identificador    (             desplazar (
+     6  $ elementos tipo identificador (  int           desplazar int
+     7  $ elementos tipo identificador ( int  -         reducir   tipo -> int
+     8  $ elementos tipo identificador ( tipo  x        desplazar identificador
+     9  ...po identificador ( tipo identificador  ,     reducir   parametro -> tipo identificador
+\end{lstlisting}
+
+Más adentro se ve cómo se arma una expresión con las reducciones en cadena (el \texttt{y} del \texttt{while} subiendo de \texttt{variable} hasta \texttt{termino}):
+
+\begin{lstlisting}
+    36  ...while ( identificador  !=   reducir   variable -> identificador
+    37  ...while ( variable       !=   reducir   primario -> variable
+    38  ...while ( primario       !=   reducir   factor -> primario
+    39  ...while ( factor         !=   reducir   termino -> factor
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Qué decir mientras corre la demo:} ``Cada \emph{desplazar} mete el token en la pila; cada \emph{reducir} reconoce que la cima forma el lado derecho de una regla y la reemplaza por el no terminal, y ahí mismo se construye el nodo del árbol. Fíjense en los pasos 36 a 39: el identificador \texttt{y} sube de \texttt{variable} a \texttt{primario}, \texttt{factor} y \texttt{termino}, una reducción por nivel de precedencia. Al final la traza dice \texttt{aceptar}: el programa es sintácticamente válido y el árbol quedó construido.''
+\end{clave}
+
+\begin{nota}
+\textbf{Si piden ver errores en vivo:} corre \texttt{./compilador pruebas/compilador/errores\_sintacticos.djl}. Imprime \textbf{7 errores}, uno por línea mal escrita, recuperándose en cada \texttt{;} sin encadenar errores falsos (la prueba 6f de la suite). Demuestra el mensaje en español y la recuperación en modo de pánico de los que hablaste en la sección 7.
+\end{nota}
+
+% ====================== 9. COMANDOS RÁPIDOS ======================
+\section{Comandos rápidos para el análisis sintáctico}
+
+Cuatro comandos cortos, todos \textbf{ejecutados y verificados}, para respaldar la exposición sin depender de un programa largo. Usan archivos mínimos en \texttt{/tmp} para que la traza quepa en pantalla.
+
+\subsection{1. Bison genera el parser sin ningún conflicto}
+
+La gramática es LALR(1) limpia: Bison no reporta ni un conflicto shift/reduce ni reduce/reduce. Sin salida y con código de retorno 0 significa ``sin avisos'':
+
+\begin{lstlisting}[language=bash]
+cd spl
+bison -d -o /tmp/c.tab.c compilador.y 2>&1 | head   # sin salida
+bison -Wcounterexamples -d -o /tmp/c2.tab.c compilador.y 2>&1 | head
+\end{lstlisting}
+
+Ambos no imprimen nada: ni un \texttt{warning: N shift/reduce conflicts}. Esto confirma el dato de la sección 2.
+
+\subsection{2. Prueba de escritorio sobre un programa mínimo}
+
+Un programa de una línea deja la traza completa en unos 45 pasos, legible de un vistazo. El \texttt{-o /dev/null} descarta el ensamblador generado para que solo se vea la traza:
+
+\begin{lstlisting}[language=bash]
+cd spl
+printf 'int main(){ int x = 1 + 2; }\n' > /tmp/mini.djl
+./compilador -d /tmp/mini.djl -o /dev/null
+\end{lstlisting}
+
+El tramo de la suma \texttt{1 + 2} enseña a la vez un \textbf{desplazar} y los \textbf{reducir} que arman el árbol (salida real):
+
+\begin{lstlisting}
+    21  ...o identificador dimensiones = termino  +   reducir   suma -> termino
+    22  ...tipo identificador dimensiones = suma  +   desplazar +
+    23  ...po identificador dimensiones = suma +  2   desplazar constante entera
+    24  ...dimensiones = suma + constante entera  -   reducir   primario -> constante entera
+    27  ...ificador dimensiones = suma + termino  ;   reducir   suma -> suma + termino
+\end{lstlisting}
+
+En el paso 22 se \emph{desplaza} el \texttt{+}; cuando el \texttt{2} ya subió hasta \texttt{termino}, el paso 27 \emph{reduce} con \texttt{suma -> suma + termino} y ahí se crea el nodo del árbol. La traza termina en \texttt{aceptar} (paso 45): el programa es sintácticamente válido.
+
+\subsection{3. Error de sintaxis con mensaje en español}
+
+Una expresión vacía (\texttt{int x = ;}) dispara el mensaje personalizado en español, que dice qué se encontró y qué se esperaba:
+
+\begin{lstlisting}[language=bash]
+cd spl
+printf 'int main(){ int x = ; }\n' > /tmp/mal.djl
+./compilador /tmp/mal.djl -o /dev/null
+\end{lstlisting}
+
+Salida real (el proceso termina con código 1):
+
+\begin{lstlisting}
+linea 1: error sintactico: se encontro ";" y se esperaba una expresion
+compilador: /tmp/mal.djl: 0 error(es) lexico(s), 1 sintactico(s) y 0 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\subsection{4. Recuperación: varios errores en una sola pasada}
+
+El archivo de errores de la suite tiene varias líneas mal escritas. El parser se recupera en cada \texttt{;} y reporta \textbf{7 errores}, uno por línea, sin encadenar errores falsos:
+
+\begin{lstlisting}[language=bash]
+cd spl
+./compilador pruebas/compilador/errores_sintacticos.djl -o /dev/null
+\end{lstlisting}
+
+Salida real (recortada a las primeras y últimas líneas):
+
+\begin{lstlisting}
+linea 6: error sintactico: se encontro identificador b y se esperaba ";" o un operador
+linea 7: error sintactico: se encontro identificador a y se esperaba "("
+...
+linea 13: error sintactico: se encontro "/" y se esperaba una expresion
+compilador: ...errores_sintacticos.djl: 0 error(es) lexico(s), 7 sintactico(s) y 0 semantico(s); no se genera codigo
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Qué demuestra cada comando:} el \textbf{1} respalda ``gramática sin conflictos''; el \textbf{2} hace visible el ciclo \emph{desplazar/reducir} del algoritmo LALR(1); el \textbf{3} muestra el mensaje de error en español; el \textbf{4} prueba la recuperación en modo de pánico. Juntos cubren las secciones 2, 6 y 8 con salida real y corta.
+\end{clave}
+
+\end{document}

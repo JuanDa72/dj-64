@@ -1,0 +1,60 @@
+// calculadora.djl - Calculadora remota entre DOS maquinas (cliente/servidor).
+//
+// Patron cliente/servidor clasico, repartido en dos DJ-64 unidos por red:
+//   - El SERVIDOR vive en la maquina 1. Sabe calcular el factorial de un numero.
+//   - El CLIENTE vive en la maquina 2. Le pide al servidor "calculame N!" y,
+//     cuando la respuesta llega por la red, la imprime.
+//
+// Lo que demuestra: una maquina DELEGA un trabajo a otra que esta en otro
+// computador y recibe el resultado, sin saber como ni donde se calcula. El
+// mismo .hex corre en las dos maquinas; cada actor vive donde dice "crear ... en".
+//
+// El cliente manda dos peticiones distintas para que se vea mas de un ida y
+// vuelta. Como el servidor devuelve tambien el numero pedido, el cliente sabe
+// a que peticion corresponde cada resultado.
+//
+// Ejecutar (dos maquinas):
+//   cd spl
+//   ./spl.sh -r ../pruebas/actores/calculadora.djl
+
+actor Servidor {
+    // Recibe: a quien responder (el cliente) y el numero a calcular.
+    recibir calcular(actor Cliente quien, int n) {
+        int i;
+        int fact = 1;
+        for (i = 2; i <= n; i = i + 1) {
+            fact = fact * i;
+        }
+        print("servidor (maquina ", aqui, "): calcule ", n, "! = ", fact, "\n");
+        enviar(quien, resultado, n, fact);     // responde por la red
+    }
+}
+
+actor Cliente(actor Servidor s) {
+    actor Servidor servidor = s;
+    int pendientes;
+
+    recibir pedir(int n) {
+        print("cliente (maquina ", aqui, "): pido el factorial de ", n, "\n");
+        pendientes = pendientes + 1;
+        enviar(servidor, calcular, yo, n);     // peticion por la red
+    }
+
+    recibir resultado(int n, int valor) {
+        print("cliente (maquina ", aqui, "): el factorial de ", n, " es ", valor, "\n");
+        pendientes = pendientes - 1;
+        if (pendientes == 0) {
+            print("cliente: no me quedan peticiones pendientes\n");
+        }
+    }
+}
+
+int main() {
+    actor Servidor s = crear Servidor() en 1;     // servidor en la maquina 1
+    actor Cliente c = crear Cliente(s) en 2;      // cliente  en la maquina 2
+
+    enviar(c, pedir, 5);      // dos peticiones distintas,
+    enviar(c, pedir, 7);      // para ver mas de un ida y vuelta
+
+    return 0;
+}

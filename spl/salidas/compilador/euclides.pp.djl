@@ -1,0 +1,91 @@
+// euclides.djl - Algoritmo de Euclides: maximo comun divisor (MCD),
+// minimo comun multiplo (MCM) y coeficientes de Bezout (Euclides extendido).
+//   mcd(a, b) = mcd(b, a mod b)   y   mcd(a, 0) = a
+// Taller 02 - programa de prueba 1 (secuencia, iteracion, recursion, arreglos)
+
+
+int a[6];
+int b[6];
+int bezout[2];          // coeficientes s y t del Euclides extendido
+
+// version iterativa: se repite r = x mod y hasta que el residuo es 0
+int mcd(int x, int y) {
+    int r;
+    if (x < 0) { x = -x; }
+    if (y < 0) { y = -y; }
+    while (y != 0) {
+        r = x % y;
+        x = y;
+        y = r;
+    }
+    return x;
+}
+
+// version recursiva: la misma definicion, escrita tal cual
+int mcd_rec(int x, int y) {
+    if (y == 0) {
+        return x;
+    }
+    return mcd_rec(y, x % y);
+}
+
+// Euclides extendido: devuelve d = mcd(x, y) y deja en bezout[0] y
+// bezout[1] los enteros s y t tales que s*x + t*y = d
+int extendido(int x, int y) {
+    int d, s, t;
+    if (y == 0) {
+        bezout[0] = 1;
+        bezout[1] = 0;
+        return x;
+    }
+    d = extendido(y, x % y);
+    s = bezout[1];
+    t = bezout[0] - (x / y) * bezout[1];
+    bezout[0] = s;
+    bezout[1] = t;
+    return d;
+}
+
+int mcm(int x, int y) {
+    if (x == 0 || y == 0) {
+        return 0;
+    }
+    return x / mcd(x, y) * y;
+}
+
+int main() {
+    int i, d, x, y, pasos;
+    a[0] = 48;          b[0] = 18;
+    a[1] = 1071;        b[1] = 462;
+    a[2] = 270;         b[2] = 192;
+    a[3] = 17;          b[3] = 5;
+    a[4] = 0;           b[4] = 9;
+    a[5] = 123456789;   b[5] = 987654321;
+
+    print("Algoritmo de Euclides\n");
+    for (i = 0; i < 6; i = i + 1) {
+        d = mcd(a[i], b[i]);
+        print("mcd(", a[i], ", ", b[i], ") = ", d);
+        if (mcd_rec(a[i], b[i]) != d) {
+            print("  ERROR: la version recursiva no coincide");
+        }
+        print("   mcm = ", mcm(a[i], b[i]));
+        d = extendido(a[i], b[i]);
+        print("   ", bezout[0], " * ", a[i], " + ", bezout[1], " * ", b[i], " = ",
+              bezout[0] * a[i] + bezout[1] * b[i], '\n');
+    }
+
+    // un par leido del teclado y la traza de sus divisiones
+    read(x, y);
+    print("\nmcd(", x, ", ", y, ") paso a paso:\n");
+    pasos = 0;
+    while (y != 0) {
+        pasos = pasos + 1;
+        print("  ", x, " = ", x / y, " * ", y, " + ", x % y, '\n');
+        d = x % y;
+        x = y;
+        y = d;
+    }
+    print("mcd = ", x, " en ", pasos, " divisiones\n");
+    return 0;
+}

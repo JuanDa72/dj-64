@@ -1,0 +1,91 @@
+// semaforo.djl - Escenario 2: exclusion mutua con un actor semaforo.
+// Dos clientes, uno en cada maquina, usan varias veces el mismo recurso. El
+// semaforo da el permiso a uno solo y guarda a los demas en una cola. El
+// recurso cuenta cuantos clientes hay adentro a la vez. Con la entrada 0 los
+// clientes no piden permiso, para comprobar que sin semaforo si se cruzan.
+// Ejecutar: echo 1 | ./spl.sh -r pruebas/actores/semaforo.djl
+
+
+
+
+actor Semaforo {
+    bool ocupado;
+    actor Cliente cola[8];
+    int primero, esperando;
+
+    recibir adquirir(actor Cliente quien) {
+        if (!ocupado) {
+            ocupado = true;
+            enviar(quien, permiso);
+        } else {                            // espera en la cola, en orden de llegada
+            cola[(primero + esperando) % 8] = quien;
+            esperando = esperando + 1;
+        }
+    }
+
+    recibir liberar() {
+        if (esperando == 0) { ocupado = false; return; }
+        enviar(cola[primero], permiso);     // el permiso pasa al siguiente
+        primero = (primero + 1) % 8;
+        esperando = esperando - 1;
+    }
+}
+
+actor Recurso(int esperados) {
+    int adentro, maximo, usos, total = esperados;
+
+    recibir entrar(actor Cliente quien, int maquina) {
+        adentro = adentro + 1;
+        if (adentro > maximo) { maximo = adentro; }
+        print("entra el cliente de la maquina ", maquina, " (adentro: ", adentro, ")\n");
+        enviar(quien, trabajar, 25);
+    }
+
+    recibir salir(actor Cliente quien, int maquina) {
+        adentro = adentro - 1;
+        print("sale  el cliente de la maquina ", maquina, '\n');
+        usos = usos + 1;
+        enviar(quien, afuera);
+        if (usos == total) {
+            print("usos: ", usos, ", maximo adentro a la vez: ", maximo, '\n');
+        }
+    }
+}
+
+actor Cliente(actor Semaforo s, actor Recurso r, bool pedir) {
+    actor Semaforo semaforo = s;
+    actor Recurso recurso = r;
+    bool con_permiso = pedir;
+    int hechas;
+
+    recibir empezar() {
+        if (con_permiso) { enviar(semaforo, adquirir, yo); }
+        else { enviar(yo, permiso); }
+    }
+    recibir permiso() { enviar(recurso, entrar, yo, aqui); }
+
+    recibir trabajar(int faltan) {          // seccion critica: muchos mensajes
+        if (faltan > 0) { enviar(yo, trabajar, faltan - 1); }
+        else { enviar(recurso, salir, yo, aqui); }
+    }
+    recibir afuera() {                      // el recurso confirmo la salida
+        if (con_permiso) { enviar(semaforo, liberar); }
+        hechas = hechas + 1;
+        if (hechas < 3) { enviar(yo, empezar); }
+        else { print("cliente de la maquina ", aqui, ": ", hechas, " rondas\n"); }
+    }
+}
+
+int main() {
+    bool pedir;
+    actor Semaforo s = crear Semaforo();
+    actor Recurso r = crear Recurso(2 * 3);
+    actor Cliente a, b;
+    read(pedir);
+    print("con semaforo: ", pedir, '\n');
+    a = crear Cliente(s, r, pedir) en 1;
+    b = crear Cliente(s, r, pedir) en 2;
+    enviar(b, empezar);
+    enviar(a, empezar);
+    return 0;
+}

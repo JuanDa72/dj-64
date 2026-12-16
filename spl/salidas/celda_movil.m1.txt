@@ -1,0 +1,7 @@
+celda creada: 1000001
+paso 1: ultimo 25, promedio 17.500000, la celda esta en la maquina 1
+la celda sale de la maquina 1 con 2 valores
+paso 2: ultimo 40, promedio 25.000000, la celda esta en la maquina 2
+paso 3: ultimo 57, promedio 33.000000, la celda esta en la maquina 2
+paso 4: ultimo 63, promedio 39.000000, la celda esta en la maquina 1
+maquina 1, celda 1000001: 10 25 40 57 63 | mudanzas 2

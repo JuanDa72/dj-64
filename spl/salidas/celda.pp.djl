@@ -1,0 +1,67 @@
+// celda.djl - Escenario 1: celda de referencia distribuida.
+// Una celda en la maquina 1 guarda un valor privado. Un cliente en la
+// maquina 2 lo fija y lo consulta solo con mensajes. Despues, un cliente en
+// cada maquina le suma a la misma celda: el orden de llegada cambia de una
+// ejecucion a otra, pero el total no, porque cada mensaje se atiende entero.
+// Ejecutar: ./spl.sh -r pruebas/actores/celda.djl
+
+
+actor Celda(int inicial) {
+    int valor = inicial;                    // solo la celda lo puede tocar
+    int sumas;
+    int origen[2 * 12];                  // de que maquina vino cada suma
+
+    recibir fijar(int v) { valor = v; }
+
+    recibir consultar(actor Cliente quien) {
+        enviar(quien, respuesta, valor);
+    }
+
+    recibir sumar(int v, int maquina) {
+        int i;
+        valor = valor + v;
+        origen[sumas] = maquina;
+        sumas = sumas + 1;
+        if (sumas == 2 * 12) {
+            print("orden de llegada:");
+            for (i = 0; i < sumas; i = i + 1) { print(" ", origen[i]); }
+            print("\ntotal: ", valor, '\n');
+        }
+    }
+}
+
+actor Cliente(actor Celda c) {
+    actor Celda celda = c;
+    int ronda;
+
+    recibir empezar(int v) {
+        print("cliente en la maquina ", aqui, ": fijar ", v, '\n');
+        enviar(celda, fijar, v);
+        enviar(celda, consultar, yo);       // no espera: sigue con lo que tenga
+    }
+
+    recibir respuesta(int v) {
+        print("la celda vale ", v, '\n');
+        ronda = ronda + 1;
+        if (ronda < 3) { enviar(yo, empezar, v * 2); }
+    }
+}
+
+actor Sumador(actor Celda c) {
+    actor Celda celda = c;
+    recibir sumar(int faltan) {
+        if (faltan == 0) { return; }
+        enviar(celda, sumar, aqui, aqui);   // la maquina m suma m
+        enviar(yo, sumar, faltan - 1);
+    }
+}
+
+int main() {
+    actor Celda celda = crear Celda(0), total = crear Celda(0);
+    actor Cliente cliente = crear Cliente(celda) en 2;
+    actor Sumador a = crear Sumador(total) en 1, b = crear Sumador(total) en 2;
+    enviar(cliente, empezar, 10);
+    enviar(b, sumar, 12);
+    enviar(a, sumar, 12);
+    return 0;
+}

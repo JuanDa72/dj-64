@@ -1,0 +1,412 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/banco.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+   25    1  actor                  PALABRA_RESERVADA     120
+   25    7  Cuenta                 IDENTIFICADOR         200  S1
+   25   13  (                      DELIMITADOR          1101
+   25   14  int                    PALABRA_RESERVADA     101
+   25   18  id                     IDENTIFICADOR         200  S2
+   25   20  ,                      DELIMITADOR          1108
+   25   22  int                    PALABRA_RESERVADA     101
+   25   26  saldo_inicial          IDENTIFICADOR         200  S3
+   25   39  )                      DELIMITADOR          1102
+   25   41  {                      DELIMITADOR          1105
+   26    5  int                    PALABRA_RESERVADA     101
+   26    9  id_cuenta              IDENTIFICADOR         200  S4
+   26   19  =                      ASIGNACION           1001
+   26   21  id                     IDENTIFICADOR         200  S2
+   26   23  ;                      DELIMITADOR          1107
+   27    5  int                    PALABRA_RESERVADA     101
+   27    9  saldo                  IDENTIFICADOR         200  S5
+   27   15  =                      ASIGNACION           1001
+   27   17  saldo_inicial          IDENTIFICADOR         200  S3
+   27   30  ;                      DELIMITADOR          1107
+   28    5  actor                  PALABRA_RESERVADA     120
+   28   11  Cuenta                 IDENTIFICADOR         200  S1
+   28   18  otra                   IDENTIFICADOR         200  S6
+   28   22  ;                      DELIMITADOR          1107
+   31    5  bool                   PALABRA_RESERVADA     103
+   31   10  envie                  IDENTIFICADOR         200  S7
+   31   15  ;                      DELIMITADOR          1107
+   32    5  bool                   PALABRA_RESERVADA     103
+   32   10  recibi                 IDENTIFICADOR         200  S8
+   32   16  ;                      DELIMITADOR          1107
+   33    5  bool                   PALABRA_RESERVADA     103
+   33   10  terminada              IDENTIFICADOR         200  S9
+   33   19  ;                      DELIMITADOR          1107
+   36    5  recibir                PALABRA_RESERVADA     121
+   36   13  interes_inicial        IDENTIFICADOR         200  S10
+   36   28  (                      DELIMITADOR          1101
+   36   29  )                      DELIMITADOR          1102
+   36   31  {                      DELIMITADOR          1105
+   37    9  saldo                  IDENTIFICADOR         200  S5
+   37   15  =                      ASIGNACION           1001
+   37   17  saldo                  IDENTIFICADOR         200  S5
+   37   23  +                      OP_ARITMETICO         701
+   37   25  (                      DELIMITADOR          1101
+   37   26  saldo                  IDENTIFICADOR         200  S5
+   37   32  *                      OP_ARITMETICO         703
+   37   34  10                     CONSTANTE_ENTERA      300  C1
+   37   36  )                      DELIMITADOR          1102
+   37   38  /                      OP_ARITMETICO         704
+   37   40  100                    CONSTANTE_ENTERA      300  C2
+   37   43  ;                      DELIMITADOR          1107
+   38    9  print                  PALABRA_RESERVADA     117
+   38   14  (                      DELIMITADOR          1101
+   38   15  "cuenta "              CONSTANTE_CADENA      600  C3
+   38   24  ,                      DELIMITADOR          1108
+   38   26  id_cuenta              IDENTIFICADOR         200  S4
+   38   35  ,                      DELIMITADOR          1108
+   38   37  ": interes inicial, sa CONSTANTE_CADENA      600  C4
+   38   66  ,                      DELIMITADOR          1108
+   38   68  saldo                  IDENTIFICADOR         200  S5
+   38   73  ,                      DELIMITADOR          1108
+   38   75  "\n"                   CONSTANTE_CADENA      600  C5
+   38   79  )                      DELIMITADOR          1102
+   38   80  ;                      DELIMITADOR          1107
+   39    5  }                      DELIMITADOR          1106
+   42    5  recibir                PALABRA_RESERVADA     121
+   42   13  enlazar                IDENTIFICADOR         200  S11
+   42   20  (                      DELIMITADOR          1101
+   42   21  actor                  PALABRA_RESERVADA     120
+   42   27  Cuenta                 IDENTIFICADOR         200  S1
+   42   34  quien                  IDENTIFICADOR         200  S12
+   42   39  )                      DELIMITADOR          1102
+   42   41  {                      DELIMITADOR          1105
+   43    9  otra                   IDENTIFICADOR         200  S6
+   43   14  =                      ASIGNACION           1001
+   43   16  quien                  IDENTIFICADOR         200  S12
+   43   21  ;                      DELIMITADOR          1107
+   44    5  }                      DELIMITADOR          1106
+   47    5  recibir                PALABRA_RESERVADA     121
+   47   13  transferir             IDENTIFICADOR         200  S13
+   47   23  (                      DELIMITADOR          1101
+   47   24  int                    PALABRA_RESERVADA     101
+   47   28  monto                  IDENTIFICADOR         200  S14
+   47   33  )                      DELIMITADOR          1102
+   47   35  {                      DELIMITADOR          1105
+   48    9  saldo                  IDENTIFICADOR         200  S5
+   48   15  =                      ASIGNACION           1001
+   48   17  saldo                  IDENTIFICADOR         200  S5
+   48   23  -                      OP_ARITMETICO         702
+   48   25  monto                  IDENTIFICADOR         200  S14
+   48   30  ;                      DELIMITADOR          1107
+   49    9  print                  PALABRA_RESERVADA     117
+   49   14  (                      DELIMITADOR          1101
+   49   15  "cuenta "              CONSTANTE_CADENA      600  C3
+   49   24  ,                      DELIMITADOR          1108
+   49   26  id_cuenta              IDENTIFICADOR         200  S4
+   49   35  ,                      DELIMITADOR          1108
+   49   37  ": envia "             CONSTANTE_CADENA      600  C6
+   49   47  ,                      DELIMITADOR          1108
+   49   49  monto                  IDENTIFICADOR         200  S14
+   49   54  ,                      DELIMITADOR          1108
+   49   56  " (saldo = "           CONSTANTE_CADENA      600  C7
+   49   68  ,                      DELIMITADOR          1108
+   49   70  saldo                  IDENTIFICADOR         200  S5
+   49   75  ,                      DELIMITADOR          1108
+   49   77  ")\n"                  CONSTANTE_CADENA      600  C8
+   49   82  )                      DELIMITADOR          1102
+   49   83  ;                      DELIMITADOR          1107
+   50    9  enviar                 PALABRA_RESERVADA     124
+   50   15  (                      DELIMITADOR          1101
+   50   16  otra                   IDENTIFICADOR         200  S6
+   50   20  ,                      DELIMITADOR          1108
+   50   22  depositar              IDENTIFICADOR         200  S15
+   50   31  ,                      DELIMITADOR          1108
+   50   33  monto                  IDENTIFICADOR         200  S14
+   50   38  )                      DELIMITADOR          1102
+   50   39  ;                      DELIMITADOR          1107
+   51    9  envie                  IDENTIFICADOR         200  S7
+   51   15  =                      ASIGNACION           1001
+   51   17  true                   PALABRA_RESERVADA     118
+   51   21  ;                      DELIMITADOR          1107
+   52    9  enviar                 PALABRA_RESERVADA     124
+   52   15  (                      DELIMITADOR          1101
+   52   16  yo                     PALABRA_RESERVADA     126
+   52   18  ,                      DELIMITADOR          1108
+   52   20  revisar_fin            IDENTIFICADOR         200  S16
+   52   31  )                      DELIMITADOR          1102
+   52   32  ;                      DELIMITADOR          1107
+   53    5  }                      DELIMITADOR          1106
+   56    5  recibir                PALABRA_RESERVADA     121
+   56   13  depositar              IDENTIFICADOR         200  S15
+   56   22  (                      DELIMITADOR          1101
+   56   23  int                    PALABRA_RESERVADA     101
+   56   27  monto                  IDENTIFICADOR         200  S14
+   56   32  )                      DELIMITADOR          1102
+   56   34  {                      DELIMITADOR          1105
+   57    9  saldo                  IDENTIFICADOR         200  S5
+   57   15  =                      ASIGNACION           1001
+   57   17  saldo                  IDENTIFICADOR         200  S5
+   57   23  +                      OP_ARITMETICO         701
+   57   25  monto                  IDENTIFICADOR         200  S14
+   57   30  ;                      DELIMITADOR          1107
+   58    9  print                  PALABRA_RESERVADA     117
+   58   14  (                      DELIMITADOR          1101
+   58   15  "cuenta "              CONSTANTE_CADENA      600  C3
+   58   24  ,                      DELIMITADOR          1108
+   58   26  id_cuenta              IDENTIFICADOR         200  S4
+   58   35  ,                      DELIMITADOR          1108
+   58   37  ": recibe "            CONSTANTE_CADENA      600  C9
+   58   48  ,                      DELIMITADOR          1108
+   58   50  monto                  IDENTIFICADOR         200  S14
+   58   55  ,                      DELIMITADOR          1108
+   58   57  " (saldo = "           CONSTANTE_CADENA      600  C7
+   58   69  ,                      DELIMITADOR          1108
+   58   71  saldo                  IDENTIFICADOR         200  S5
+   58   76  ,                      DELIMITADOR          1108
+   58   78  ")\n"                  CONSTANTE_CADENA      600  C8
+   58   83  )                      DELIMITADOR          1102
+   58   84  ;                      DELIMITADOR          1107
+   59    9  recibi                 IDENTIFICADOR         200  S8
+   59   16  =                      ASIGNACION           1001
+   59   18  true                   PALABRA_RESERVADA     118
+   59   22  ;                      DELIMITADOR          1107
+   60    9  enviar                 PALABRA_RESERVADA     124
+   60   15  (                      DELIMITADOR          1101
+   60   16  yo                     PALABRA_RESERVADA     126
+   60   18  ,                      DELIMITADOR          1108
+   60   20  revisar_fin            IDENTIFICADOR         200  S16
+   60   31  )                      DELIMITADOR          1102
+   60   32  ;                      DELIMITADOR          1107
+   61    5  }                      DELIMITADOR          1106
+   64    5  recibir                PALABRA_RESERVADA     121
+   64   13  revisar_fin            IDENTIFICADOR         200  S16
+   64   24  (                      DELIMITADOR          1101
+   64   25  )                      DELIMITADOR          1102
+   64   27  {                      DELIMITADOR          1105
+   65    9  if                     PALABRA_RESERVADA     108
+   65   12  (                      DELIMITADOR          1101
+   65   13  envie                  IDENTIFICADOR         200  S7
+   65   19  &&                     OP_LOGICO             901
+   65   22  recibi                 IDENTIFICADOR         200  S8
+   65   29  &&                     OP_LOGICO             901
+   65   32  !                      OP_LOGICO             903
+   65   33  terminada              IDENTIFICADOR         200  S9
+   65   42  )                      DELIMITADOR          1102
+   65   44  {                      DELIMITADOR          1105
+   66   13  terminada              IDENTIFICADOR         200  S9
+   66   23  =                      ASIGNACION           1001
+   66   25  true                   PALABRA_RESERVADA     118
+   66   29  ;                      DELIMITADOR          1107
+   67   13  saldo                  IDENTIFICADOR         200  S5
+   67   19  =                      ASIGNACION           1001
+   67   21  saldo                  IDENTIFICADOR         200  S5
+   67   27  +                      OP_ARITMETICO         701
+   67   29  (                      DELIMITADOR          1101
+   67   30  saldo                  IDENTIFICADOR         200  S5
+   67   36  *                      OP_ARITMETICO         703
+   67   38  10                     CONSTANTE_ENTERA      300  C1
+   67   40  )                      DELIMITADOR          1102
+   67   42  /                      OP_ARITMETICO         704
+   67   44  100                    CONSTANTE_ENTERA      300  C2
+   67   47  ;                      DELIMITADOR          1107
+   68   13  print                  PALABRA_RESERVADA     117
+   68   18  (                      DELIMITADOR          1101
+   68   19  "cuenta "              CONSTANTE_CADENA      600  C3
+   68   28  ,                      DELIMITADOR          1108
+   68   30  id_cuenta              IDENTIFICADOR         200  S4
+   68   39  ,                      DELIMITADOR          1108
+   68   41  ": interes final,  sal CONSTANTE_CADENA      600  C10
+   68   69  ,                      DELIMITADOR          1108
+   68   71  saldo                  IDENTIFICADOR         200  S5
+   68   76  ,                      DELIMITADOR          1108
+   68   78  "\n"                   CONSTANTE_CADENA      600  C5
+   68   82  )                      DELIMITADOR          1102
+   68   83  ;                      DELIMITADOR          1107
+   69   13  print                  PALABRA_RESERVADA     117
+   69   18  (                      DELIMITADOR          1101
+   69   19  "cuenta "              CONSTANTE_CADENA      600  C3
+   69   28  ,                      DELIMITADOR          1108
+   69   30  id_cuenta              IDENTIFICADOR         200  S4
+   69   39  ,                      DELIMITADOR          1108
+   69   41  ": SALDO FINAL = "     CONSTANTE_CADENA      600  C11
+   69   59  ,                      DELIMITADOR          1108
+   69   61  saldo                  IDENTIFICADOR         200  S5
+   69   66  ,                      DELIMITADOR          1108
+   69   68  "\n"                   CONSTANTE_CADENA      600  C5
+   69   72  )                      DELIMITADOR          1102
+   69   73  ;                      DELIMITADOR          1107
+   70    9  }                      DELIMITADOR          1106
+   71    5  }                      DELIMITADOR          1106
+   72    1  }                      DELIMITADOR          1106
+   74    1  int                    PALABRA_RESERVADA     101
+   74    5  main                   IDENTIFICADOR         200  S17
+   74    9  (                      DELIMITADOR          1101
+   74   10  )                      DELIMITADOR          1102
+   74   12  {                      DELIMITADOR          1105
+   75    5  actor                  PALABRA_RESERVADA     120
+   75   11  Cuenta                 IDENTIFICADOR         200  S1
+   75   18  c1                     IDENTIFICADOR         200  S18
+   75   21  =                      ASIGNACION           1001
+   75   23  crear                  PALABRA_RESERVADA     122
+   75   29  Cuenta                 IDENTIFICADOR         200  S1
+   75   35  (                      DELIMITADOR          1101
+   75   36  1                      CONSTANTE_ENTERA      300  C12
+   75   37  ,                      DELIMITADOR          1108
+   75   39  1000                   CONSTANTE_ENTERA      300  C13
+   75   43  )                      DELIMITADOR          1102
+   75   44  ;                      DELIMITADOR          1107
+   76    5  actor                  PALABRA_RESERVADA     120
+   76   11  Cuenta                 IDENTIFICADOR         200  S1
+   76   18  c2                     IDENTIFICADOR         200  S19
+   76   21  =                      ASIGNACION           1001
+   76   23  crear                  PALABRA_RESERVADA     122
+   76   29  Cuenta                 IDENTIFICADOR         200  S1
+   76   35  (                      DELIMITADOR          1101
+   76   36  2                      CONSTANTE_ENTERA      300  C14
+   76   37  ,                      DELIMITADOR          1108
+   76   39  1000                   CONSTANTE_ENTERA      300  C13
+   76   43  )                      DELIMITADOR          1102
+   76   44  ;                      DELIMITADOR          1107
+   79    5  enviar                 PALABRA_RESERVADA     124
+   79   11  (                      DELIMITADOR          1101
+   79   12  c1                     IDENTIFICADOR         200  S18
+   79   14  ,                      DELIMITADOR          1108
+   79   16  enlazar                IDENTIFICADOR         200  S11
+   79   23  ,                      DELIMITADOR          1108
+   79   25  c2                     IDENTIFICADOR         200  S19
+   79   27  )                      DELIMITADOR          1102
+   79   28  ;                      DELIMITADOR          1107
+   80    5  enviar                 PALABRA_RESERVADA     124
+   80   11  (                      DELIMITADOR          1101
+   80   12  c2                     IDENTIFICADOR         200  S19
+   80   14  ,                      DELIMITADOR          1108
+   80   16  enlazar                IDENTIFICADOR         200  S11
+   80   23  ,                      DELIMITADOR          1108
+   80   25  c1                     IDENTIFICADOR         200  S18
+   80   27  )                      DELIMITADOR          1102
+   80   28  ;                      DELIMITADOR          1107
+   83    5  enviar                 PALABRA_RESERVADA     124
+   83   11  (                      DELIMITADOR          1101
+   83   12  c1                     IDENTIFICADOR         200  S18
+   83   14  ,                      DELIMITADOR          1108
+   83   16  interes_inicial        IDENTIFICADOR         200  S10
+   83   31  )                      DELIMITADOR          1102
+   83   32  ;                      DELIMITADOR          1107
+   84    5  enviar                 PALABRA_RESERVADA     124
+   84   11  (                      DELIMITADOR          1101
+   84   12  c2                     IDENTIFICADOR         200  S19
+   84   14  ,                      DELIMITADOR          1108
+   84   16  interes_inicial        IDENTIFICADOR         200  S10
+   84   31  )                      DELIMITADOR          1102
+   84   32  ;                      DELIMITADOR          1107
+   87    5  enviar                 PALABRA_RESERVADA     124
+   87   11  (                      DELIMITADOR          1101
+   87   12  c1                     IDENTIFICADOR         200  S18
+   87   14  ,                      DELIMITADOR          1108
+   87   16  transferir             IDENTIFICADOR         200  S13
+   87   26  ,                      DELIMITADOR          1108
+   87   28  300                    CONSTANTE_ENTERA      300  C15
+   87   31  )                      DELIMITADOR          1102
+   87   32  ;                      DELIMITADOR          1107
+   88    5  enviar                 PALABRA_RESERVADA     124
+   88   11  (                      DELIMITADOR          1101
+   88   12  c2                     IDENTIFICADOR         200  S19
+   88   14  ,                      DELIMITADOR          1108
+   88   16  transferir             IDENTIFICADOR         200  S13
+   88   26  ,                      DELIMITADOR          1108
+   88   28  200                    CONSTANTE_ENTERA      300  C16
+   88   31  )                      DELIMITADOR          1102
+   88   32  ;                      DELIMITADOR          1107
+   91    5  print                  PALABRA_RESERVADA     117
+   91   10  (                      DELIMITADOR          1101
+   91   11  "main termino\n"       CONSTANTE_CADENA      600  C17
+   91   27  )                      DELIMITADOR          1102
+   91   28  ;                      DELIMITADOR          1107
+   92    5  return                 PALABRA_RESERVADA     115
+   92   12  0                      CONSTANTE_ENTERA      300  C18
+   92   13  ;                      DELIMITADOR          1107
+   93    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  Cuenta                          IDENTIFICADOR     6     7  -     -       -    25, 28, 42, 75, 76
+  2  id                              IDENTIFICADOR     2     2  -     -       -    25, 26
+  3  saldo_inicial                   IDENTIFICADOR    13     2  -     -       -    25, 27
+  4  id_cuenta                       IDENTIFICADOR     9     6  -     -       -    26, 38, 49, 58, 68, 69
+  5  saldo                           IDENTIFICADOR     5    16  -     -       -    27, 37, 38, 48, 49, 57, 58, 67, 68, 69
+  6  otra                            IDENTIFICADOR     4     3  -     -       -    28, 43, 50
+  7  envie                           IDENTIFICADOR     5     3  -     -       -    31, 51, 65
+  8  recibi                          IDENTIFICADOR     6     3  -     -       -    32, 59, 65
+  9  terminada                       IDENTIFICADOR     9     3  -     -       -    33, 65, 66
+ 10  interes_inicial                 IDENTIFICADOR    15     3  -     -       -    36, 83, 84
+ 11  enlazar                         IDENTIFICADOR     7     3  -     -       -    42, 79, 80
+ 12  quien                           IDENTIFICADOR     5     2  -     -       -    42, 43
+ 13  transferir                      IDENTIFICADOR    10     3  -     -       -    47, 87, 88
+ 14  monto                           IDENTIFICADOR     5     7  -     -       -    47, 48, 49, 50, 56, 57, 58
+ 15  depositar                       IDENTIFICADOR     9     2  -     -       -    50, 56
+ 16  revisar_fin                     IDENTIFICADOR    11     3  -     -       -    52, 60, 64
+ 17  main                            IDENTIFICADOR     4     1  -     -       -    74
+ 18  c1                              IDENTIFICADOR     2     5  -     -       -    75, 79, 80, 83, 87
+ 19  c2                              IDENTIFICADOR     2     5  -     -       -    76, 79, 80, 84, 88
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    10                     10                     000000000000000A     2  37, 67
+  2  ENTERA    100                    100                    0000000000000064     2  37, 67
+  3  CADENA    "cuenta "              7 caracteres           8 palabras           5  38, 49, 58, 68, 69
+  4  CADENA    ": interes inicial, sa 27 caracteres          28 palabras          1  38
+  5  CADENA    "\n"                   1 caracteres           2 palabras           3  38, 68, 69
+  6  CADENA    ": envia "             8 caracteres           9 palabras           1  49
+  7  CADENA    " (saldo = "           10 caracteres          11 palabras          2  49, 58
+  8  CADENA    ")\n"                  2 caracteres           3 palabras           2  49, 58
+  9  CADENA    ": recibe "            9 caracteres           10 palabras          1  58
+ 10  CADENA    ": interes final,  sal 26 caracteres          27 palabras          1  68
+ 11  CADENA    ": SALDO FINAL = "     16 caracteres          17 palabras          1  69
+ 12  ENTERA    1                      1                      0000000000000001     1  75
+ 13  ENTERA    1000                   1000                   00000000000003E8     2  75, 76
+ 14  ENTERA    2                      2                      0000000000000002     1  76
+ 15  ENTERA    300                    300                    000000000000012C     1  87
+ 16  ENTERA    200                    200                    00000000000000C8     1  88
+ 17  CADENA    "main termino\n"       13 caracteres          14 palabras          1  91
+ 18  ENTERA    0                      0                      0000000000000000     1  92
+
+RESUMEN
+  PALABRA_RESERVADA       44
+  IDENTIFICADOR           79
+  CONSTANTE_ENTERA        11
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       0
+  CONSTANTE_CADENA        18
+  OP_ARITMETICO            8
+  OP_RELACIONAL            0
+  OP_LOGICO                3
+  ASIGNACION              12
+  DELIMITADOR            143
+  TOTAL DE TOKENS        318
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  Cuenta               actor      void                   global           0 c1_Cuenta (marco 0)         25    2 S1
+  2  saldo_inicial        parametro  int                    Cuenta           1 R6+2                        25    1 S3
+  3  id                   parametro  int                    Cuenta           1 R6+3                        25    1 S2
+  4  id_cuenta            estado     int                    Cuenta           1 estado+3                    26    5 S4
+  5  saldo                estado     int                    Cuenta           1 estado+4                    27   15 S5
+  6  otra                 estado     actor Cuenta           Cuenta           1 estado+5                    28    2 S6
+  7  envie                estado     bool                   Cuenta           1 estado+6                    31    2 S7
+  8  recibi               estado     bool                   Cuenta           1 estado+7                    32    2 S8
+  9  terminada            estado     bool                   Cuenta           1 estado+8                    33    2 S9
+ 10  interes_inicial      manejador  void                   Cuenta           1 m1_interes_inicial (marco 0)    36    2 S10
+ 11  enlazar              manejador  void                   Cuenta           1 m1_enlazar (marco 0)        42    2 S11
+ 12  quien                parametro  actor Cuenta           enlazar          2 R6+2                        42    1 S12
+ 13  transferir           manejador  void                   Cuenta           1 m1_transferir (marco 0)     47    2 S13
+ 14  monto                parametro  int                    transferir       2 R6+2                        47    3 S14
+ 15  depositar            manejador  void                   Cuenta           1 m1_depositar (marco 0)      56    1 S15
+ 16  monto                parametro  int                    depositar        2 R6+2                        56    2 S14
+ 17  revisar_fin          manejador  void                   Cuenta           1 m1_revisar_fin (marco 0)    64    2 S16
+ 18  main                 funcion    int                    global           0 f_main (marco 2)            74    0 S17
+ 19  c1                   variable   actor Cuenta           main             1 R6-1                        75    4 S18
+ 20  c2                   variable   actor Cuenta           main             1 R6-2                        76    4 S19
+
+ACTORES
+  1. actor Cuenta: 6 palabra(s) de estado, 9 con el encabezado
+      operacion 0   interes_inicial
+      operacion 1   enlazar
+      operacion 2   transferir
+      operacion 3   depositar
+      operacion 4   revisar_fin

@@ -1,0 +1,441 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{parskip}
+\usepackage{array}
+
+% ---------- colores ----------
+\definecolor{unalrojo}{RGB}{165,28,48}
+\definecolor{tinta}{RGB}{27,29,34}
+\definecolor{suave}{RGB}{107,111,118}
+\definecolor{cajafondo}{RGB}{246,244,239}
+\definecolor{codefondo}{RGB}{40,42,54}
+\definecolor{azul}{RGB}{43,95,165}
+\definecolor{verde}{RGB}{31,122,77}
+\definecolor{filagris}{RGB}{250,248,243}
+
+% ---------- títulos ----------
+\titleformat{\section}{\large\bfseries\color{unalrojo}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{tinta}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.8ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.4ex}{0.5ex}
+
+% ---------- encabezado ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{suave}Sustentación 2 · Persona 6}
+\rhead{\small\color{suave}Generación de código}
+\cfoot{\small\color{suave}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- código ----------
+\lstset{
+  backgroundcolor=\color{codefondo},
+  basicstyle=\ttfamily\footnotesize\color{white},
+  breaklines=true,
+  frame=none,
+  framesep=7pt,
+  xleftmargin=9pt,
+  xrightmargin=9pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+}
+
+% ---------- cajas ----------
+\newtcolorbox{idea}[1][]{colback=cajafondo,colframe=unalrojo,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{nota}[1][]{colback=white,colframe=azul,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+\newtcolorbox{clave}[1][]{colback=white,colframe=verde,boxrule=0pt,
+  leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,#1}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ====================== PORTADA ======================
+\begin{center}
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[4pt]
+  {\LARGE\bfseries Persona 6 — Generación de código}\\[4pt]
+  {\large La fase que convierte el árbol validado en ensamblador del DJ-64}\\[6pt]
+  {\color{unalrojo}\rule{\textwidth}{2pt}}\\[6pt]
+  {\color{suave}\small Lenguajes de Programación · Compilador de DJL para el DJ-64 · Hunza DJ Systems}
+\end{center}
+
+\begin{idea}
+\textbf{Tu papel:} expones la \textbf{última fase} del compilador, la que convierte el árbol ya validado en \textbf{ensamblador real del DJ-64}. Las personas anteriores explicaron cómo se analiza el programa (léxico, sintáctico, semántico); tú muestras cómo todo ese análisis se vuelve código que la máquina ejecuta. \textbf{Demo posible:} compilar un \texttt{.djl} y mostrar el \texttt{.asm} generado, o ejecutarlo de principio a fin en el emulador.
+\end{idea}
+
+% ====================== 1. QUÉ HACE ======================
+\section{Qué hace esta fase}
+
+La generación de código es el \textbf{back-end} del compilador. Recibe el \textbf{árbol validado} que entregó el analizador semántico (y solo se ejecuta \textbf{si no hubo errores}: si el semántico reportó algún problema, no se genera nada) y lo \textbf{recorre} emitiendo instrucciones del DJ-64.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item Está escrito en \textbf{C puro}, a mano, en \texttt{spl/generador.c} (\textbf{750 líneas}). No usa Bison ni FLEX: es un recorrido recursivo del árbol.
+  \item Produce un archivo \textbf{\texttt{.asm}} en el lenguaje ensamblador del DJ-64.
+  \item Ese \texttt{.asm} termina con \texttt{\#include "djl.asm"}, que trae el \textbf{runtime} (entrada/salida) y la \textbf{FPU} por software (Tarea 17).
+  \item De ahí en adelante sigue \textbf{exactamente el camino del Taller 1}: el ensamblador produce el \texttt{.obj}, el cargador el \texttt{.hex}, y el DJ-64 lo ejecuta.
+\end{itemize}
+
+\begin{clave}
+\textbf{Frase para decir:} ``Mi fase es la que cierra el compilador. Recibe un árbol que ya sé que es correcto —el semántico lo validó— y lo recorro de arriba hacia abajo emitiendo ensamblador del DJ-64. El resultado es un \texttt{.asm} que incluye el runtime \texttt{djl.asm} y que, de ahí en adelante, lo ensambla y lo carga el mismo Taller 1. Es decir: el Taller 2 no reinventa la cadena baja, la reusa.''
+\end{clave}
+
+% ====================== 2. CONVENIO DE REGISTROS ======================
+\section{El convenio de registros (lo más importante)}
+
+El DJ-64 tiene 8 registros, \texttt{R0}--\texttt{R7}. El generador se impone un \textbf{convenio fijo} sobre para qué sirve cada uno. Este convenio \textbf{no se rompe nunca}: es el contrato que hace que las piezas de código generado encajen entre sí.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|L{11cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Registro} & \textbf{Papel} \\ \hline
+\texttt{R0} & \textbf{ACUMULADOR}. Toda expresión deja su resultado en \texttt{R0}. \\ \hline
+\rowcolor{filagris}\texttt{R1}--\texttt{R5} & Temporales. \texttt{R1} es por convenio el \textbf{segundo operando} de una operación binaria. \\ \hline
+\texttt{R6} & Puntero de \textbf{marco} (FP, \emph{frame pointer}) de la función en ejecución. \\ \hline
+\rowcolor{filagris}\texttt{R7} & Puntero de \textbf{pila} (SP, \emph{stack pointer}); crece hacia direcciones \textbf{menores}. \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{nota}
+\textbf{Esto es literal en el código.} El encabezado de \texttt{generador.c} (líneas 10--14) dice: \emph{``R0 acumulador: toda expresion deja su valor en R0; R1-R5 temporales (R1 = segundo operando); R6 puntero de marco (FP); R7 puntero de pila (SP), crece hacia direcciones menores''}. Si te preguntan dónde está, es el comentario de cabecera del archivo.
+\end{nota}
+
+\begin{clave}
+\textbf{Frase para decir:} ``La regla de oro es: el resultado de cualquier expresión, por grande que sea, siempre termina en \texttt{R0}. Eso me deja componer: para sumar \texttt{a+b} evalúo \texttt{a}, lo guardo, evalúo \texttt{b} —que también deja su valor en \texttt{R0}— y recién ahí sumo. Nunca me peleo por un registro porque todos respetan el mismo contrato.''
+\end{clave}
+
+% ====================== 3. CÓMO RECORRE EL ÁRBOL ======================
+\section{Cómo recorre el árbol: post-orden}
+
+El recorrido es \textbf{recursivo} y \textbf{top-down}: empieza en la raíz y baja. Pero \textbf{emite} las instrucciones en \textbf{post-orden}: procesa primero los \textbf{hijos} y después el \textbf{padre}. La razón es simple: para operar necesitas tener los valores \emph{antes}, así que primero generas el código que los calcula y al final el que los combina.
+
+\textbf{Ejemplo \texttt{a + b}:} primero se evalúa \texttt{a} (queda en \texttt{R0}), luego \texttt{b} (se lleva a \texttt{R1}), y recién entonces se emite \texttt{Sumar R0, R1}. Si los operandos son \texttt{float}, en lugar de \texttt{Sumar} se emite \texttt{Llamar fpu\_sumar} (la aritmética real la hace la FPU por software).
+
+\begin{lstlisting}[language=C]
+// spl/generador.c, caso N_BINARIO (lineas 252-270, abreviado)
+case N_BINARIO:
+    dos_operandos(e->a, e->b);           // evalua a -> R0, b -> R1
+    if (e->tipo->clase == T_FLOAT) {     // si es float: llama a la FPU
+        static const char *rutina[] = {"fpu_sumar","fpu_restar","fpu_mult","fpu_div"};
+        ins("Llamar", "%s", rutina[e->op - 701]);
+        return;
+    }
+    switch (e->op) {                     // si es entero: instruccion directa
+    case 701: ins("Sumar",  "R0, R1"); break;
+    case 702: ins("Restar", "R0, R1"); break;
+    case 703: ins("Mult",   "R0, R1"); break;
+    case 704: ins("Div",    "R0, R1"); break;
+    ...
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Frase para decir:} ``Recorro el árbol recursivamente desde la raíz, pero emito en post-orden: primero el código de los hijos, al final el del padre. Para \texttt{a+b} genero primero lo que calcula \texttt{a}, luego lo que calcula \texttt{b}, y por último el \texttt{Sumar}. No puedo sumar antes de tener los dos valores.''
+\end{clave}
+
+% ====================== 4. CONTROL DE FLUJO ======================
+\section{Control de flujo: saltos con etiquetas}
+
+El DJ-64 no tiene \texttt{if} ni \texttt{while}: solo tiene \textbf{saltos}. El generador traduce toda estructura de control a \textbf{saltos con etiquetas} que crea sobre la marcha (\texttt{L1}, \texttt{L2}, \texttt{L3}\ldots).
+
+Para un \texttt{while (cond) cuerpo} el patrón es: saltar a la prueba de la condición al final, poner la etiqueta del cuerpo arriba, y volver al cuerpo mientras la condición sea cierta. Así se ve en el \texttt{.asm} \textbf{real} del \texttt{while} de \texttt{mcd}:
+
+\begin{lstlisting}[language={}]
+            Saltar        L2          ; vamos primero a evaluar la condicion
+L1:                                   ; <- cuerpo del while
+            ... (r = x % y;  x = y;  y = r;) ...
+L2:                                   ; <- condicion:  y != 0
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0      ; R0 = y
+            CmpInm        R0, 0
+            SaltarSiNoCero L1          ; si y != 0, repetir el cuerpo
+\end{lstlisting}
+
+\subsection{\texttt{\&\&} y \texttt{||} en cortocircuito}
+
+Los operadores lógicos \texttt{\&\&} y \texttt{||} se evalúan en \textbf{cortocircuito}: no se calcula el valor completo (0/1) si no hace falta. En \texttt{a \&\& b}, si \texttt{a} es falso ya se salta sin tocar \texttt{b}; en \texttt{a || b}, si \texttt{a} es verdadero se salta sin tocar \texttt{b}. En el código esto lo hace \texttt{saltar\_si} (líneas 316--343) generando saltos directos sobre la condición, sin materializar el booleano. Esto importa cuando el segundo operando tiene efectos (p. ej. \texttt{i < n \&\& v[i] != 0}: no se indexa \texttt{v[i]} si \texttt{i >= n}).
+
+\begin{clave}
+\textbf{Frase para decir:} ``Las estructuras de control no existen en la máquina; las traduzco a saltos con etiquetas que voy numerando. Y los \texttt{\&\&} / \texttt{||} no los calculo como un 0 o un 1: salto directamente, así que si el primer operando ya decide el resultado, el segundo ni se evalúa. Es el cortocircuito de siempre, pero hecho con saltos.''
+\end{clave}
+
+% ====================== 5. MARCO DE PILA ======================
+\section{El marco de pila de las funciones}
+
+Cada llamada a función crea un \textbf{marco} (\emph{stack frame}) en la pila. \texttt{R6} apunta a su base y \textbf{no se mueve} durante toda la función: es el \textbf{ancla fija}. \texttt{R7} sí se mueve con cada \texttt{Push}/\texttt{Pop}. La distribución del marco (del encabezado de \texttt{generador.c}, líneas 16--22):
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|L{10cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Posición} & \textbf{Contenido} \\ \hline
+\texttt{R6+2} \ldots & \textbf{Parámetros} (el último argumento queda en \texttt{R6+2}). \\ \hline
+\rowcolor{filagris}\texttt{R6+1} & \textbf{Dirección de retorno} (la apila la instrucción \texttt{Llamar}). \\ \hline
+\texttt{R6+0} & El \texttt{R6} de \textbf{quien llamó} (para restaurarlo al salir). \\ \hline
+\rowcolor{filagris}\texttt{R6-1} \ldots & \textbf{Variables locales} de la función. \\ \hline
+\end{tabular}
+\end{center}
+
+El \textbf{prólogo} (al entrar) y el \textbf{epílogo} (al salir) montan y desmontan el marco. Del código (líneas 696--706):
+
+\begin{lstlisting}[language=C]
+// PROLOGO  (f_<nombre>:)
+ins("Push",      "R6");           // guarda el R6 de quien llamo  -> R6+0
+ins("Copiar",    "R6, R7");       // R6 = base del marco nuevo (ancla fija)
+if (funcion->marco)
+    ins("RestarInm", "R7, %d", funcion->marco);  // reserva N locales (SP baja)
+...
+// EPILOGO  (r_<nombre>:)
+ins("Copiar",    "R7, R6");       // descarta locales: SP vuelve a la base
+ins("Pop",       "R6");           // restaura el R6 de quien llamo
+ins("Ret",       NULL);           // vuelve a la direccion de retorno
+\end{lstlisting}
+
+\textbf{Por qué se necesitan \texttt{R6} Y \texttt{R7}.} Si solo tuviéramos \texttt{R7}, la posición de cada variable local \textbf{cambiaría con cada \texttt{Push}/\texttt{Pop}}: al evaluar una expresión apilamos temporales, así que ``la local \texttt{r}'' estaría a una distancia distinta de \texttt{R7} en cada momento, y el código no sabría dónde buscarla. \texttt{R6} resuelve esto: es un \textbf{punto de referencia estable} que no se mueve en toda la función, así que \texttt{r} siempre está en \texttt{R6-1}, pase lo que pase con \texttt{R7}. Como cada llamada guarda y restaura el \texttt{R6} anterior, cada activación tiene su propio marco: esto es lo que \textbf{permite la recursión}.
+
+\begin{clave}
+\textbf{Frase para decir:} ``Necesito dos punteros porque hacen cosas distintas. \texttt{R7} se mueve todo el tiempo, con cada \texttt{Push}. \texttt{R6} se queda quieto durante toda la función. Si solo usara \texttt{R7}, mis variables locales cambiarían de dirección cada vez que apilo algo y las perdería. \texttt{R6} es el ancla: la variable \texttt{r} siempre está en \texttt{R6-1}. Y como cada llamada guarda su propio \texttt{R6}, cada invocación tiene su marco, que es justo lo que hace posible la recursión.''
+\end{clave}
+
+% ====================== 6. SÍNTESIS DE OPERACIONES ======================
+\section{Síntesis de operaciones que la ISA no tiene}
+
+La ISA del DJ-64 tiene suma, resta, multiplicación y división, pero \textbf{no tiene módulo}. El generador \textbf{sintetiza} \texttt{a \% b} a partir de las que sí existen, usando la identidad \textbf{\texttt{a \% b = a - (a / b) * b}}. En el código es el \textbf{caso 705} (líneas 264--268):
+
+\begin{lstlisting}[language=C]
+case 705:                        // a % b = a - (a / b) * b
+    ins("Copiar", "R2, R0");     // R2 = a
+    ins("Div",    "R2, R1");     // R2 = a / b   (division entera)
+    ins("Mult",   "R2, R1");     // R2 = (a/b) * b
+    ins("Restar", "R0, R2");     // R0 = a - (a/b)*b   = a % b
+    break;
+\end{lstlisting}
+
+Y así aparece en el ensamblador \textbf{real} generado para \texttt{r = x \% y} dentro de \texttt{mcd} (recortado a la parte del \texttt{\%}): \texttt{R0} trae \texttt{x}, \texttt{R1} trae \texttt{y}:
+
+\begin{lstlisting}[language={}]
+            ... (R0 = x,  R1 = y) ...
+            Copiar        R2, R0       ; R2 = x
+            Div           R2, R1       ; R2 = x / y
+            Mult          R2, R1       ; R2 = (x/y) * y
+            Restar        R0, R2       ; R0 = x - (x/y)*y  = x % y
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Frase para decir:} ``La máquina no tiene instrucción de módulo, así que la fabrico. \texttt{a \% b} es lo que sobra de dividir \texttt{a} entre \texttt{b}, o sea \texttt{a - (a/b)*b}. Lo armo con cuatro instrucciones que sí existen: \texttt{Copiar}, \texttt{Div}, \texttt{Mult} y \texttt{Restar}. Esto se ve tal cual en el \texttt{.asm} de mcd.''
+\end{clave}
+
+% ====================== 7. PUNTO FLOTANTE ======================
+\section{Punto flotante: el generador delega en la FPU}
+
+El DJ-64 \textbf{no tiene FPU en hardware}. El generador \textbf{no hace la aritmética de punto flotante}: cuando una expresión es \texttt{float}, emite una \texttt{Llamar} a una rutina de la FPU por software (la Tarea 17), que vive en \texttt{djl.asm} / \texttt{fpu.asm}. Las rutinas reciben los operandos en \texttt{R0} y \texttt{R1} y conservan \texttt{R1}--\texttt{R6}.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|L{9cm}|}
+\hline
+\rowcolor{unalrojo!12}\textbf{Rutina} & \textbf{Qué hace} \\ \hline
+\texttt{fpu\_sumar}, \texttt{fpu\_restar} & suma y resta IEEE 754 \\ \hline
+\rowcolor{filagris}\texttt{fpu\_mult}, \texttt{fpu\_div} & multiplicación y división \\ \hline
+\texttt{fpu\_comparar} & compara dos reales (para \texttt{<}, \texttt{==}, etc.) \\ \hline
+\rowcolor{filagris}\texttt{fpu\_desde\_entero}, \texttt{fpu\_a\_entero} & conversiones \texttt{int}$\leftrightarrow$\texttt{float} \\ \hline
+\texttt{fpu\_neg}, \texttt{fpu\_imprimir} & negación e impresión \\ \hline
+\end{tabular}
+\end{center}
+
+Por eso en el caso \texttt{N\_BINARIO} (sección 3), si el tipo es \texttt{T\_FLOAT} se emite \texttt{Llamar fpu\_sumar} en lugar de \texttt{Sumar}. El generador solo decide \emph{a quién llamar}; la matemática la hace la FPU.
+
+\begin{clave}
+\textbf{Frase para decir:} ``Con los reales yo no calculo nada. La máquina no tiene unidad de punto flotante, así que para un \texttt{float} emito una llamada a la rutina correspondiente de la FPU —\texttt{fpu\_sumar}, \texttt{fpu\_div}, lo que toque— que está en \texttt{djl.asm}. Mi trabajo es poner los operandos en \texttt{R0} y \texttt{R1} y llamar; el resultado vuelve en \texttt{R0}, igual que cualquier otra expresión.''
+\end{clave}
+
+% ====================== 8. DÓNDE ESTÁ ======================
+\section{Dónde está}
+
+Todo el back-end está en un solo archivo: \textbf{\texttt{spl/generador.c}} (750 líneas, \textbf{C puro}, escrito a mano). Lo llama el compilador (\texttt{compilador.y}) una vez que el semántico validó el árbol sin errores. El runtime que el \texttt{.asm} incluye está en \texttt{spl/programas/djl.asm} (entrada/salida y la FPU de la Tarea 17).
+
+% ====================== 9. DEMO / PRUEBAS ======================
+\section{Pruebas y demostración}
+
+Los programas de prueba se \textbf{compilan}, se \textbf{ejecutan} en el emulador DJ-64, y su salida se compara \textbf{carácter por carácter} con el mismo algoritmo escrito en Python (\texttt{pruebas/compilador/referencia.py}). Si coinciden, el código generado es correcto.
+
+\begin{nota}
+\textbf{Dos comandos clave} (ambos verificados):
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Ver un programa ejecutándose} (compila $\to$ ensambla $\to$ carga $\to$ ejecuta): desde \texttt{spl/},\\
+    \texttt{./spl.sh -e pruebas/compilador/euclides.djl < pruebas/compilador/euclides.entrada}
+  \item \textbf{Ver el \texttt{.asm} generado} (lo más útil para esta fase): compila el compilador (lo hace \texttt{spl.sh}) y luego, sin \texttt{-o}, imprime el ensamblador en pantalla:\\
+    \texttt{./compilador pruebas/compilador/mcd.djl}
+\end{itemize}
+\end{nota}
+
+\begin{clave}
+\textbf{Demo en vivo (recomendada).} Enseña primero la fuente DJL y el ensamblador lado a lado, y después ejecútalo:
+
+\smallskip
+\textbf{1)} \texttt{./compilador pruebas/compilador/mcd.djl} — se ve el \texttt{.asm}: el prólogo de \texttt{f\_mcd}, el \texttt{\%} sintetizado y el \texttt{while} con saltos. \\
+\textbf{2)} \texttt{./spl.sh -e pruebas/compilador/euclides.djl < pruebas/compilador/euclides.entrada} — se ejecuta de verdad en el DJ-64 y sale el resultado.
+
+\smallskip
+\textbf{Qué decir mientras corre:} ``Lo que acaban de ver en el \texttt{.asm} —el marco, los saltos, el módulo hecho a mano— es exactamente lo que ahora ejecuta la máquina y produce la salida correcta.''
+\end{clave}
+
+\subsection{Fragmento real del \texttt{.asm} generado para \texttt{mcd} (el prólogo)}
+
+Salida literal de \texttt{./compilador pruebas/compilador/mcd.djl}, prólogo de la función \texttt{mcd(int x, int y)}:
+
+\begin{lstlisting}[language={}]
+; int mcd(int x [R6+3], int y [R6+2])   linea 3, 1 palabra(s) de locales
+f_mcd:
+            Push          R6           ; guarda el R6 del llamador -> R6+0
+            Copiar        R6, R7       ; R6 = base del marco (ancla fija)
+            RestarInm     R7, 1        ; reserva 1 local (la variable r)
+            Cargar        R0, limite_pila
+            Comparar      R7, R0
+            SaltarSiMenor djl_sin_pila ; proteccion contra desbordamiento
+            ...
+r_mcd:
+            Copiar        R7, R6       ; epilogo: descarta locales
+            Pop           R6           ; restaura el R6 del llamador
+            Ret                        ; vuelve con el resultado en R0
+\end{lstlisting}
+
+\subsection{Resultado real de ejecutar \texttt{euclides} en el DJ-64}
+
+Salida (recortada) de \texttt{./spl.sh -e pruebas/compilador/euclides.djl}:
+
+\begin{lstlisting}[language={}]
+Algoritmo de Euclides
+mcd(48, 18) = 6   mcm = 144   -1 * 48 + 3 * 18 = 6
+mcd(1071, 462) = 21   mcm = 23562   -3 * 1071 + 7 * 462 = 21
+...
+mcd(1071, 462) paso a paso:
+  1071 = 2 * 462 + 147
+  462 = 3 * 147 + 21
+  147 = 7 * 21 + 0
+mcd = 21 en 3 divisiones
+[DJ-64] 1657 palabras cargadas, instrucciones ejecutadas: 13125
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Frase de cierre:} ``Esta fase cierra el compilador: toma el árbol validado y lo vuelve ensamblador del DJ-64 respetando un convenio de registros fijo —\texttt{R0} acumulador, \texttt{R6}/\texttt{R7} para el marco—, traduce el control de flujo a saltos, fabrica lo que la ISA no tiene como el módulo, y delega el punto flotante en la FPU. Lo probamos comparando carácter por carácter contra Python, y pasa.''
+\end{clave}
+
+\subsection{Comandos rápidos para ver el código generado}
+
+Para la sustentación conviene tener a mano \textbf{programas mínimos} cuyo \texttt{.asm} salga corto y legible. En todos se usa \texttt{./compilador} \textbf{sin \texttt{-o}}, de modo que el ensamblador se imprime directamente en pantalla. Se crean con \texttt{printf} en \texttt{/tmp} (dentro de \texttt{printf} el \texttt{\%} se escribe \texttt{\%\%}). Los cuatro fragmentos de abajo son \textbf{salida real} de estos comandos.
+
+\begin{nota}
+\textbf{Requisito previo:} compila el compilador una vez desde \texttt{spl/}:\\
+\texttt{bison -d -o compilador.tab.c compilador.y \&\& flex -o lexico.yy.c lexico.l \&\&}\\
+\texttt{gcc -O2 -DCOMPILADOR -o compilador compilador.tab.c lexico.yy.c semantico.c generador.c}
+\end{nota}
+
+\textbf{1) Expresión simple — se ve el acumulador \texttt{R0} y el convenio del segundo operando en \texttt{R1}.}
+
+\begin{lstlisting}[language={}]
+printf 'int main(){ int a=6; int b=4; int c = a + b; return 0; }\n' > /tmp/g1.djl
+./compilador /tmp/g1.djl
+\end{lstlisting}
+
+El cálculo de \texttt{c = a + b} sale tal cual: cada operando se trae a un registro y se suma en \texttt{R0}.
+
+\begin{lstlisting}[language={}]
+            ; linea 1: c = ...
+            Copiar        R0, R6
+            SumarInm      R0, -1
+            CargarIndR    R0, R0       ; R0 = a
+            Copiar        R1, R6
+            SumarInm      R1, -2
+            CargarIndR    R1, R1       ; R1 = b  (segundo operando)
+            Sumar         R0, R1       ; R0 = a + b  (resultado en el acumulador)
+\end{lstlisting}
+
+\textbf{2) El módulo sintetizado — \texttt{a \% b} se vuelve \texttt{Copiar}/\texttt{Div}/\texttt{Mult}/\texttt{Restar}.}
+
+\begin{lstlisting}[language={}]
+printf 'int main(){ int a=17; int b=5; int c = a %% b; return 0; }\n' > /tmp/g2.djl
+./compilador /tmp/g2.djl
+\end{lstlisting}
+
+Con \texttt{a} en \texttt{R0} y \texttt{b} en \texttt{R1}, aparece la identidad \texttt{a - (a/b)*b} (caso 705):
+
+\begin{lstlisting}[language={}]
+            CargarIndR    R0, R0       ; R0 = a
+            ...
+            CargarIndR    R1, R1       ; R1 = b
+            Copiar        R2, R0       ; R2 = a
+            Div           R2, R1       ; R2 = a / b
+            Mult          R2, R1       ; R2 = (a/b) * b
+            Restar        R0, R2       ; R0 = a - (a/b)*b  = a % b
+\end{lstlisting}
+
+\textbf{3) El marco de pila de una función — se ve el prólogo y el epílogo.}
+
+\begin{lstlisting}[language={}]
+printf 'int f(int x){ return x+1; }\nint main(){ return f(3); }\n' > /tmp/g3.djl
+./compilador /tmp/g3.djl
+\end{lstlisting}
+
+En \texttt{f\_f} se monta el marco (\texttt{Push R6}, \texttt{Copiar R6, R7}; aquí \texttt{f} no tiene locales, así que no hay \texttt{RestarInm}) y en \texttt{r\_f} se desmonta:
+
+\begin{lstlisting}[language={}]
+f_f:
+            Push          R6           ; guarda el R6 del llamador -> R6+0
+            Copiar        R6, R7       ; R6 = base del marco (ancla fija)
+            ...
+            Copiar        R0, R6
+            SumarInm      R0, 2
+            CargarIndR    R0, R0       ; R0 = x  (parametro en R6+2)
+            CargarValor   R1, 1
+            Sumar         R0, R1       ; R0 = x + 1
+            Saltar        r_f
+r_f:
+            Copiar        R7, R6       ; epilogo: descarta locales
+            Pop           R6           ; restaura el R6 del llamador
+            Ret                        ; vuelve con el resultado en R0
+\end{lstlisting}
+
+En \texttt{main} se ve además la convención de llamada: el argumento se apila con \texttt{Push R0}, se hace \texttt{Llamar f\_f} y luego \texttt{SumarInm R7, 1} limpia el argumento de la pila.
+
+\textbf{4) Punto flotante — el generador delega en la FPU con \texttt{Llamar fpu\_sumar}.}
+
+\begin{lstlisting}[language={}]
+printf 'int main(){ float a=1.5; float b=2.5; float c=a+b; return 0; }\n' > /tmp/g4.djl
+./compilador /tmp/g4.djl
+\end{lstlisting}
+
+Como el tipo es \texttt{float}, en lugar de \texttt{Sumar} se emite una llamada a la rutina de la FPU, y los literales reales quedan como constantes IEEE 754 de 64 bits:
+
+\begin{lstlisting}[language={}]
+            CargarIndR    R0, R0       ; R0 = a
+            ...
+            CargarIndR    R1, R1       ; R1 = b
+            Llamar        fpu_sumar    ; la suma real la hace la FPU por software
+            ...
+.datos
+; constantes de 64 bits
+k1:         0x3FF8000000000000      ; 1.5
+k2:         0x4004000000000000      ; 2.5
+\end{lstlisting}
+
+\begin{clave}
+\textbf{Frase para decir:} ``Para mostrar el generador no necesito un programa grande: con tres líneas ya se ve todo. Una suma de enteros me enseña el acumulador \texttt{R0}; un módulo, cómo fabrico lo que la ISA no tiene; una función, el prólogo y el epílogo del marco; y un \texttt{float}, cómo delego en la FPU con un \texttt{Llamar fpu\_sumar}.''
+\end{clave}
+
+\end{document}

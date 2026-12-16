@@ -1,0 +1,250 @@
+Analisis lexico de /home/juanda/Documentos/lenguajes/lenguajes_repo/spl/salidas/anillo.pp.djl
+
+LINEA  COL  LEXEMA                 CATEGORIA          CODIGO  TABLA
+-----  ---  ---------------------- ------------------ ------  -----
+    5    1  actor                  PALABRA_RESERVADA     120
+    5    7  Puesto                 IDENTIFICADOR         200  S1
+    5   13  (                      DELIMITADOR          1101
+    5   14  int                    PALABRA_RESERVADA     101
+    5   18  n                      IDENTIFICADOR         200  S2
+    5   19  )                      DELIMITADOR          1102
+    5   21  {                      DELIMITADOR          1105
+    6    5  int                    PALABRA_RESERVADA     101
+    6    9  numero                 IDENTIFICADOR         200  S3
+    6   16  =                      ASIGNACION           1001
+    6   18  n                      IDENTIFICADOR         200  S2
+    6   19  ,                      DELIMITADOR          1108
+    6   21  pases                  IDENTIFICADOR         200  S4
+    6   26  ;                      DELIMITADOR          1107
+    7    5  actor                  PALABRA_RESERVADA     120
+    7   11  Puesto                 IDENTIFICADOR         200  S1
+    7   18  siguiente              IDENTIFICADOR         200  S5
+    7   27  ;                      DELIMITADOR          1107
+    8    5  recibir                PALABRA_RESERVADA     121
+    8   13  enlazar                IDENTIFICADOR         200  S6
+    8   20  (                      DELIMITADOR          1101
+    8   21  actor                  PALABRA_RESERVADA     120
+    8   27  Puesto                 IDENTIFICADOR         200  S1
+    8   34  otro                   IDENTIFICADOR         200  S7
+    8   38  )                      DELIMITADOR          1102
+    8   40  {                      DELIMITADOR          1105
+    8   42  siguiente              IDENTIFICADOR         200  S5
+    8   52  =                      ASIGNACION           1001
+    8   54  otro                   IDENTIFICADOR         200  S7
+    8   58  ;                      DELIMITADOR          1107
+    8   60  }                      DELIMITADOR          1106
+    9    5  recibir                PALABRA_RESERVADA     121
+    9   13  testigo                IDENTIFICADOR         200  S8
+    9   20  (                      DELIMITADOR          1101
+    9   21  int                    PALABRA_RESERVADA     101
+    9   25  faltan                 IDENTIFICADOR         200  S9
+    9   31  )                      DELIMITADOR          1102
+    9   33  {                      DELIMITADOR          1105
+   10    9  pases                  IDENTIFICADOR         200  S4
+   10   15  =                      ASIGNACION           1001
+   10   17  pases                  IDENTIFICADOR         200  S4
+   10   23  +                      OP_ARITMETICO         701
+   10   25  1                      CONSTANTE_ENTERA      300  C1
+   10   26  ;                      DELIMITADOR          1107
+   11    9  if                     PALABRA_RESERVADA     108
+   11   12  (                      DELIMITADOR          1101
+   11   13  faltan                 IDENTIFICADOR         200  S9
+   11   20  ==                     OP_RELACIONAL         801
+   11   23  0                      CONSTANTE_ENTERA      300  C2
+   11   24  )                      DELIMITADOR          1102
+   11   26  {                      DELIMITADOR          1105
+   12   13  print                  PALABRA_RESERVADA     117
+   12   18  (                      DELIMITADOR          1101
+   12   19  "el testigo termina en CONSTANTE_CADENA      600  C3
+   12   53  ,                      DELIMITADOR          1108
+   12   55  numero                 IDENTIFICADOR         200  S3
+   12   61  ,                      DELIMITADOR          1108
+   12   63  " ("                   CONSTANTE_CADENA      600  C4
+   12   67  ,                      DELIMITADOR          1108
+   12   69  pases                  IDENTIFICADOR         200  S4
+   12   74  ,                      DELIMITADOR          1108
+   12   76  " pases)\n"            CONSTANTE_CADENA      600  C5
+   12   87  )                      DELIMITADOR          1102
+   12   88  ;                      DELIMITADOR          1107
+   13   13  return                 PALABRA_RESERVADA     115
+   13   19  ;                      DELIMITADOR          1107
+   14    9  }                      DELIMITADOR          1106
+   15    9  enviar                 PALABRA_RESERVADA     124
+   15   15  (                      DELIMITADOR          1101
+   15   16  siguiente              IDENTIFICADOR         200  S5
+   15   25  ,                      DELIMITADOR          1108
+   15   27  testigo                IDENTIFICADOR         200  S8
+   15   34  ,                      DELIMITADOR          1108
+   15   36  faltan                 IDENTIFICADOR         200  S9
+   15   43  -                      OP_ARITMETICO         702
+   15   45  1                      CONSTANTE_ENTERA      300  C1
+   15   46  )                      DELIMITADOR          1102
+   15   47  ;                      DELIMITADOR          1107
+   16    5  }                      DELIMITADOR          1106
+   17    1  }                      DELIMITADOR          1106
+   19    1  int                    PALABRA_RESERVADA     101
+   19    5  main                   IDENTIFICADOR         200  S10
+   19    9  (                      DELIMITADOR          1101
+   19   10  )                      DELIMITADOR          1102
+   19   12  {                      DELIMITADOR          1105
+   20    5  actor                  PALABRA_RESERVADA     120
+   20   11  Puesto                 IDENTIFICADOR         200  S1
+   20   18  p                      IDENTIFICADOR         200  S11
+   20   19  [                      DELIMITADOR          1103
+   20   20  5                      CONSTANTE_ENTERA      300  C6
+   20   21  ]                      DELIMITADOR          1104
+   20   22  ;                      DELIMITADOR          1107
+   21    5  int                    PALABRA_RESERVADA     101
+   21    9  i                      IDENTIFICADOR         200  S12
+   21   10  ;                      DELIMITADOR          1107
+   22    5  for                    PALABRA_RESERVADA     112
+   22    9  (                      DELIMITADOR          1101
+   22   10  i                      IDENTIFICADOR         200  S12
+   22   12  =                      ASIGNACION           1001
+   22   14  0                      CONSTANTE_ENTERA      300  C2
+   22   15  ;                      DELIMITADOR          1107
+   22   17  i                      IDENTIFICADOR         200  S12
+   22   19  <                      OP_RELACIONAL         803
+   22   21  5                      CONSTANTE_ENTERA      300  C6
+   22   22  ;                      DELIMITADOR          1107
+   22   24  i                      IDENTIFICADOR         200  S12
+   22   26  =                      ASIGNACION           1001
+   22   28  i                      IDENTIFICADOR         200  S12
+   22   30  +                      OP_ARITMETICO         701
+   22   32  1                      CONSTANTE_ENTERA      300  C1
+   22   33  )                      DELIMITADOR          1102
+   22   35  {                      DELIMITADOR          1105
+   22   37  p                      IDENTIFICADOR         200  S11
+   22   38  [                      DELIMITADOR          1103
+   22   39  i                      IDENTIFICADOR         200  S12
+   22   40  ]                      DELIMITADOR          1104
+   22   42  =                      ASIGNACION           1001
+   22   44  crear                  PALABRA_RESERVADA     122
+   22   50  Puesto                 IDENTIFICADOR         200  S1
+   22   56  (                      DELIMITADOR          1101
+   22   57  i                      IDENTIFICADOR         200  S12
+   22   58  )                      DELIMITADOR          1102
+   22   59  ;                      DELIMITADOR          1107
+   22   61  }                      DELIMITADOR          1106
+   23    5  for                    PALABRA_RESERVADA     112
+   23    9  (                      DELIMITADOR          1101
+   23   10  i                      IDENTIFICADOR         200  S12
+   23   12  =                      ASIGNACION           1001
+   23   14  0                      CONSTANTE_ENTERA      300  C2
+   23   15  ;                      DELIMITADOR          1107
+   23   17  i                      IDENTIFICADOR         200  S12
+   23   19  <                      OP_RELACIONAL         803
+   23   21  5                      CONSTANTE_ENTERA      300  C6
+   23   22  ;                      DELIMITADOR          1107
+   23   24  i                      IDENTIFICADOR         200  S12
+   23   26  =                      ASIGNACION           1001
+   23   28  i                      IDENTIFICADOR         200  S12
+   23   30  +                      OP_ARITMETICO         701
+   23   32  1                      CONSTANTE_ENTERA      300  C1
+   23   33  )                      DELIMITADOR          1102
+   23   35  {                      DELIMITADOR          1105
+   23   37  enviar                 PALABRA_RESERVADA     124
+   23   43  (                      DELIMITADOR          1101
+   23   44  p                      IDENTIFICADOR         200  S11
+   23   45  [                      DELIMITADOR          1103
+   23   46  i                      IDENTIFICADOR         200  S12
+   23   47  ]                      DELIMITADOR          1104
+   23   48  ,                      DELIMITADOR          1108
+   23   50  enlazar                IDENTIFICADOR         200  S6
+   23   57  ,                      DELIMITADOR          1108
+   23   59  p                      IDENTIFICADOR         200  S11
+   23   60  [                      DELIMITADOR          1103
+   23   61  (                      DELIMITADOR          1101
+   23   62  i                      IDENTIFICADOR         200  S12
+   23   64  +                      OP_ARITMETICO         701
+   23   66  1                      CONSTANTE_ENTERA      300  C1
+   23   67  )                      DELIMITADOR          1102
+   23   69  %                      OP_ARITMETICO         705
+   23   71  5                      CONSTANTE_ENTERA      300  C6
+   23   72  ]                      DELIMITADOR          1104
+   23   73  )                      DELIMITADOR          1102
+   23   74  ;                      DELIMITADOR          1107
+   23   76  }                      DELIMITADOR          1106
+   24    5  enviar                 PALABRA_RESERVADA     124
+   24   11  (                      DELIMITADOR          1101
+   24   12  p                      IDENTIFICADOR         200  S11
+   24   13  [                      DELIMITADOR          1103
+   24   14  0                      CONSTANTE_ENTERA      300  C2
+   24   15  ]                      DELIMITADOR          1104
+   24   16  ,                      DELIMITADOR          1108
+   24   18  testigo                IDENTIFICADOR         200  S8
+   24   25  ,                      DELIMITADOR          1108
+   24   27  1002                   CONSTANTE_ENTERA      300  C7
+   24   31  )                      DELIMITADOR          1102
+   24   32  ;                      DELIMITADOR          1107
+   25    5  print                  PALABRA_RESERVADA     117
+   25   10  (                      DELIMITADOR          1101
+   25   11  "main termino\n"       CONSTANTE_CADENA      600  C8
+   25   27  )                      DELIMITADOR          1102
+   25   28  ;                      DELIMITADOR          1107
+   26    5  return                 PALABRA_RESERVADA     115
+   26   12  0                      CONSTANTE_ENTERA      300  C2
+   26   13  ;                      DELIMITADOR          1107
+   27    1  }                      DELIMITADOR          1106
+
+TABLA DE SIMBOLOS (identificadores, sin repetir)
+  #  NOMBRE                          CATEGORIA      LONG  USOS  TIPO  AMBITO  DIR  LINEAS
+  1  Puesto                          IDENTIFICADOR     6     5  -     -       -    5, 7, 8, 20, 22
+  2  n                               IDENTIFICADOR     1     2  -     -       -    5, 6
+  3  numero                          IDENTIFICADOR     6     2  -     -       -    6, 12
+  4  pases                           IDENTIFICADOR     5     4  -     -       -    6, 10, 12
+  5  siguiente                       IDENTIFICADOR     9     3  -     -       -    7, 8, 15
+  6  enlazar                         IDENTIFICADOR     7     2  -     -       -    8, 23
+  7  otro                            IDENTIFICADOR     4     2  -     -       -    8
+  8  testigo                         IDENTIFICADOR     7     3  -     -       -    9, 15, 24
+  9  faltan                          IDENTIFICADOR     6     3  -     -       -    9, 11, 15
+ 10  main                            IDENTIFICADOR     4     1  -     -       -    19
+ 11  p                               IDENTIFICADOR     1     5  -     -       -    20, 22, 23, 24
+ 12  i                               IDENTIFICADOR     1    13  -     -       -    21, 22, 23
+  (TIPO, AMBITO y DIR los llenan el analisis semantico y la generacion de codigo)
+
+TABLA DE CONSTANTES (literales, una entrada por valor distinto)
+  #  TIPO      LEXEMA                 VALOR                  PALABRA DJ-64     USOS  LINEAS
+  1  ENTERA    1                      1                      0000000000000001     5  10, 15, 22, 23
+  2  ENTERA    0                      0                      0000000000000000     5  11, 22, 23, 24, 26
+  3  CADENA    "el testigo termina en 32 caracteres          33 palabras          1  12
+  4  CADENA    " ("                   2 caracteres           3 palabras           1  12
+  5  CADENA    " pases)\n"            8 caracteres           9 palabras           1  12
+  6  ENTERA    5                      5                      0000000000000005     4  20, 22, 23
+  7  ENTERA    1002                   1002                   00000000000003EA     1  24
+  8  CADENA    "main termino\n"       13 caracteres          14 palabras          1  25
+
+RESUMEN
+  PALABRA_RESERVADA       22
+  IDENTIFICADOR           45
+  CONSTANTE_ENTERA        15
+  CONSTANTE_REAL           0
+  CONSTANTE_CARACTER       0
+  CONSTANTE_CADENA         4
+  OP_ARITMETICO            6
+  OP_RELACIONAL            3
+  OP_LOGICO                0
+  ASIGNACION               8
+  DELIMITADOR             81
+  TOTAL DE TOKENS        184
+  ERRORES LEXICOS          0
+
+TABLA DE SIMBOLOS DEL COMPILADOR (analisis semantico)
+  #  NOMBRE               CLASE      TIPO                   AMBITO         NIV DIRECCION                LINEA USOS LEXICO
+  1  Puesto               actor      void                   global           0 c1_Puesto (marco 0)          5    1 S1
+  2  n                    parametro  int                    Puesto           1 R6+2                         5    1 S2
+  3  numero               estado     int                    Puesto           1 estado+3                     6    1 S3
+  4  pases                estado     int                    Puesto           1 estado+4                     6    3 S4
+  5  siguiente            estado     actor Puesto           Puesto           1 estado+5                     7    2 S5
+  6  enlazar              manejador  void                   Puesto           1 m1_enlazar (marco 0)         8    1 S6
+  7  otro                 parametro  actor Puesto           enlazar          2 R6+2                         8    1 S7
+  8  testigo              manejador  void                   Puesto           1 m1_testigo (marco 0)         9    2 S8
+  9  faltan               parametro  int                    testigo          2 R6+2                         9    2 S9
+ 10  main                 funcion    int                    global           0 f_main (marco 6)            19    0 S10
+ 11  p                    variable   actor Puesto[5]        main             1 R6-5                        20    4 S11
+ 12  i                    variable   int                    main             1 R6-6                        21   12 S12
+
+ACTORES
+  1. actor Puesto: 3 palabra(s) de estado, 6 con el encabezado
+      operacion 0   enlazar
+      operacion 1   testigo
