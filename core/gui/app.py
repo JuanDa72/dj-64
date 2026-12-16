@@ -21,6 +21,7 @@ from .formato import clasificar_direccion, formatear_instruccion, formatear_resu
 from .memoria import MemoriaObservada
 from .plataforma import habilitar_dpi_windows, pantalla_completa
 from .transformador_spl import DialogoTransformadorSPL
+from .escenarios_actores import DialogoEscenariosActores
 from .tema import (
     AMARILLO,
     AZUL,
@@ -53,6 +54,15 @@ EJEMPLOS_SPL = os.path.join(DIRECTORIO_EJEMPLOS, "spl")
 LIB_SPL = os.path.join(EJEMPLOS_SPL, "_lib")
 # compatibilidad: las librerias del SPL que antes estaban en spl/programas/
 PROGRAMAS_SPL = LIB_SPL
+# Escenarios de actores (comunicacion entre dos DJ-64): los .djl siguen en
+# pruebas/actores/ (no se movieron en la Fase 3). run_gui.py es el lanzador que
+# el panel de escenarios usa para abrir la segunda ventana (Maquina 2).
+ACTORES_DJL = os.path.join(DIRECTORIO_RAIZ, "pruebas", "actores")
+RUN_GUI = os.path.join(DIRECTORIO_CORE, "run_gui.py")
+# La libreria de ejecucion de actores (actores.asm) la incluye el .asm generado
+# por el compilador DJL y vive en spl/programas/ (igual que el -I extra de
+# spl.sh). El preprocesador del ensamblador la resuelve con este -I.
+DIRECTORIO_PROGRAMAS_SPL = os.path.join(DIRECTORIO_SPL, "programas")
 EJEMPLOS = {
     "Factorial recursivo (Tarea 9)": os.path.join("factorial", "factorial.asm"),
     "Fibonacci iterativo (Tarea 9)": os.path.join("fibonacci", "fibonacci.asm"),
@@ -86,6 +96,8 @@ class InterfazEmuladorDJ64:
         self._salida_mmio = ""
         self._red_config = None         # (nodo, host, puerto) o None: sin red
         self._conexion = None
+        self._traza_red = True          # monitor de paquetes -> log (equivale a --traza del CLI)
+        self._dialogo_actores = None    # DialogoEscenariosActores abierto (o None)
 
         self.estado_var = tk.StringVar(value="SIN PROGRAMA")
         self.ejemplo_var = tk.StringVar(value="")
@@ -295,6 +307,9 @@ class InterfazEmuladorDJ64:
         ttk.Button(acciones_carga, text="Transformador SPL (probar etapas)...",
                    command=self._abrir_transformador_spl).grid(
             row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        ttk.Button(acciones_carga, text="Escenarios de actores (dos maquinas)...",
+                   command=self._abrir_escenarios_actores).grid(
+            row=2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
 
         selector_ejemplos = ttk.Frame(panel)
         selector_ejemplos.grid(row=1, column=0, sticky="ew", pady=(0, 4))
@@ -652,6 +667,33 @@ class InterfazEmuladorDJ64:
         DialogoTransformadorSPL(self.root, rutas, fuente_mono=self.fuente_mono,
                                 colores=colores)
 
+    def _abrir_escenarios_actores(self):
+        """Abre el panel que lanza un escenario de actores en dos ventanas (Opcion A).
+
+        Reutiliza conectar_red/cargar_archivo/turbo/_iniciar_ejecucion de esta
+        ventana como Maquina 1 y lanza run_gui.py --nodo 2 como Maquina 2."""
+        if self._dialogo_actores is not None and self._dialogo_actores.ventana.winfo_exists():
+            self._dialogo_actores.ventana.lift()
+            self._dialogo_actores.ventana.focus_force()
+            return
+        rutas = {
+            "binarios": {
+                "preprocesador": PREPROCESADOR_SPL,
+                "compilador": COMPILADOR_SPL,
+                "ensamblador": ENSAMBLADOR_SPL,
+                "enlazador": ENLAZADOR_SPL,
+            },
+            "lib": LIB_SPL,
+            "prog": DIRECTORIO_PROGRAMAS_SPL,
+        }
+        colores = {
+            "FONDO": FONDO, "PANEL": PANEL, "PANEL_SECUNDARIO": PANEL_SECUNDARIO,
+            "TEXTO": TEXTO, "TEXTO_SUAVE": TEXTO_SUAVE, "AMARILLO": AMARILLO,
+        }
+        self._dialogo_actores = DialogoEscenariosActores(
+            self.root, self, rutas, RUN_GUI, ACTORES_DJL,
+            fuente_mono=self.fuente_mono, colores=colores)
+
     def _ejecutar_etapa_spl(self, descripcion, argumentos):
         """Ejecuta un binario de spl/ y devuelve su salida; registra en el log y
         levanta ErrorDeCarga con un mensaje legible si falla."""
@@ -975,7 +1017,10 @@ class InterfazEmuladorDJ64:
             nodo, host, puerto = self._red_config
             self._conexion = ConexionTCP(nodo, host, puerto, paciencia=3600)
             red.descanso = 0.0          # la ventana no puede quedarse esperando
-            red.unir(self._conexion, self._agregar_log)
+            # el monitor de traza (paquetes -> log) se engancha solo si la traza
+            # esta activa; equivale a --traza del CLI (correr_red.py)
+            avisar = self._agregar_log if self._traza_red else None
+            red.unir(self._conexion, avisar)
 
     def _cerrar_red(self):
         if self._conexion is not None:
@@ -1126,6 +1171,13 @@ class InterfazEmuladorDJ64:
 
     def _cerrar(self):
         self._pausar(silencioso=True)
+        # termina la Maquina 2 lanzada desde el panel de actores, si sigue viva,
+        # para no dejar procesos/ventanas huerfanos
+        if self._dialogo_actores is not None:
+            try:
+                self._dialogo_actores._terminar_m2()
+            except Exception:  # noqa: BLE001 - el cierre no debe fallar por esto
+                pass
         self._cerrar_red()
         self.root.destroy()
 
@@ -1136,14 +1188,22 @@ def main():
     a.add_argument("--nodo", type=int, choices=(1, 2), help="numero de esta maquina en la red")
     a.add_argument("--host", default="127.0.0.1", help="direccion donde escucha la maquina 1")
     a.add_argument("--puerto", type=int, default=PUERTO)
+    a.add_argument("--traza", action="store_true",
+                   help="muestra los paquetes de la red en el log (como --traza del CLI)")
     op = a.parse_args()
     aplicacion = InterfazEmuladorDJ64()
     if op.archivo:
         # la imagen .hex ya trae direcciones absolutas
         aplicacion.cargar_archivo(op.archivo, 0 if op.archivo.lower().endswith(".hex") else BASE_CODIGO)
     if op.nodo:
+        aplicacion._traza_red = op.traza
         aplicacion.conectar_red(op.nodo, op.host, op.puerto)
         aplicacion.turbo_var.set(True)
+        # con una imagen ya cargada (caso de los escenarios de actores), arranca
+        # sola en Turbo para que las dos ventanas avancen con un solo clic; sin
+        # imagen, se queda lista para que el usuario cargue y pulse RUN.
+        if op.archivo:
+            aplicacion.root.after(0, aplicacion._iniciar_ejecucion)
     aplicacion.root.mainloop()
 
 
