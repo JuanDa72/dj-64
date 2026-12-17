@@ -54,6 +54,8 @@ import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from .transformador_spl import _decodificar
+
 
 # --------------------------------------------------------------------------
 # Logica pura (sin Tkinter)
@@ -117,13 +119,15 @@ def _ejecutar(binario, argumentos, descripcion, pasos):
                 os.path.basename(binario)))
     try:
         completado = subprocess.run(
-            [binario] + argumentos, capture_output=True, text=True, check=False)
+            [binario] + argumentos, capture_output=True, check=False)
     except OSError as error:
         raise ErrorEscenario(
             "no se pudo ejecutar '{0}': {1}".format(os.path.basename(binario), error)
         ) from error
-    salida = (completado.stdout or "").strip()
-    errores = (completado.stderr or "").strip()
+    # bytes + decodificacion tolerante: los binarios del SPL pueden emitir
+    # acentos en latin-1 o bytes sueltos y text=True rompia con UnicodeDecodeError.
+    salida = _decodificar(completado.stdout).strip()
+    errores = _decodificar(completado.stderr).strip()
     if completado.returncode != 0:
         detalle = errores or salida or "codigo " + str(completado.returncode)
         pasos.append("  FALLO ({0}): {1}".format(descripcion, detalle))

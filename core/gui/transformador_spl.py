@@ -23,6 +23,7 @@ md/INVENTARIO_SALIDAS_SPL.md). Avisos clave respetados aqui:
 """
 
 import os
+import re
 import subprocess
 import tempfile
 import tkinter as tk
@@ -173,11 +174,56 @@ def _ejecutar(binarios, clave_binario, argumentos):
             "Compila el SPL con:  cd spl && ./compilar_y_probar.sh".format(clave_binario))
     try:
         completado = subprocess.run(
-            [ejecutable] + argumentos, capture_output=True, text=True, check=False)
+            [ejecutable] + argumentos, capture_output=True, check=False)
     except OSError as error:
         raise ErrorTransformador(
             "no se pudo ejecutar '{0}': {1}".format(clave_binario, error)) from error
-    return completado.returncode, completado.stdout or "", completado.stderr or ""
+    # Capturamos en bytes y decodificamos nosotros con errors="replace": los
+    # binarios del SPL (C) pueden emitir acentos en latin-1 o bytes sueltos, y
+    # subprocess con text=True decodifica UTF-8 estricto y lanza UnicodeDecodeError.
+    salida = _decodificar(completado.stdout)
+    errores = _decodificar(completado.stderr)
+    return completado.returncode, salida, errores
+
+
+def _decodificar(datos):
+    """Convierte bytes de un binario del SPL a texto sin fallar nunca.
+
+    Intenta UTF-8; si hay bytes invalidos cae a latin-1 (que acepta cualquier
+    byte) para conservar los acentos de los mensajes en espanol."""
+    if datos is None:
+        return ""
+    if isinstance(datos, str):
+        return datos
+    try:
+        return datos.decode("utf-8")
+    except UnicodeDecodeError:
+        return datos.decode("latin-1")
+
+
+# Linea de directiva de enlace (.global / .externo), con o sin sangria y sin
+# distinguir mayusculas. Igual que el patron de spl.sh (paso 2 "Union").
+_LINEA_ENLACE = re.compile(r"^[ \t]*\.(global|externo)([ \t].*|$)", re.IGNORECASE)
+
+
+def quitar_directivas_enlace(ruta):
+    """Borra el contenido de las lineas .global/.externo de un .pp.asm, igual
+    que hace spl.sh antes de ensamblar un unico modulo autocontenido.
+
+    Deja cada linea quitada VACIA (no la elimina) para no mover la numeracion,
+    tal como el `sed` de spl.sh. Devuelve cuantas lineas se quitaron."""
+    with open(ruta, "r", encoding="utf-8") as f:
+        lineas = f.readlines()
+    quitadas = 0
+    for i, linea in enumerate(lineas):
+        if _LINEA_ENLACE.match(linea):
+            # conserva el salto de linea final para no mover la numeracion
+            lineas[i] = "\n" if linea.endswith("\n") else ""
+            quitadas += 1
+    if quitadas:
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.writelines(lineas)
+    return quitadas
 
 
 def _preprocesar_a_pp_djl(binarios, lib, ruta, carpeta):
@@ -253,9 +299,23 @@ def ejecutar_accion(clave_accion, ruta, rutas, opciones=None):
 
     if clave_accion == "ensamblar":
         salida = os.path.join(carpeta, base + ".obj")
+        # Igual que spl.sh (paso 2 "Union" antes del ensamblador): se quitan
+        # .global/.externo para que el modulo quede autocontenido, sin registros
+        # ;G ni ;X. No tocamos el archivo de entrada del usuario: copiamos a un
+        # temporal, lo limpiamos y ensamblamos ese. Se dejan las lineas vacias
+        # para no mover la numeracion (los errores siguen apuntando a la linea).
+        a_ensamblar = os.path.join(carpeta, base + ".sin_enlace.asm")
+        with open(ruta, "r", encoding="utf-8") as origen:
+            with open(a_ensamblar, "w", encoding="utf-8") as destino:
+                destino.write(origen.read())
+        quitadas = quitar_directivas_enlace(a_ensamblar)
         # firma: entrada.asm salida.obj  (sin -s: solo el .obj)
-        rc, out, err = _ejecutar(binarios, "ensamblador", [ruta, salida])
-        return _resultado_artefacto(salida, err, out, rc, ".obj")
+        rc, out, err = _ejecutar(binarios, "ensamblador", [a_ensamblar, salida])
+        nota = ("[{0} linea(s) .global/.externo quitada(s) antes de ensamblar: "
+                "el .obj queda sin ;G ni ;X]\n\n".format(quitadas))
+        resultado = _resultado_artefacto(salida, err, out, rc, ".obj")
+        resultado.texto = nota + resultado.texto
+        return resultado
 
     if clave_accion == "enlazar":
         salida = os.path.join(carpeta, base + ".enlazado.obj")
@@ -356,6 +416,33 @@ def _resultado_artefacto(ruta_salida, stdout, stderr, rc, extension):
 def _resultado_informe(canal_principal, canal_secundario, rc, extension):
     """Resultado de un informe (texto en memoria, sin artefacto para guardar extra)."""
     return ResultadoEtapa(_combinar(canal_principal, canal_secundario), None, extension, rc)
+
+
+# extensiones de etapa que debemos reemplazar (no solo la ultima parte): asi,
+# si el usuario deja un nombre como "euclides.pp.djl" al compilar a .asm, el
+# resultado no queda con la extension de ENTRADA sino con la de SALIDA.
+_EXTENSIONES_ETAPA = (".pp.djl", ".pp.asm", ".enlazado.obj",
+                      ".djl", ".asm", ".obj", ".hex", ".lst", ".txt")
+
+
+def forzar_extension(ruta, extension):
+    """Garantiza que `ruta` termina en `extension`, reemplazando cualquier
+    extension de etapa del SPL que el dialogo haya conservado.
+
+    En Linux (Tk 8.6) `defaultextension` de asksaveasfilename no reemplaza la
+    extension de un nombre con varios puntos (p. ej. ".pp.djl"), asi que el
+    archivo salia con la extension de entrada. Esta funcion lo corrige al
+    escribir, sin depender del dialogo.
+    """
+    if not extension:
+        return ruta
+    if ruta.endswith(extension):
+        return ruta
+    base = os.path.basename(ruta)
+    for suf in _EXTENSIONES_ETAPA:
+        if base.endswith(suf):
+            return ruta[: -len(suf)] + extension
+    return ruta + extension
 
 
 # --------------------------------------------------------------------------
@@ -588,6 +675,9 @@ class DialogoTransformadorSPL:
                        ("Todos los archivos", "*")))
         if not ruta:
             return
+        # Tk en Linux no reemplaza una extension con varios puntos (.pp.djl);
+        # la forzamos aqui para que el archivo quede con la extension de la etapa.
+        ruta = forzar_extension(ruta, extension)
         try:
             # si hay artefacto en disco con posible contenido binario, copialo tal cual;
             # si no, guarda el texto mostrado.

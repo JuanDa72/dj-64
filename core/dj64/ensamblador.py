@@ -40,7 +40,16 @@ _RE_EQU = re.compile(r'\.equ\s+([A-Za-z_]\w*)\s*,?\s*(\S+)$', re.IGNORECASE)
 _RE_NUMERO = re.compile(r'-?(0[xX][0-9A-Fa-f]+|\d+)$')
 _RE_REGISTRO = re.compile(r'[Rr](\d+)$')
 _RE_FLOTANTE = re.compile(r'-?(\d+\.\d*([eE][-+]?\d+)?|\d+[eE][-+]?\d+)$')
-_RE_INCLUIR = re.compile(r'\.incluir\s+"?([^"]+?)"?$', re.IGNORECASE)
+# Inclusion de archivos: se admite tanto la forma propia del ensamblador del
+# core (.incluir "archivo") como la forma estilo C que genera el compilador y
+# el preprocesador del SPL (#include "archivo"). Asi un .asm del SPL se puede
+# cargar directamente en la GUI/emulador del core.
+_RE_INCLUIR = re.compile(r'(?:\.incluir|#\s*include)\s+"?([^"]+?)"?$', re.IGNORECASE)
+# Directivas de enlace del ensamblador del SPL (.global / .externo): marcan los
+# simbolos que un modulo exporta o importa para el enlazador. El ensamblador del
+# core trabaja con modulos autocontenidos, asi que las ignora (no afectan al
+# codigo). Igual que hace spl.sh al unir todo en un solo .obj.
+_RE_ENLACE = re.compile(r'\.(global|externo)\b', re.IGNORECASE)
 _RE_VALOR_DATO = re.compile(r'"[^"]*"|[^,]+')
 
 
@@ -113,13 +122,28 @@ class Ensamblado:
 
 
 class Ensamblador:
-    def __init__(self):
+    def __init__(self, rutas_busqueda=None):
         self.lineas_codigo = []      # (etiqueta, mnemonico, [operandos], n_linea)
         self.lineas_datos = []       # (etiqueta, [valores], n_linea)
         self.constantes = {}
         self._incluidos = set()
+        # directorios donde buscar un #include/.incluir que no este junto al
+        # archivo que lo pide (p. ej. las librerias del SPL en ejemplos/spl/_lib).
+        self.rutas_busqueda = list(rutas_busqueda or [])
 
     # ---------------- lectura del fuente ----------------
+    def _resolver_incluido(self, nombre, directorio):
+        """Ruta real de un archivo incluido: primero junto al que lo incluye,
+        luego en las rutas de busqueda. Devuelve la primera que exista, o la
+        ruta relativa al directorio actual si ninguna existe (para que el error
+        'no such file' mencione una ruta util)."""
+        candidatos = [os.path.join(directorio, nombre)]
+        candidatos += [os.path.join(d, nombre) for d in self.rutas_busqueda]
+        for c in candidatos:
+            if os.path.isfile(c):
+                return os.path.abspath(c)
+        return os.path.abspath(candidatos[0])
+
     def leer_texto(self, texto, directorio='.'):
         seccion = 'codigo'
         for n, cruda in enumerate(texto.splitlines(), 1):
@@ -128,10 +152,15 @@ class Ensamblador:
                 continue
             m = _RE_INCLUIR.match(s)
             if m:
-                ruta = os.path.abspath(os.path.join(directorio, m.group(1)))
+                ruta = self._resolver_incluido(m.group(1), directorio)
                 if ruta not in self._incluidos:
                     self._incluidos.add(ruta)
                     self.leer_archivo(ruta)
+                continue
+            # .global / .externo: directivas de enlace del SPL, sin efecto en un
+            # modulo autocontenido. Se ignoran (la linea puede traer una lista de
+            # simbolos separados por comas, que tampoco nos interesa).
+            if _RE_ENLACE.match(s):
                 continue
             if s.lower() == '.datos':
                 seccion = 'datos'

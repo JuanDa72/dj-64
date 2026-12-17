@@ -16,11 +16,11 @@ from dj64.ensamblador import Ensamblador, ErrorDeEnsamblado
 from dj64.isa import MASCARA_DIR, MASCARA_PALABRA
 from dj64.red import PUERTO, ConexionTCP, ErrorDeRed
 
-from .cargador_archivos import leer_secciones_hex, leer_secciones_objeto
+from .cargador_archivos import leer_cp_hex, leer_secciones_hex, leer_secciones_objeto
 from .formato import clasificar_direccion, formatear_instruccion, formatear_resumen_parada
 from .memoria import MemoriaObservada
 from .plataforma import habilitar_dpi_windows, pantalla_completa
-from .transformador_spl import DialogoTransformadorSPL
+from .transformador_spl import DialogoTransformadorSPL, _decodificar
 from .escenarios_actores import DialogoEscenariosActores
 from .tema import (
     AMARILLO,
@@ -493,10 +493,13 @@ class InterfazEmuladorDJ64:
         texto = simpledialog.askstring("Entrada MMIO", "Datos para el teclado virtual:", parent=self.root)
         if texto is None:
             return ""
-        try:
-            return [int(valor, 0) for valor in texto.split()]
-        except ValueError:
-            return texto + "\n"
+        # El teclado del DJ-64 (TECLADO_DATO) entrega UN CARACTER por lectura, y
+        # el runtime de DJL (djl_leer_entero/real/caracter en djl.asm) lee codigos
+        # ASCII y parsea los digitos. Hay que entregar el texto tal cual, como hace
+        # la CLI con sys.stdin.readline(): Teclado.teclear(str) hace ord() de cada
+        # caracter. Si convirtieramos "10 20" a [10, 20], read veria los codigos
+        # 10 y 20 (saltos/controles), no los digitos '1','0', y leeria basura.
+        return texto + "\n"
 
     def _salida_pantalla(self, texto):
         self._salida_mmio += texto
@@ -632,6 +635,23 @@ class InterfazEmuladorDJ64:
         )
         if not ruta:
             return
+        # Un .hex del SPL trae sus direcciones ABSOLUTAS y su punto de entrada en
+        # la linea '; CP ...'; el LAD no se usa (se ignora al cargar), asi que no
+        # tiene sentido preguntarlo. Para los formatos reubicables (.obj, .bin) y
+        # para .asm/.djl (que se ensamblan en una base) si se pide. Un .hex suelto
+        # sin '; CP' tambien se pregunta, porque no lleva su direccion dentro.
+        extension = os.path.splitext(ruta)[1].lower()
+        try:
+            es_hex_spl = extension == ".hex" and leer_cp_hex(ruta) is not None
+        except OSError:
+            es_hex_spl = False
+        if es_hex_spl:
+            try:
+                self.cargar_archivo(ruta, 0)
+            except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:
+                self._agregar_log(f"ERROR al cargar {ruta}: {error}")
+                self._mostrar_error_largo("No se pudo cargar el programa", str(error))
+            return
         lad_texto = simpledialog.askstring(
             "Direccion base de carga",
             "LAD en hexadecimal (ej. 0x00005000):",
@@ -646,7 +666,61 @@ class InterfazEmuladorDJ64:
             self.cargar_archivo(ruta, lad)
         except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:
             self._agregar_log(f"ERROR al cargar {ruta}: {error}")
-            messagebox.showerror("No se pudo cargar el programa", str(error), parent=self.root)
+            self._mostrar_error_largo("No se pudo cargar el programa", str(error))
+
+    def _mostrar_error_largo(self, titulo, mensaje):
+        """Muestra un error en una ventana redimensionable con texto desplazable.
+
+        messagebox.showerror usa un dialogo nativo de tamano fijo: con mensajes
+        largos (muchos errores de compilacion de DJL) el texto se corta y no hay
+        forma de leerlo todo. Esta ventana tiene scroll vertical y horizontal,
+        se puede agrandar y permite copiar el texto completo."""
+        ventana = tk.Toplevel(self.root)
+        ventana.title(titulo)
+        ventana.configure(background=FONDO)
+        ventana.transient(self.root)
+        ventana.minsize(480, 220)
+        # tamano inicial segun el mensaje, acotado para no exceder la pantalla
+        lineas = mensaje.count("\n") + 1
+        ancho = min(max((max((len(l) for l in mensaje.splitlines()), default=40)) + 4, 60), 120)
+        alto = min(max(lineas + 3, 10), 32)
+
+        marco = ttk.Frame(ventana, padding=10)
+        marco.pack(fill="both", expand=True)
+        marco.rowconfigure(1, weight=1)
+        marco.columnconfigure(0, weight=1)
+
+        ttk.Label(marco, text=titulo, style="Muted.TLabel").grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
+
+        texto = tk.Text(marco, wrap="none", font=(self.fuente_mono, 10),
+                        width=ancho, height=alto, background=PANEL_SECUNDARIO,
+                        foreground=TEXTO, insertbackground=TEXTO,
+                        relief="solid", borderwidth=1, highlightthickness=0)
+        texto.grid(row=1, column=0, sticky="nsew")
+        barra_v = ttk.Scrollbar(marco, orient="vertical", command=texto.yview)
+        barra_v.grid(row=1, column=1, sticky="ns")
+        barra_h = ttk.Scrollbar(marco, orient="horizontal", command=texto.xview)
+        barra_h.grid(row=2, column=0, sticky="ew")
+        texto.configure(yscrollcommand=barra_v.set, xscrollcommand=barra_h.set)
+        texto.insert("1.0", mensaje)
+        texto.configure(state="disabled")
+
+        fila = ttk.Frame(marco)
+        fila.grid(row=3, column=0, columnspan=2, sticky="e", pady=(8, 0))
+
+        def copiar():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(mensaje)
+
+        ttk.Button(fila, text="Copiar", command=copiar).pack(side="left", padx=(0, 6))
+        boton_cerrar = ttk.Button(fila, text="Cerrar", command=ventana.destroy)
+        boton_cerrar.pack(side="left")
+
+        ventana.bind("<Escape>", lambda _e: ventana.destroy())
+        ventana.update_idletasks()
+        ventana.lift()
+        boton_cerrar.focus_set()
 
     def _abrir_transformador_spl(self):
         """Abre el dialogo transformador de etapas del SPL (no ejecuta en el emulador)."""
@@ -705,12 +779,17 @@ class InterfazEmuladorDJ64:
                 "spl/compilar_y_probar.sh")
         try:
             resultado = subprocess.run(
-                argumentos, capture_output=True, text=True, check=False)
+                argumentos, capture_output=True, check=False)
         except OSError as error:
             raise ErrorDeCarga(
                 f"no se pudo ejecutar {os.path.basename(ejecutable)}: {error}") from error
-        salida = (resultado.stdout or "").strip()
-        errores = (resultado.stderr or "").strip()
+        # Capturamos en bytes y decodificamos con tolerancia: el compilador de
+        # DJL (C) puede emitir en su stderr acentos en latin-1 o bytes sueltos
+        # (p. ej. al reflejar un lexema del fuente). Con text=True, subprocess
+        # decodifica UTF-8 estricto y lanzaba UnicodeDecodeError, ocultando el
+        # verdadero mensaje de error de compilacion.
+        salida = _decodificar(resultado.stdout).strip()
+        errores = _decodificar(resultado.stderr).strip()
         if salida:
             for linea in salida.splitlines():
                 self._agregar_log(f"  {linea}")
@@ -804,11 +883,23 @@ class InterfazEmuladorDJ64:
             pc_inicial = informacion["PC"]
         elif extension == ".hex":
             codigo, datos, _ = leer_secciones_hex(ruta)
-            nuevo_cargador.cargar_hex(ruta, base)
-            codigo = {(direccion + base) & MASCARA_DIR for direccion in codigo}
-            datos = {(direccion + base) & MASCARA_DIR for direccion in datos}
-            direcciones = codigo or datos
-            pc_inicial = min(direcciones) if direcciones else base
+            # El .hex del SPL trae '; CP xxxxxxxx' y sus direcciones son
+            # ABSOLUTAS (ya incluyen el LAD con que lo genero el enlazador).
+            # Hay que cargarlo con base 0 y arrancar en ese CP, igual que hace
+            # correr_dj64.py. Si se le sumara el LAD del dialogo, los datos y el
+            # codigo quedarian desplazados y la CPU arrancaria sobre basura (el
+            # programa no llega a usar la pantalla). Un .hex suelto sin '; CP'
+            # conserva el comportamiento anterior: se respeta la base.
+            cp_archivo = leer_cp_hex(ruta)
+            base_hex = 0 if cp_archivo is not None else base
+            nuevo_cargador.cargar_hex(ruta, base_hex)
+            codigo = {(direccion + base_hex) & MASCARA_DIR for direccion in codigo}
+            datos = {(direccion + base_hex) & MASCARA_DIR for direccion in datos}
+            if cp_archivo is not None:
+                pc_inicial = cp_archivo & MASCARA_DIR
+            else:
+                direcciones = codigo or datos
+                pc_inicial = min(direcciones) if direcciones else base_hex
             nuevo_cpu.CP = pc_inicial
         elif extension == ".bin":
             cantidad = nuevo_cargador.cargar_bin(ruta, base)
@@ -817,7 +908,10 @@ class InterfazEmuladorDJ64:
             pc_inicial = base
             nuevo_cpu.CP = pc_inicial
         else:
-            ensamblador = Ensamblador()
+            # .asm / .pp.asm: el ensamblador del core resuelve los #include del
+            # SPL (djl.asm, fpu.asm, ...) buscandolos en ejemplos/spl/_lib, e
+            # ignora las directivas de enlace .global/.externo.
+            ensamblador = Ensamblador(rutas_busqueda=[LIB_SPL, PROGRAMAS_SPL])
             ensamblador.leer_archivo(ruta_asm)
             objeto, ensamblado = ensamblador.generar_objeto(os.path.basename(ruta))
             informacion = nuevo_cargador.cargar_objeto_texto(objeto, base)
@@ -859,7 +953,7 @@ class InterfazEmuladorDJ64:
             self.cargar_archivo(ruta, BASE_CODIGO)
         except (OSError, ValueError, ErrorDeEnsamblado, ErrorDeCarga) as error:
             self._agregar_log(f"ERROR al cargar ejemplo {nombre}: {error}")
-            messagebox.showerror("No se pudo cargar el ejemplo", str(error), parent=self.root)
+            self._mostrar_error_largo("No se pudo cargar el ejemplo", str(error))
 
     @staticmethod
     def _leer_hexadecimal(texto, campo):

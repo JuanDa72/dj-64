@@ -9,6 +9,18 @@ from dj64.cargador import ErrorDeCarga
 from dj64.isa import MASCARA_DIR
 
 
+def leer_cp_hex(ruta):
+    """Punto de entrada declarado en un .hex del SPL (linea '; CP xxxxxxxx').
+
+    El enlazador-cargador del SPL escribe el CP como comentario con la direccion
+    absoluta de inicio. Devuelve el entero, o None si el archivo no la trae
+    (p. ej. un .hex suelto sin cabecera)."""
+    import re
+    with open(ruta, "r", encoding="utf-8") as archivo:
+        m = re.search(r'^;\s*CP\s+([0-9A-Fa-f]+)', archivo.read(), re.M)
+    return int(m.group(1), 16) if m else None
+
+
 def leer_secciones_objeto(ruta, lad):
     """Direcciones absolutas de codigo y datos de un .obj cargado en `lad`."""
     codigo, datos = set(), set()

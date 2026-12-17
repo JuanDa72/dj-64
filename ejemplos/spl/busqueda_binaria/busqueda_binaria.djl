@@ -1,0 +1,52 @@
+#define N 9
+
+int busqueda_binaria(int arreglo[], int tam, int valor){
+
+    int izq=0;
+    int der=tam-1;
+    int medio=tam/2;
+
+    while(izq<=der){
+
+        if(arreglo[medio]==valor){
+            return medio;
+        }
+
+        else if(arreglo[medio]>valor){
+            der=medio-1;
+            medio=(izq+der)/2;
+        }
+
+        else{
+            izq=medio+1;
+            medio=(izq+der)/2;
+        }
+
+    }
+
+    return -1;
+}
+
+int main(){
+    //int array[N];
+    //int j;
+    //for (j=0; j<N; j=j+1){
+        //read(array[j]); 
+    //}
+
+    int array[N];
+    array[1]=1;
+    array[2]=2;
+    array[3]=2;
+    array[4]=3;
+    array[5]=4;
+    array[6]=7;
+    array[7]=10;
+    array[8]=11;
+    array[9]=11;
+
+
+    int posicion=busqueda_binaria(array, N, 10);
+    print(posicion);
+
+}
